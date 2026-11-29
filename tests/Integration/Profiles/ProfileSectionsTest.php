@@ -594,6 +594,20 @@ final class ProfileSectionsTest extends ModuleTestCase
         $this->assertNull($this->section($profile, 'game-tables.played-tables'));
     }
 
+    public function test_a_bot_owner_has_played_nothing(): void
+    {
+        $this->joins($this->owner, $this->table(['starts_at' => '2026-11-10 17:00:00']));
+        $campaign = $this->campaign();
+        $this->onRoster($this->owner, $campaign);
+        DB::table('users')->where('id', $this->owner->id)->update(['bot_key' => 'game-tables.test']);
+
+        $profile = $this->render($this->owner);
+
+        $this->assertNull($this->stat($profile, 'game-tables.tables_played'));
+        $this->assertNull($this->stat($profile, 'game-tables.campaign_count'));
+        $this->assertNull($this->section($profile, 'game-tables.played-tables'));
+    }
+
     public function test_the_queries_do_not_grow_with_the_number_of_tables(): void
     {
         $director = UserModel::factory()->create();

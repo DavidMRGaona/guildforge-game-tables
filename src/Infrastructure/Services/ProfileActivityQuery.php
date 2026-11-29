@@ -194,7 +194,8 @@ final readonly class ProfileActivityQuery implements ProfileActivityQueryInterfa
         $account->selectRaw('1')
             ->from('users')
             ->whereColumn('users.id', $userColumn)
-            ->whereNull('users.anonymized_at');
+            ->whereNull('users.anonymized_at')
+            ->whereNull('users.bot_key');
     }
 
     /**
