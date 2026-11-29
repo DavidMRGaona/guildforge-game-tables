@@ -86,6 +86,7 @@ final readonly class EloquentCampaignRosterRepository implements CampaignRosterR
     {
         return DB::table(self::TABLE.' as p')
             ->join('users', 'users.id', '=', 'p.user_id')
-            ->whereNull('users.anonymized_at');
+            ->whereNull('users.anonymized_at')
+            ->whereNull('users.bot_key');
     }
 }

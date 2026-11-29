@@ -279,7 +279,7 @@ final readonly class CampaignRosterQuery implements CampaignRosterQueryInterface
     }
 
     /**
-     * The roster in joining order, without anonymized accounts (as the roster repository reads it).
+     * The roster in joining order, without anonymized accounts or bots (as the roster repository reads it).
      *
      * @return list<array{user_id: string, name: string, joined_at: string|null}>
      */
@@ -290,6 +290,7 @@ final readonly class CampaignRosterQuery implements CampaignRosterQueryInterface
         return array_values(DB::table('gametables_campaign_players as p')
             ->join('users', 'users.id', '=', 'p.user_id')
             ->whereNull('users.anonymized_at')
+            ->whereNull('users.bot_key')
             ->where('p.campaign_id', $campaignId->value)
             ->orderBy('p.created_at')
             ->orderBy('p.user_id')

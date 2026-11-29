@@ -127,6 +127,22 @@ final class CampaignRosterControllerTest extends ModuleTestCase
                 ->where('seo.robots', 'noindex, nofollow'));
     }
 
+    public function test_a_bot_on_the_roster_is_not_listed_nor_counted(): void
+    {
+        $this->addMember($this->richard, CarbonImmutable::parse('2026-10-03 12:00:00', 'Europe/Madrid'));
+        $this->rosterRow($this->first, $this->richard);
+        DB::table('users')->where('id', $this->richard->id)->update(['bot_key' => 'game-tables.test']);
+
+        $this->actingAs($this->mary)
+            ->get('/campanas/mis-campanas/'.$this->campaign->id.'/plantilla')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('campaign.roster_count', 2)
+                ->has('players', 2)
+                ->where('players.0.user_id', $this->john->id)
+                ->where('players.1.user_id', $this->jane->id));
+    }
+
     public function test_the_page_says_whether_removing_a_player_sends_them_an_email(): void
     {
         config()->set('modules.settings.game-tables.campaign_notifications.roster_removed', false);

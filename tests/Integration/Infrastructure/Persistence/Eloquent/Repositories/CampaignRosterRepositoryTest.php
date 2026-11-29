@@ -6,6 +6,7 @@ namespace Modules\GameTables\Tests\Integration\Infrastructure\Persistence\Eloque
 
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
 use DateTimeImmutable;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Modules\GameTables\Domain\Enums\RosterAccess;
 use Modules\GameTables\Domain\Repositories\CampaignRepositoryInterface;
@@ -100,6 +101,25 @@ final class CampaignRosterRepositoryTest extends ModuleTestCase
         $this->assertSame([$jane->id], $this->roster->memberIds($this->campaignId));
         $this->assertSame(
             [$this->campaignId->value => 1, $this->otherCampaignId->value => 1],
+            $this->roster->countsFor([$this->campaignId, $this->otherCampaignId]),
+        );
+    }
+
+    public function test_bots_are_not_members(): void
+    {
+        $bot = UserModel::factory()->create();
+        $jane = UserModel::factory()->create();
+        $this->roster->add($this->campaignId, $bot->id, $this->now);
+        $this->roster->add($this->campaignId, $jane->id, $this->now);
+        $this->roster->add($this->otherCampaignId, $bot->id, $this->now);
+
+        DB::table('users')->where('id', $bot->id)->update(['bot_key' => 'game-tables.test']);
+
+        $this->assertFalse($this->roster->contains($this->campaignId, $bot->id));
+        $this->assertSame(1, $this->roster->count($this->campaignId));
+        $this->assertSame([$jane->id], $this->roster->memberIds($this->campaignId));
+        $this->assertSame(
+            [$this->campaignId->value => 1, $this->otherCampaignId->value => 0],
             $this->roster->countsFor([$this->campaignId, $this->otherCampaignId]),
         );
     }
