@@ -6,6 +6,7 @@ namespace Modules\GameTables\Tests\Feature\Infrastructure\Observers;
 
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
 use Carbon\CarbonImmutable;
+use Filament\Notifications\NotificationMailbox;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Exceptions;
@@ -415,9 +416,11 @@ final class RosterOnPublicationTest extends ModuleTestCase
         Livewire::test(ListGameTables::class)
             ->callTableBulkAction('approve', [$session]);
 
-        // Read once (the notification assertions consume them): nothing was approved, so the
-        // refusal comes alone, without «0 mesa(s) aprobada(s)» next to it
-        $titles = array_column(session('filament.claimed_notifications') ?? session('filament.notifications', []), 'title');
+        // Read once from Filament's mailbox (the notification assertions consume it): nothing was
+        // approved, so the refusal comes alone, without «0 mesa(s) aprobada(s)» next to it
+        $mailbox = app(NotificationMailbox::class);
+        $mailbox->flush();
+        $titles = array_column($mailbox->pull(), 'title');
         $this->assertContains(self::BELOW_ROSTER, $titles);
         $this->assertNotContains('0 mesa(s) aprobada(s)', $titles);
 

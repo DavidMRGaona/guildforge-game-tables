@@ -175,8 +175,9 @@ function rejoin(): void {
                     v-if="campaignUrl"
                     :href="campaignUrl"
                     class="font-medium text-primary underline underline-offset-2 hover:no-underline focus:outline-none focus:ring-2 focus:ring-primary-500"
-                    >{{ campaignSession.campaign_title }}</Link
-                ><template v-else>{{ campaignSession.campaign_title }}</template
+                    >{{ campaignSession.campaign_title }}</Link><template v-else>{{
+                    campaignSession.campaign_title
+                }}</template
                 >.
             </p>
 
