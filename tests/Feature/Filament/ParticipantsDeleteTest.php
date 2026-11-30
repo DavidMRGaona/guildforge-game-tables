@@ -9,6 +9,7 @@ use App\Infrastructure\Persistence\Eloquent\Models\RoleModel;
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
 use Filament\Actions\Testing\TestAction;
 use Filament\Notifications\Notification;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
@@ -178,13 +179,15 @@ final class ParticipantsDeleteTest extends ModuleTestCase
     }
 
     // A re-registration reactivates the same row (placeUser/placeGuest): if it lands after the
-    // action read the row as cancelled, the delete must not remove the now active registration
+    // action checked the row as cancelled, the delete must not remove the now active registration.
+    // Filament loads the record again and checks visible() before running the action, so the
+    // re-registration lands right before the guarded DELETE, after that check
     public function test_a_row_reactivated_after_it_was_read_is_not_deleted(): void
     {
         $table = $this->table();
         $row = $this->participant($table, 'cancelled');
         $component = $this->participants($table)->mountTableAction('delete', $row);
-        $this->reactivateWhenRead($row);
+        $this->reactivateRightBeforeDelete($row);
 
         $component->callMountedAction()
             ->assertNotified('No se ha borrado: la inscripción ya no está cancelada, rechazada ni caducada');
@@ -330,6 +333,20 @@ final class ParticipantsDeleteTest extends ModuleTestCase
      * Every time the row is loaded, its owner registers again in the database, behind the back of
      * the model just loaded (which still says cancelled).
      */
+    private function reactivateRightBeforeDelete(ParticipantModel $row): void
+    {
+        $reactivated = false;
+
+        DB::connection()->beforeExecuting(function (string $query) use ($row, &$reactivated): void {
+            if ($reactivated || ! str_starts_with(strtolower(ltrim($query)), 'delete from') || ! str_contains($query, $row->getTable())) {
+                return;
+            }
+
+            $reactivated = true;
+            ParticipantModel::query()->whereKey($row->getKey())->update(['status' => 'confirmed', 'confirmed_at' => now()]);
+        });
+    }
+
     private function reactivateWhenRead(ParticipantModel $row): void
     {
         ParticipantModel::retrieved(function (ParticipantModel $loaded) use ($row): void {
