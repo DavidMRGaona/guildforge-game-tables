@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import HelpLink from '@/components/knowledge/HelpLink.vue';
-import { Calendar, ChevronLeft, Clock, Globe, MapPin, TriangleAlert, User } from '@lucide/vue';
+import { Calendar, ChevronLeft, Clock, Globe, MapPin, TriangleAlert } from '@lucide/vue';
 import { computed } from 'vue';
 import { Link } from '@inertiajs/vue3';
 import { useI18n } from 'vue-i18n';
@@ -8,6 +8,7 @@ import type { Campaign, JoinBox, SubjectSurveyLinks } from '../../types/gametabl
 import BaseButton from '@/components/ui/BaseButton.vue';
 import StatusBadge from '../../components/StatusBadge.vue';
 import FormatBadge from '../../components/FormatBadge.vue';
+import GameMasterGroups from '../../components/GameMasterGroups.vue';
 import GenreBadge from '../../components/GenreBadge.vue';
 import SafetyToolBadge from '../../components/SafetyToolBadge.vue';
 import ContentWarningBadge from '../../components/ContentWarningBadge.vue';
@@ -80,14 +81,6 @@ const totalSessionsLabel = computed(() => {
         return t('campaigns.totalSessionsUndetermined');
     }
     return String(props.campaign.totalSessions);
-});
-
-const mainGameMasters = computed(() => {
-    return props.campaign.gameMasters.filter((gm) => gm.isMain);
-});
-
-const coGameMasters = computed(() => {
-    return props.campaign.gameMasters.filter((gm) => !gm.isMain);
 });
 
 // Where it is played: its address, or «Online» for a campaign played only online (as the table page)
@@ -280,49 +273,8 @@ const imageUrl = computed(() => buildHeroImageUrl(props.campaign.imagePublicId))
                         </div>
                     </div>
 
-                    <!-- Game Masters: left out when the campaign has no main one -->
-                    <div v-if="mainGameMasters.length > 0">
-                        <h3 class="mb-1 text-sm font-semibold text-base-primary">
-                            {{ t('campaigns.gameMaster') }}
-                        </h3>
-                        <div class="space-y-1">
-                            <div
-                                v-for="gm in mainGameMasters"
-                                :key="gm.id"
-                                class="flex items-center text-base-secondary"
-                            >
-                                <User class="mr-2 h-5 w-5 text-primary" aria-hidden="true" />
-                                <span>{{
-                                    gm.isNamePublic ? gm.displayName : t('campaigns.anonymousGm')
-                                }}</span>
-                                <span v-if="gm.customTitle" class="ml-1 text-sm text-base-secondary"
-                                    >({{ gm.customTitle }})</span
-                                >
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Co-Game Masters -->
-                    <div v-if="coGameMasters.length > 0">
-                        <h3 class="mb-1 text-sm font-semibold text-base-primary">
-                            {{ t('gameTables.coGameMasters') }}
-                        </h3>
-                        <div class="space-y-1">
-                            <div
-                                v-for="gm in coGameMasters"
-                                :key="gm.id"
-                                class="flex items-center text-base-secondary"
-                            >
-                                <User class="mr-2 h-5 w-5 text-primary" aria-hidden="true" />
-                                <span>{{
-                                    gm.isNamePublic ? gm.displayName : t('campaigns.anonymousGm')
-                                }}</span>
-                                <span v-if="gm.customTitle" class="ml-1 text-sm text-base-secondary"
-                                    >({{ gm.customTitle }})</span
-                                >
-                            </div>
-                        </div>
-                    </div>
+                    <!-- Game Masters, one cell per title they are shown with: left out without any -->
+                    <GameMasterGroups :game-masters="campaign.gameMasters" />
 
                     <!-- Capacity -->
                     <div v-if="campaign.maxPlayers !== null">
