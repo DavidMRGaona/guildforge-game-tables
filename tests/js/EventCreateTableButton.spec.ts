@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { mount } from '@vue/test-utils';
 import EventCreateTableButton from '../../resources/js/components/EventCreateTableButton.vue';
+import { buttonClasses } from '@/utils/buttonClasses';
 import { page, signIn } from './support/page';
 
 const event = { id: 'event-1', slug: 'jornadas' };
@@ -61,5 +62,54 @@ describe('EventCreateTableButton', () => {
 
         expect(text).toContain('Apertura de la creación de partidas');
         expect(text).not.toContain('inscripciones');
+    });
+
+    describe('beside the event', () => {
+        // Same look and width as the core's secondary buttons in that column (core#893)
+        const outline = buttonClasses({ variant: 'outline', size: 'sm', block: true }).split(' ');
+
+        it('draws the link to create a table as a full-width outline button', () => {
+            signIn();
+            page.props.eventCreationEligibility = {
+                ...waitingEligibility(false),
+                eligible: true,
+                can_create_at: null,
+                can_create_tables: true,
+            };
+
+            const link = mount(EventCreateTableButton, { props: { event } }).get(
+                'a[href="/mesas/crear?event=jornadas"]'
+            );
+
+            expect(link.classes()).toEqual(expect.arrayContaining(outline));
+        });
+
+        it('draws the sign-in link as a full-width outline button too', () => {
+            page.props.eventCreationEligibility = {
+                ...waitingEligibility(false),
+                can_create_at: null,
+                has_early_access: false,
+                public_open_date: null,
+                requires_authentication: true,
+            };
+
+            const link = mount(EventCreateTableButton, { props: { event } }).get(
+                'a[href="/iniciar-sesion"]'
+            );
+
+            expect(link.classes()).toEqual(expect.arrayContaining(outline));
+        });
+
+        it('keeps a later opening as a notice, as wide as the column', () => {
+            signIn();
+            page.props.eventCreationEligibility = waitingEligibility(false);
+
+            const notice = mount(EventCreateTableButton, { props: { event } }).get(
+                '[role="status"]'
+            );
+
+            expect(notice.classes()).toEqual(expect.arrayContaining(['flex', 'w-full']));
+            expect(notice.classes()).not.toContain('inline-flex');
+        });
     });
 });
