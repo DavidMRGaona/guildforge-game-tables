@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import HelpLink from '@/components/knowledge/HelpLink.vue';
-import { Calendar, ChevronLeft, Clipboard, Clock, MapPin, TriangleAlert, User } from '@lucide/vue';
+import { Calendar, ChevronLeft, Clipboard, Clock, MapPin, TriangleAlert } from '@lucide/vue';
 import { computed } from 'vue';
 import { Link } from '@inertiajs/vue3';
 import { useI18n } from 'vue-i18n';
-import type { GameTable, GameMaster, SubjectSurveyLinks } from '../../types/gametables';
+import type { GameTable, SubjectSurveyLinks } from '../../types/gametables';
 import type { CampaignSessionInfo } from '../../types/registration';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import AddToCalendarMenu from '@/components/calendar/AddToCalendarMenu.vue';
@@ -12,6 +12,7 @@ import type { AddToCalendarLinks } from '@/types/models';
 import CapacityBar from '../../components/CapacityBar.vue';
 import SurveyLinks from '../../components/SurveyLinks.vue';
 import FormatBadge from '../../components/FormatBadge.vue';
+import GameMasterGroups from '../../components/GameMasterGroups.vue';
 import GenreBadge from '../../components/GenreBadge.vue';
 import StatusBadge from '../../components/StatusBadge.vue';
 import ContentWarningBadge from '../../components/ContentWarningBadge.vue';
@@ -91,79 +92,6 @@ const formattedDuration = computed(() => {
     } else {
         return t('gameTables.durationMinutes', { minutes });
     }
-});
-
-// Group game masters by role type (main directors vs co-directors)
-const mainGameMasters = computed(() => {
-    return props.table.gameMasters.filter((gm: GameMaster) => gm.isMain);
-});
-
-const coGameMasters = computed(() => {
-    return props.table.gameMasters.filter((gm: GameMaster) => !gm.isMain);
-});
-
-// All GMs are the same type - show as single list
-const allSameRole = computed(() => {
-    return mainGameMasters.value.length === 0 || coGameMasters.value.length === 0;
-});
-
-/**
- * Format the display name for a game master.
- * - If isNamePublic is true: "John Doe (Role Label)" or "John Doe (Custom Title)"
- * - If isNamePublic is false: Role label or custom title only
- * - If multiple GMs have the same display, number them
- */
-const formatGameMasterName = (gm: GameMaster, allGms: GameMaster[]): string => {
-    const title = gm.customTitle || gm.roleLabel;
-
-    if (gm.isNamePublic) {
-        // Check if there are duplicates with same name
-        const duplicates = allGms.filter(
-            (other) => other.isNamePublic && other.displayName === gm.displayName
-        );
-
-        if (duplicates.length > 1) {
-            const position = duplicates.findIndex((d) => d.id === gm.id) + 1;
-            return `${gm.displayName} (${title} #${position})`;
-        }
-
-        return `${gm.displayName} (${title})`;
-    }
-
-    // Name not public - show only title
-    // Check for duplicate titles among non-public names
-    const nonPublicWithSameTitle = allGms.filter(
-        (other) => !other.isNamePublic && (other.customTitle || other.roleLabel) === title
-    );
-
-    if (nonPublicWithSameTitle.length > 1) {
-        const position = nonPublicWithSameTitle.findIndex((d) => d.id === gm.id) + 1;
-        return `${title} #${position}`;
-    }
-
-    return title;
-};
-
-const formattedMainGameMasters = computed(() => {
-    return mainGameMasters.value.map((gm) => ({
-        ...gm,
-        formattedName: formatGameMasterName(gm, props.table.gameMasters),
-    }));
-});
-
-const formattedCoGameMasters = computed(() => {
-    return coGameMasters.value.map((gm) => ({
-        ...gm,
-        formattedName: formatGameMasterName(gm, props.table.gameMasters),
-    }));
-});
-
-// All game masters formatted for single-list display
-const formattedAllGameMasters = computed(() => {
-    return props.table.gameMasters.map((gm) => ({
-        ...gm,
-        formattedName: formatGameMasterName(gm, props.table.gameMasters),
-    }));
 });
 
 const formatRegistrationDate = (dateString: string | null): string => {
@@ -316,60 +244,9 @@ const imageUrl = computed(() => buildHeroImageUrl(props.table.imagePublicId));
                             </div>
                         </div>
 
-                        <!-- Game Masters (the effective ones: a session inherits the campaign's): left out without any -->
-                        <div v-if="table.gameMasters.length > 0">
-                            <h3 class="mb-1 text-sm font-semibold text-base-primary">
-                                {{ t('gameTables.gameMaster') }}
-                            </h3>
-                            <div class="text-base-secondary">
-                                <!-- When all GMs have the same role, show as a single list -->
-                                <template v-if="allSameRole">
-                                    <ul class="space-y-1">
-                                        <li
-                                            v-for="gm in formattedAllGameMasters"
-                                            :key="gm.id"
-                                            class="flex items-center"
-                                        >
-                                            <User
-                                                class="mr-2 h-5 w-5 text-primary"
-                                                aria-hidden="true"
-                                            />
-                                            <span>{{ gm.formattedName }}</span>
-                                        </li>
-                                    </ul>
-                                </template>
-
-                                <!-- When there are both main directors and co-directors -->
-                                <template v-else>
-                                    <!-- Main Directors -->
-                                    <ul class="space-y-1">
-                                        <li
-                                            v-for="gm in formattedMainGameMasters"
-                                            :key="gm.id"
-                                            class="flex items-center"
-                                        >
-                                            <User
-                                                class="mr-2 h-5 w-5 text-primary"
-                                                aria-hidden="true"
-                                            />
-                                            <span>{{ gm.formattedName }}</span>
-                                        </li>
-                                    </ul>
-
-                                    <!-- Co-Directors as a separate list -->
-                                    <div v-if="formattedCoGameMasters.length > 0" class="mt-2">
-                                        <span class="text-sm font-medium"
-                                            >{{ t('gameTables.coGameMasters') }}:</span
-                                        >
-                                        <ul class="ml-7 mt-1 space-y-1 text-sm">
-                                            <li v-for="gm in formattedCoGameMasters" :key="gm.id">
-                                                {{ gm.formattedName }}
-                                            </li>
-                                        </ul>
-                                    </div>
-                                </template>
-                            </div>
-                        </div>
+                        <!-- Game Masters (the effective ones: a session inherits the campaign's), one
+                        cell per title they are shown with: left out without any -->
+                        <GameMasterGroups :game-masters="table.gameMasters" />
 
                         <!-- Format -->
                         <div>

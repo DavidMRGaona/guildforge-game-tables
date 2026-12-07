@@ -23,6 +23,12 @@ export interface GameMaster {
     isNamePublic: boolean;
 }
 
+/** What the public pages need to list a director, from a table or a campaign alike. */
+export type ShownGameMaster = Pick<
+    GameMaster,
+    'id' | 'displayName' | 'customTitle' | 'isMain' | 'isNamePublic'
+>;
+
 export interface CampaignGameMaster {
     id: string;
     displayName: string;
