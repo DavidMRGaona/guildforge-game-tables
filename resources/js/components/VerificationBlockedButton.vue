@@ -12,29 +12,34 @@ interface Props {
     /** Classes of the action it replaces, so it keeps its place and shape */
     buttonClass?: string;
     align?: 'start' | 'center' | 'end';
+    /** As wide as its container, the action and its reason alike */
+    block?: boolean;
 }
 
 const props = withDefaults(defineProps<Props>(), {
     buttonClass: '',
     align: 'start',
+    block: false,
 });
 
 const gate = useVerificationGate();
 // Unique per instance: a page may show several of these
 const reasonId = useId();
 
-const alignClass = computed(
-    () =>
-        ({
-            start: 'items-start text-left',
-            center: 'items-center text-center',
-            end: 'items-end text-right',
-        })[props.align]
+const alignClass = computed(() =>
+    props.block
+        ? 'flex w-full items-stretch text-center'
+        : 'inline-flex max-w-full ' +
+          {
+              start: 'items-start text-left',
+              center: 'items-center text-center',
+              end: 'items-end text-right',
+          }[props.align]
 );
 </script>
 
 <template>
-    <div :class="['inline-flex max-w-full flex-col gap-2', alignClass]">
+    <div :class="['flex-col gap-2', alignClass]">
         <button
             type="button"
             disabled

@@ -5,6 +5,7 @@ import { Link, usePage } from '@inertiajs/vue3';
 import { useI18n } from 'vue-i18n';
 import { VENUE_TIMEZONE } from '@/utils/datetime';
 import { useVerificationGate } from '@/composables/useVerificationGate';
+import { buttonClasses } from '@/utils/buttonClasses';
 import VerificationBlockedButton from './VerificationBlockedButton.vue';
 
 interface Props {
@@ -126,6 +127,12 @@ const formattedPublicDate = computed(() => {
 const createTableUrl = computed(() => {
     return `/mesas/crear?event=${props.event.slug}`;
 });
+
+// Beside the event every action is as wide as the column and looks like the core's secondary
+// buttons (core#893); the notices of a later opening keep their colours at the same width
+const actionClasses = buttonClasses({ variant: 'outline', size: 'sm', block: true });
+const noticeClasses =
+    'flex w-full items-center justify-center gap-2 rounded-md border px-4 py-2.5 text-center text-sm';
 </script>
 
 <template>
@@ -133,7 +140,8 @@ const createTableUrl = computed(() => {
     <VerificationBlockedButton
         v-if="canCreateNow && gate.blocked.value"
         :reason="gate.reason('createTable')"
-        button-class="inline-flex items-center gap-2 rounded-lg border border-primary-500/30 bg-primary-500/10 px-4 py-2.5 text-sm font-medium text-base-primary"
+        :button-class="actionClasses"
+        block
     >
         <!-- Plus icon -->
         <Plus class="h-4 w-4" aria-hidden="true" />
@@ -141,11 +149,7 @@ const createTableUrl = computed(() => {
     </VerificationBlockedButton>
 
     <!-- State 1: Can create now -->
-    <Link
-        v-else-if="canCreateNow"
-        :href="createTableUrl"
-        class="inline-flex items-center gap-2 rounded-lg border border-primary-500/30 bg-primary-500/10 px-4 py-2.5 text-sm font-medium text-base-primary transition-colors hover:bg-primary-500/20 hover:underline"
-    >
+    <Link v-else-if="canCreateNow" :href="createTableUrl" :class="actionClasses">
         <!-- Plus icon -->
         <Plus class="h-4 w-4" aria-hidden="true" />
         <span>{{ t('gameTables.eventActions.createTable') }}</span>
@@ -155,9 +159,9 @@ const createTableUrl = computed(() => {
     <Link
         v-else-if="showEarlyAccessForMembers"
         href="/iniciar-sesion"
-        class="inline-flex flex-col gap-1 rounded-lg border border-info/40 bg-info/10 px-4 py-2.5 text-sm transition-colors hover:bg-info/20"
+        class="flex w-full flex-col items-center gap-1 rounded-md border border-info/40 bg-info/10 px-4 py-2.5 text-center text-sm transition-colors hover:bg-info/20"
     >
-        <span class="flex items-center gap-2 font-medium text-base-primary">
+        <span class="flex items-center justify-center gap-2 font-medium text-base-primary">
             <!-- Star icon -->
             <Star class="h-4 w-4" aria-hidden="true" />
             <span>{{ t('gameTables.eventActions.earlyAccessForMembers') }}</span>
@@ -172,24 +176,24 @@ const createTableUrl = computed(() => {
     <!-- State 3: General opening pending (not logged in, no early access) -->
     <div
         v-else-if="showGeneralOpeningPending"
-        class="inline-flex items-center gap-2 rounded-lg border border-default bg-page px-4 py-2.5 text-sm text-base-secondary"
+        :class="[noticeClasses, 'border-default bg-page text-base-secondary']"
         role="status"
     >
         <!-- Clock icon -->
-        <Clock class="h-4 w-4" aria-hidden="true" />
+        <Clock class="h-4 w-4 shrink-0" aria-hidden="true" />
         <span>{{ t('gameTables.eventActions.publicOpeningAt', { date: formattedUserDate }) }}</span>
     </div>
 
     <!-- State 4: Logged in, waiting, in the early access tier -->
     <div
         v-else-if="showWaitingAuthenticated && eligibility?.user_has_early_access"
-        class="inline-flex items-center gap-2 rounded-lg border border-info/40 bg-info-light px-4 py-2.5 text-sm text-base-primary"
+        :class="[noticeClasses, 'border-info/40 bg-info-light text-base-primary']"
         role="status"
     >
         <!-- Star icon -->
-        <Star class="h-4 w-4" aria-hidden="true" />
+        <Star class="h-4 w-4 shrink-0" aria-hidden="true" />
         <!-- Clock icon -->
-        <Clock class="h-4 w-4" aria-hidden="true" />
+        <Clock class="h-4 w-4 shrink-0" aria-hidden="true" />
         <span>{{
             t('gameTables.eventActions.earlyAccessActiveFrom', { date: formattedUserDate })
         }}</span>
@@ -198,20 +202,16 @@ const createTableUrl = computed(() => {
     <!-- State 5: Logged in, waiting without early access -->
     <div
         v-else-if="showWaitingAuthenticated"
-        class="inline-flex items-center gap-2 rounded-lg border border-default bg-page px-4 py-2.5 text-sm text-base-secondary"
+        :class="[noticeClasses, 'border-default bg-page text-base-secondary']"
         role="status"
     >
         <!-- Clock icon -->
-        <Clock class="h-4 w-4" aria-hidden="true" />
+        <Clock class="h-4 w-4 shrink-0" aria-hidden="true" />
         <span>{{ t('gameTables.eventActions.creationOpensAt', { date: formattedUserDate }) }}</span>
     </div>
 
     <!-- State 6: Requires login (no date restriction) -->
-    <Link
-        v-else-if="showLoginRequired"
-        href="/iniciar-sesion"
-        class="inline-flex items-center gap-2 rounded-lg border border-default bg-base-secondary/10 px-4 py-2.5 text-sm font-medium text-base-secondary transition-colors hover:bg-base-secondary/20 hover:underline"
-    >
+    <Link v-else-if="showLoginRequired" href="/iniciar-sesion" :class="actionClasses">
         <!-- User icon -->
         <User class="h-4 w-4" aria-hidden="true" />
         <span>{{ t('gameTables.eventActions.loginToCreate') }}</span>
