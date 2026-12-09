@@ -127,6 +127,19 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Publication lock
+    |--------------------------------------------------------------------------
+    */
+    'publication_lock' => [
+        'heading' => 'It cannot be published yet',
+        'table_not_submitted' => 'This table was created on the website and its author has not sent it to review yet. It is published once they send it from “My tables” and it is approved; until then nobody can publish it from the panel, whatever their role.',
+        'table_returned' => 'This table was returned to its author to be corrected. It is published once they send it again from “My tables” and it is approved; until then nobody can publish it from the panel, whatever their role.',
+        'campaign_not_submitted' => 'This campaign was created on the website and its author has not sent it to review yet. It is published once they send it from “My campaigns” and it is approved; until then nobody can publish it from the panel, whatever their role.',
+        'campaign_returned' => 'This campaign was returned to its author to be corrected. It is published once they send it again from “My campaigns” and it is approved; until then nobody can publish it from the panel, whatever their role.',
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Tabs
     |--------------------------------------------------------------------------
     */
@@ -205,6 +218,7 @@ return [
         'is_published_campaign_help' => 'Controls the public visibility of the campaign.',
         'is_published_not_submitted' => 'The author has not sent it to review yet.',
         'is_published_pending_review' => 'It is awaiting review: approve or reject it with “Approve” or “Reject”.',
+        'is_published_returned' => 'It was returned to its author, who has not sent it to review again yet.',
         'published_at' => 'Published date',
         'notes' => 'Notes',
         'schedule_notes' => 'Schedule notes',
