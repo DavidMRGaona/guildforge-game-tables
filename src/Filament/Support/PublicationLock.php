@@ -46,7 +46,40 @@ final class PublicationLock
             return (string) __('game-tables::messages.fields.is_published_pending_review');
         }
 
-        return (string) __('game-tables::messages.fields.is_published_not_submitted');
+        return (string) __(self::wasReturned($record)
+            ? 'game-tables::messages.fields.is_published_returned'
+            : 'game-tables::messages.fields.is_published_not_submitted');
+    }
+
+    /**
+     * The notice above the edit form while the author still holds the item (never sent, or
+     * returned to be corrected): only they can move it on, whatever role the viewer has. Null
+     * when it is not locked or awaits review, which the approve and reject actions already say.
+     */
+    public static function notice(?Model $record): ?string
+    {
+        if (! $record instanceof GameTableModel && ! $record instanceof CampaignModel || ! self::isLocked($record)) {
+            return null;
+        }
+
+        if ($record->frontend_creation_status === FrontendCreationStatus::PendingReview) {
+            return null;
+        }
+
+        $kind = $record instanceof GameTableModel ? 'table' : 'campaign';
+        $state = self::wasReturned($record) ? 'returned' : 'not_submitted';
+
+        return (string) __("game-tables::messages.publication_lock.{$kind}_{$state}");
+    }
+
+    /**
+     * Rejecting sends the item back to a draft with the reason; items rejected before that keep
+     * the rejected status. Either way the author was asked to correct it.
+     */
+    private static function wasReturned(GameTableModel|CampaignModel $record): bool
+    {
+        return $record->frontend_creation_status === FrontendCreationStatus::Rejected
+            || trim((string) $record->moderation_notes) !== '';
     }
 
     /**

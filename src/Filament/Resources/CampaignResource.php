@@ -25,6 +25,7 @@ use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
+use Filament\Schemas\Components\Callout;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Tabs;
 use Filament\Schemas\Components\Tabs\Tab;
@@ -125,6 +126,13 @@ final class CampaignResource extends BaseResource
 
         return $schema
             ->components([
+                // Why «Publicado» is locked, where it cannot be missed (the hint under the toggle sits
+                // in the last tab)
+                Callout::make(__('game-tables::messages.publication_lock.heading'))
+                    ->description(fn (?Model $record): ?string => PublicationLock::notice($record))
+                    ->warning()
+                    ->visible(fn (?Model $record): bool => PublicationLock::notice($record) !== null),
+
                 Tabs::make('CampaignTabs')
                     ->tabs([
                         Tab::make(__('game-tables::messages.tabs.basic_info'))
@@ -381,11 +389,13 @@ final class CampaignResource extends BaseResource
                     ->boolean()
                     ->visibleFrom('lg'),
 
-                IconColumn::make('frontend_creation_status')
+                // In words, not only an icon: a tooltip never shows on a phone
+                TextColumn::make('frontend_creation_status')
                     ->label(__('game-tables::messages.fields.created_from_web'))
+                    ->badge()
+                    ->formatStateUsing(fn (?FrontendCreationStatus $state): ?string => $state?->label())
                     ->icon(fn (?FrontendCreationStatus $state): ?string => $state?->icon())
                     ->color(fn (?FrontendCreationStatus $state): ?string => $state?->color())
-                    ->tooltip(fn (?FrontendCreationStatus $state): ?string => $state?->label())
                     ->wrapHeader()
                     ->visibleFrom('2xl'),
 

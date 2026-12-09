@@ -140,6 +140,19 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Publication lock
+    |--------------------------------------------------------------------------
+    */
+    'publication_lock' => [
+        'heading' => 'No se puede publicar todavía',
+        'table_not_submitted' => 'Esta mesa se creó desde la web y su autor aún no la ha enviado a revisión. Se publicará cuando la envíe desde «Mis mesas» y se apruebe; hasta entonces nadie puede publicarla desde el panel, tenga el rol que tenga.',
+        'table_returned' => 'Esta mesa se devolvió a su autor para que la corrija. Se publicará cuando la vuelva a enviar desde «Mis mesas» y se apruebe; hasta entonces nadie puede publicarla desde el panel, tenga el rol que tenga.',
+        'campaign_not_submitted' => 'Esta campaña se creó desde la web y su autor aún no la ha enviado a revisión. Se publicará cuando la envíe desde «Mis campañas» y se apruebe; hasta entonces nadie puede publicarla desde el panel, tenga el rol que tenga.',
+        'campaign_returned' => 'Esta campaña se devolvió a su autor para que la corrija. Se publicará cuando la vuelva a enviar desde «Mis campañas» y se apruebe; hasta entonces nadie puede publicarla desde el panel, tenga el rol que tenga.',
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Tabs
     |--------------------------------------------------------------------------
     */
@@ -229,6 +242,7 @@ return [
         'is_published_campaign_help' => 'Controla la visibilidad pública de la campaña.',
         'is_published_not_submitted' => 'El autor aún no la ha enviado a revisión.',
         'is_published_pending_review' => 'Está pendiente de revisión: apruébala o recházala con «Aprobar» o «Rechazar».',
+        'is_published_returned' => 'Se devolvió a su autor y aún no la ha vuelto a enviar a revisión.',
         'published_at' => 'Fecha de publicación',
         'notes' => 'Notas',
 
@@ -449,7 +463,7 @@ return [
             'permission' => 'Usuarios con permiso',
         ],
         'frontend_creation_status' => [
-            'draft' => 'Borrador',
+            'draft' => 'Borrador sin enviar',
             'pending_review' => 'Pendiente de revisión',
             'approved' => 'Aprobada',
             'rejected' => 'Rechazada',

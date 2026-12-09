@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace Modules\GameTables\Tests\Feature\Moderation;
 
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
+use Filament\Tables\Columns\TextColumn;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
+use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 use Modules\GameTables\Application\Services\FrontendCreationServiceInterface;
 use Modules\GameTables\Domain\Exceptions\NotEditableException;
@@ -355,6 +357,77 @@ final class ReviewWorkflowTest extends ModuleTestCase
             ->assertHasNoFormErrors();
         $this->assertFalse($pending->refresh()->is_published);
         $this->assertSame('pending_review', $pending->frontend_creation_status?->value);
+    }
+
+    public function test_a_locked_web_table_explains_above_the_form_why_it_cannot_be_published(): void
+    {
+        $this->actingAsPanelAdmin();
+
+        Livewire::test(EditGameTable::class, ['record' => $this->table('draft')->getRouteKey()])
+            ->assertSee('No se puede publicar todavía')
+            ->assertSee('Esta mesa se creó desde la web y su autor aún no la ha enviado a revisión. Se publicará cuando la envíe desde «Mis mesas» y se apruebe; hasta entonces nadie puede publicarla desde el panel, tenga el rol que tenga.');
+
+        Livewire::test(EditGameTable::class, ['record' => $this->table('draft', slug: 'devuelta', notes: 'Falta la sinopsis')->getRouteKey()])
+            ->assertFormFieldDisabled('is_published')
+            ->assertSee('Esta mesa se devolvió a su autor para que la corrija. Se publicará cuando la vuelva a enviar desde «Mis mesas» y se apruebe; hasta entonces nadie puede publicarla desde el panel, tenga el rol que tenga.')
+            ->assertSee('Se devolvió a su autor y aún no la ha vuelto a enviar a revisión.')
+            ->assertDontSee('El autor aún no la ha enviado a revisión.');
+    }
+
+    public function test_a_table_in_review_created_in_the_panel_or_approved_shows_no_notice_above_the_form(): void
+    {
+        $this->actingAsPanelAdmin();
+
+        foreach ([
+            $this->table('pending_review'),
+            $this->table(null, slug: 'del-panel'),
+            $this->table('approved', published: true, slug: 'aprobada'),
+        ] as $table) {
+            Livewire::test(EditGameTable::class, ['record' => $table->getRouteKey()])
+                ->assertDontSee('No se puede publicar todavía');
+        }
+    }
+
+    public function test_a_locked_web_campaign_explains_above_the_form_why_it_cannot_be_published(): void
+    {
+        $this->actingAsPanelAdmin();
+
+        Livewire::test(EditCampaign::class, ['record' => $this->campaign('draft')->getRouteKey()])
+            ->assertSee('No se puede publicar todavía')
+            ->assertSee('Esta campaña se creó desde la web y su autor aún no la ha enviado a revisión. Se publicará cuando la envíe desde «Mis campañas» y se apruebe; hasta entonces nadie puede publicarla desde el panel, tenga el rol que tenga.');
+
+        // Rejected before rejecting went back to a draft: the same as a returned draft
+        Livewire::test(EditCampaign::class, ['record' => $this->campaign('rejected', slug: 'rechazada')->getRouteKey()])
+            ->assertSee('Esta campaña se devolvió a su autor para que la corrija. Se publicará cuando la vuelva a enviar desde «Mis campañas» y se apruebe; hasta entonces nadie puede publicarla desde el panel, tenga el rol que tenga.')
+            ->assertSee('Se devolvió a su autor y aún no la ha vuelto a enviar a revisión.');
+
+        Livewire::test(EditCampaign::class, ['record' => $this->campaign('pending_review', slug: 'en-revision')->getRouteKey()])
+            ->assertDontSee('No se puede publicar todavía');
+    }
+
+    public function test_the_lists_name_the_web_creation_status_in_words(): void
+    {
+        $this->actingAsPanelAdmin();
+        $draft = $this->table('draft');
+        $pending = $this->table('pending_review', slug: 'en-revision');
+        $campaign = $this->campaign('draft');
+
+        /** @var Testable<ListGameTables> $tables */
+        $tables = Livewire::test(ListGameTables::class);
+        $tables
+            ->assertTableColumnFormattedStateSet('frontend_creation_status', 'Borrador sin enviar', $draft)
+            ->assertTableColumnFormattedStateSet('frontend_creation_status', 'Pendiente de revisión', $pending);
+        $column = $tables->instance()->getTable()->getColumn('frontend_creation_status');
+        $this->assertInstanceOf(TextColumn::class, $column);
+        $this->assertTrue($column->isBadge());
+
+        /** @var Testable<ListCampaigns> $campaigns */
+        $campaigns = Livewire::test(ListCampaigns::class);
+        $campaigns
+            ->assertTableColumnFormattedStateSet('frontend_creation_status', 'Borrador sin enviar', $campaign);
+        $column = $campaigns->instance()->getTable()->getColumn('frontend_creation_status');
+        $this->assertInstanceOf(TextColumn::class, $column);
+        $this->assertTrue($column->isBadge());
     }
 
     public function test_panel_campaigns_and_approved_campaigns_publish_with_the_toggle(): void
