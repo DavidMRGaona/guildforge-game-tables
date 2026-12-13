@@ -676,7 +676,7 @@ export default {
                 title: 'Solicitudes pendientes ({count})',
                 noMessage: 'Sin mensaje',
                 write: 'Escribir',
-                unread: 'mensaje sin leer | mensajes sin leer',
+                unread: '{count} mensaje sin leer | {count} mensajes sin leer',
                 accept: 'Aceptar',
                 reject: 'Rechazar',
                 rejectTitle: 'Rechazar solicitud',

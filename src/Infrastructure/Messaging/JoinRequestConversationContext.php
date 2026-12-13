@@ -67,7 +67,15 @@ final readonly class JoinRequestConversationContext implements ConversationConte
 
     public function isOpen(string $contextId): bool
     {
-        return $this->request($contextId)?->isPending() === true;
+        $request = $this->request($contextId);
+        if ($request?->isPending() !== true) {
+            return false;
+        }
+
+        // A finished campaign takes no player, so nothing is left to talk about its requests
+        $campaign = $this->campaigns->find($request->campaignId);
+
+        return $campaign instanceof Campaign && ! $campaign->isFinished();
     }
 
     public function describe(string $contextId, string $viewerId): ?ConversationContextDTO

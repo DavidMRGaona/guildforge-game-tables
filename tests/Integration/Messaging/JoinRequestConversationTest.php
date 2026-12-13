@@ -196,6 +196,18 @@ final class JoinRequestConversationTest extends ConversationContextTestCase
         }
     }
 
+    public function test_nobody_writes_about_a_request_once_the_campaign_has_finished(): void
+    {
+        $id = $this->askToJoin($this->ana);
+        $this->assertTrue($this->conversationContext()->isOpen($id));
+
+        $this->campaign->forceFill(['status' => 'completed'])->save();
+
+        $this->assertFalse($this->conversationContext()->isOpen($id));
+        $this->expectException(ConversationRefusedException::class);
+        $this->app->make(PrivateMessagesInterface::class)->postInContext($this->ana, JoinRequestConversationContext::TYPE, $id, 'Hola');
+    }
+
     public function test_adding_the_person_directly_answers_the_request_and_closes_it(): void
     {
         $id = $this->askToJoin($this->ana);

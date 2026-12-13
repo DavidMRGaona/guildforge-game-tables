@@ -700,7 +700,6 @@ const sectionClass = 'rounded-lg bg-surface p-4 shadow sm:p-6';
                                 size="sm"
                                 class="w-full sm:w-auto"
                                 :aria-expanded="openConversations.has(request.id)"
-                                :aria-controls="conversationPanelId(request)"
                                 data-testid="roster-request-conversation"
                                 @click="toggleConversation(request)"
                             >
@@ -709,7 +708,9 @@ const sectionClass = 'rounded-lg bg-surface p-4 shadow sm:p-6';
                                     v-if="(request.conversation.unread ?? 0) > 0"
                                     class="ml-1 rounded-full bg-primary-600 px-1.5 text-xs font-semibold text-white"
                                 >
-                                    {{ request.conversation.unread }}
+                                    <span aria-hidden="true">{{
+                                        request.conversation.unread
+                                    }}</span>
                                     <span class="sr-only">{{
                                         t(
                                             'campaigns.roster.requests.unread',

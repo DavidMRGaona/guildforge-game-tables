@@ -676,7 +676,7 @@ export default {
                 title: 'Pending requests ({count})',
                 noMessage: 'No message',
                 write: 'Write',
-                unread: 'unread message | unread messages',
+                unread: '{count} unread message | {count} unread messages',
                 accept: 'Accept',
                 reject: 'Reject',
                 rejectTitle: 'Reject request',
