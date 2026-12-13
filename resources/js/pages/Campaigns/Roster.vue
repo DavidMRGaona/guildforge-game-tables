@@ -3,6 +3,7 @@ import HelpLink from '@/components/knowledge/HelpLink.vue';
 import { computed, nextTick, onBeforeUnmount, ref, useId, watch } from 'vue';
 import { Link, router, useForm } from '@inertiajs/vue3';
 import { useI18n } from 'vue-i18n';
+import ConversationThread from '@/components/messaging/ConversationThread.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import ConfirmDialog from '@/components/ui/ConfirmDialog.vue';
 import { FormCheckbox, FormNumberInput, FormSelect } from '@/components/form';
@@ -23,6 +24,30 @@ import type {
 const props = defineProps<RosterPage>();
 
 const { t, locale } = useI18n();
+
+// Each request's conversation opens on demand, already open when the person wrote something unread
+// (game-tables#360)
+const openConversations = ref(
+    new Set(
+        props.requests
+            .filter((request) => (request.conversation?.unread ?? 0) > 0)
+            .map((request) => request.id)
+    )
+);
+
+function toggleConversation(request: RosterRequest): void {
+    const next = new Set(openConversations.value);
+    if (next.has(request.id)) {
+        next.delete(request.id);
+    } else {
+        next.add(request.id);
+    }
+    openConversations.value = next;
+}
+
+function conversationPanelId(request: RosterRequest): string {
+    return `roster-conversation-${request.id}`;
+}
 const { success: flashSuccess, error: flashError } = useFlashMessages();
 
 const baseUrl = computed(() => `/campanas/mis-campanas/${props.campaign.id}/plantilla`);
@@ -645,48 +670,85 @@ const sectionClass = 'rounded-lg bg-surface p-4 shadow sm:p-6';
             </p>
 
             <ul v-else class="mt-4 divide-y divide-[var(--color-border)]" role="list">
-                <li
-                    v-for="request in requests"
-                    :key="request.id"
-                    class="flex flex-col gap-3 py-3 first:pt-0 last:pb-0 sm:flex-row sm:items-start sm:justify-between"
-                >
-                    <div class="min-w-0">
-                        <p class="text-sm text-base-primary">
-                            <span class="font-medium">{{ request.user_name }}</span>
-                            <template v-if="request.created_at">
-                                <span class="text-base-muted"> · {{ request.created_at }}</span>
-                            </template>
-                        </p>
-                        <p
-                            v-if="request.message"
-                            class="mt-1 whitespace-pre-line break-words text-sm text-base-secondary"
+                <li v-for="request in requests" :key="request.id" class="py-3 first:pt-0 last:pb-0">
+                    <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                        <div class="min-w-0">
+                            <p class="text-sm text-base-primary">
+                                <span class="font-medium">{{ request.user_name }}</span>
+                                <template v-if="request.created_at">
+                                    <span class="text-base-muted"> · {{ request.created_at }}</span>
+                                </template>
+                            </p>
+                            <p
+                                v-if="request.message"
+                                class="mt-1 whitespace-pre-line break-words text-sm text-base-secondary"
+                            >
+                                «{{ request.message }}»
+                            </p>
+                            <p v-else class="mt-1 text-sm italic text-base-muted">
+                                {{ t('campaigns.roster.requests.noMessage') }}
+                            </p>
+                        </div>
+                        <!-- Below sm a full-width row of equal buttons -->
+                        <div
+                            class="grid flex-shrink-0 gap-2 sm:flex"
+                            :class="request.conversation ? 'grid-cols-3' : 'grid-cols-2'"
                         >
-                            «{{ request.message }}»
-                        </p>
-                        <p v-else class="mt-1 text-sm italic text-base-muted">
-                            {{ t('campaigns.roster.requests.noMessage') }}
-                        </p>
+                            <BaseButton
+                                v-if="request.conversation"
+                                variant="secondary"
+                                size="sm"
+                                class="w-full sm:w-auto"
+                                :aria-expanded="openConversations.has(request.id)"
+                                :aria-controls="conversationPanelId(request)"
+                                data-testid="roster-request-conversation"
+                                @click="toggleConversation(request)"
+                            >
+                                {{ t('campaigns.roster.requests.write') }}
+                                <span
+                                    v-if="(request.conversation.unread ?? 0) > 0"
+                                    class="ml-1 rounded-full bg-primary-600 px-1.5 text-xs font-semibold text-white"
+                                >
+                                    {{ request.conversation.unread }}
+                                    <span class="sr-only">{{
+                                        t(
+                                            'campaigns.roster.requests.unread',
+                                            request.conversation.unread
+                                        )
+                                    }}</span>
+                                </span>
+                            </BaseButton>
+                            <BaseButton
+                                variant="primary"
+                                size="sm"
+                                :aria-disabled="processing ? 'true' : undefined"
+                                class="w-full aria-disabled:cursor-not-allowed aria-disabled:opacity-50 sm:w-auto"
+                                @click="acceptRequest(request)"
+                            >
+                                {{ t('campaigns.roster.requests.accept') }}
+                            </BaseButton>
+                            <BaseButton
+                                variant="secondary"
+                                size="sm"
+                                :aria-disabled="processing ? 'true' : undefined"
+                                class="w-full aria-disabled:cursor-not-allowed aria-disabled:opacity-50 sm:w-auto"
+                                @click="openReject(request)"
+                            >
+                                {{ t('campaigns.roster.requests.reject') }}
+                            </BaseButton>
+                        </div>
                     </div>
-                    <!-- Below sm a full-width row of equal buttons -->
-                    <div class="grid flex-shrink-0 grid-cols-2 gap-2 sm:flex">
-                        <BaseButton
-                            variant="primary"
-                            size="sm"
-                            :aria-disabled="processing ? 'true' : undefined"
-                            class="w-full aria-disabled:cursor-not-allowed aria-disabled:opacity-50 sm:w-auto"
-                            @click="acceptRequest(request)"
-                        >
-                            {{ t('campaigns.roster.requests.accept') }}
-                        </BaseButton>
-                        <BaseButton
-                            variant="secondary"
-                            size="sm"
-                            :aria-disabled="processing ? 'true' : undefined"
-                            class="w-full aria-disabled:cursor-not-allowed aria-disabled:opacity-50 sm:w-auto"
-                            @click="openReject(request)"
-                        >
-                            {{ t('campaigns.roster.requests.reject') }}
-                        </BaseButton>
+                    <!-- Talking with the person without deciding (game-tables#360) -->
+                    <div
+                        v-if="request.conversation && openConversations.has(request.id)"
+                        :id="conversationPanelId(request)"
+                        class="mt-3"
+                    >
+                        <ConversationThread
+                            :handle="request.conversation"
+                            :label-for-other="request.user_name"
+                            compact
+                        />
                     </div>
                 </li>
             </ul>

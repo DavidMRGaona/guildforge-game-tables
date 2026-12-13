@@ -15,6 +15,8 @@ use App\Application\Legal\Services\LegalMailNoticeRegistryInterface;
 use App\Application\Linking\Contracts\LinkableRecordSourceInterface;
 use App\Application\Mail\DTOs\MailCategoryDTO;
 use App\Application\Media\Contracts\MediaUsageSourceInterface;
+use App\Application\Messaging\Contracts\ConversationContextInterface;
+use App\Application\Messaging\Contracts\ConversationPartyInterface;
 use App\Application\Modules\DTOs\ModuleRouteDTO;
 use App\Application\Modules\DTOs\NavigationItemDTO;
 use App\Application\Modules\DTOs\PagePrefixDTO;
@@ -148,6 +150,8 @@ use Modules\GameTables\Infrastructure\Listeners\NotifyOnWaitingListPromotion;
 use Modules\GameTables\Infrastructure\Mail\GameTablesMailCategories;
 use Modules\GameTables\Infrastructure\Media\CampaignMediaSource;
 use Modules\GameTables\Infrastructure\Media\GameTableMediaSource;
+use Modules\GameTables\Infrastructure\Messaging\CampaignDirectionParty;
+use Modules\GameTables\Infrastructure\Messaging\JoinRequestConversationContext;
 use Modules\GameTables\Infrastructure\Observers\CampaignObserver;
 use Modules\GameTables\Infrastructure\Observers\GameSystemObserver;
 use Modules\GameTables\Infrastructure\Observers\GameTableObserver;
@@ -1606,6 +1610,27 @@ final class GameTablesServiceProvider extends ModuleServiceProvider
     public function registerMailCategories(): array
     {
         return GameTablesMailCategories::definitions();
+    }
+
+    /**
+     * A request to join a campaign as the subject of a private conversation of the core
+     * (game-tables#360): the person who asked and the campaign's direction.
+     *
+     * @return array<class-string<ConversationContextInterface>>
+     */
+    public function registerConversationContexts(): array
+    {
+        return [JoinRequestConversationContext::class];
+    }
+
+    /**
+     * The direction of a campaign, taking part in those conversations as one.
+     *
+     * @return array<class-string<ConversationPartyInterface>>
+     */
+    public function registerConversationParties(): array
+    {
+        return [CampaignDirectionParty::class];
     }
 
     /**

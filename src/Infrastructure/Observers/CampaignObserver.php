@@ -11,6 +11,8 @@ use Modules\GameTables\Domain\Enums\CampaignStatus;
 use Modules\GameTables\Domain\Enums\TableStatus;
 use Modules\GameTables\Domain\Events\CampaignStatusChanged;
 use Modules\GameTables\Domain\ValueObjects\CampaignId;
+use Modules\GameTables\Infrastructure\Messaging\JoinRequestConversations;
+use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\CampaignJoinRequestModel;
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\CampaignModel;
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\GameTableModel;
 use Modules\GameTables\Infrastructure\Surveys\CampaignSessionSurveySubjectSource;
@@ -29,6 +31,9 @@ final class CampaignObserver
 {
     /** @var WeakMap<CampaignModel, list<string>>|null sessions not over, read before the delete */
     private static ?WeakMap $pendingSessions = null;
+
+    /** @var WeakMap<CampaignModel, list<string>>|null the requests a deletion takes with it (game-tables#360) */
+    private static ?WeakMap $joinRequests = null;
 
     public function updated(CampaignModel $campaign): void
     {
@@ -64,6 +69,16 @@ final class CampaignObserver
 
         self::$pendingSessions ??= new WeakMap;
         self::$pendingSessions[$campaign] = $sessions;
+
+        // Its requests go with it (foreign key), and so do the conversations about them
+        /** @var list<string> $requests */
+        $requests = array_values(CampaignJoinRequestModel::query()
+            ->where('campaign_id', $campaign->getKey())
+            ->pluck('id')
+            ->map(static fn (mixed $id): string => (string) $id)
+            ->all());
+        self::$joinRequests ??= new WeakMap;
+        self::$joinRequests[$campaign] = $requests;
     }
 
     /**
@@ -74,6 +89,9 @@ final class CampaignObserver
     {
         $sessions = self::$pendingSessions[$campaign] ?? [];
         unset(self::$pendingSessions[$campaign]);
+        $requests = self::$joinRequests[$campaign] ?? [];
+        unset(self::$joinRequests[$campaign]);
+        app(JoinRequestConversations::class)->forget($requests);
 
         $id = (string) $campaign->getKey();
         $unfinished = ! CampaignStatus::from($this->statusValue($campaign->status))->isFinal();

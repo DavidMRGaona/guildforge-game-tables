@@ -286,6 +286,42 @@ final class CampaignJoinControllerTest extends ModuleTestCase
                 ->where('joinBox.pending_requests', 0));
     }
 
+    public function test_a_pending_request_brings_its_conversation_with_the_direction(): void
+    {
+        $request = $this->pendingRequest($this->richard);
+
+        $this->actingAs($this->richard)
+            ->get($this->pageUrl())
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('joinBox.state', 'pending')
+                ->where('joinBox.conversation.conversationId', null)
+                ->where('joinBox.conversation.contextType', 'game-tables.join-request')
+                ->where('joinBox.conversation.contextId', strtolower((string) $request->id))
+                ->where('joinBox.conversation.canWrite', true)
+                ->where('joinBox.conversation.maxLength', 500));
+
+        // Nobody else gets a conversation in the join box
+        foreach ([$this->john, $this->mary] as $user) {
+            $this->actingAs($user)
+                ->get($this->pageUrl())
+                ->assertInertia(fn (Assert $page) => $page->where('joinBox.conversation', null));
+        }
+    }
+
+    public function test_the_roster_brings_each_pending_request_with_its_conversation_for_the_direction(): void
+    {
+        $request = $this->pendingRequest($this->richard);
+
+        $this->actingAs($this->mary)
+            ->get('/campanas/mis-campanas/'.$this->campaign->id.'/plantilla')
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Campaigns/Roster', shouldExist: false)
+                ->where('requests.0.id', (string) $request->id)
+                ->where('requests.0.conversation.contextId', strtolower((string) $request->id))
+                ->where('requests.0.conversation.signature', 'La dirección de la campaña')
+                ->where('requests.0.conversation.canWrite', true));
+    }
+
     private function assertJoinBox(?UserModel $user, string $state): void
     {
         if ($user instanceof UserModel) {
@@ -299,7 +335,8 @@ final class CampaignJoinControllerTest extends ModuleTestCase
                 ->where('joinBox.state', $state)
                 ->where('joinBox.requested_at', null)
                 ->where('joinBox.roster_url', null)
-                ->where('joinBox.pending_requests', 0));
+                ->where('joinBox.pending_requests', 0)
+                ->where('joinBox.conversation', null));
     }
 
     private function pageUrl(): string

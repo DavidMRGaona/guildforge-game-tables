@@ -4,6 +4,7 @@
 import { computed, nextTick, ref, useId } from 'vue';
 import { Link, router } from '@inertiajs/vue3';
 import { useI18n } from 'vue-i18n';
+import ConversationThread from '@/components/messaging/ConversationThread.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import ConfirmDialog from '@/components/ui/ConfirmDialog.vue';
 import { useRoutes } from '@/composables/useRoutes';
@@ -37,6 +38,7 @@ const showRequestDialog = ref(false);
 const requestError = ref<string | null>(null);
 // After a request is sent the button that opened the dialog is gone: the focus goes to the new status
 const pendingStatusId = useId();
+const conversationTitleId = useId();
 const pendingStatus = ref<HTMLElement | null>(null);
 
 const baseUrl = computed(() => `/campanas/${props.campaignSlug}`);
@@ -236,6 +238,21 @@ const closedMessage = computed<string | null>(() => {
                 </p>
                 <p class="mt-1 text-base-secondary">{{ t('campaigns.join.pendingHint') }}</p>
             </div>
+            <!-- Talking with the direction while the request waits (game-tables#360) -->
+            <section
+                v-if="joinBox.conversation"
+                class="mt-4"
+                :aria-labelledby="conversationTitleId"
+                data-testid="join-conversation"
+            >
+                <h3 :id="conversationTitleId" class="text-sm font-semibold text-base-primary">
+                    {{ t('campaigns.join.conversationTitle') }}
+                </h3>
+                <p class="mt-1 text-sm text-base-secondary">
+                    {{ t('campaigns.join.conversationHint') }}
+                </p>
+                <ConversationThread :handle="joinBox.conversation" compact class="mt-2" />
+            </section>
             <div class="mt-3">
                 <VerificationBlockedButton
                     v-if="gate.blocked.value"

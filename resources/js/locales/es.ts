@@ -675,6 +675,8 @@ export default {
             requests: {
                 title: 'Solicitudes pendientes ({count})',
                 noMessage: 'Sin mensaje',
+                write: 'Escribir',
+                unread: 'mensaje sin leer | mensajes sin leer',
                 accept: 'Aceptar',
                 reject: 'Rechazar',
                 rejectTitle: 'Rechazar solicitud',
@@ -769,6 +771,9 @@ export default {
             requestHint: 'Si te aceptan, quedarás inscrito en las próximas sesiones.',
             pendingSince: 'Solicitud enviada el {date}',
             pendingHint: 'La dirección te avisará por correo.',
+            conversationTitle: 'Mensajes con la dirección',
+            conversationHint:
+                'Mientras tu solicitud esté pendiente, puedes escribir a la dirección de la campaña y leer lo que te conteste.',
             withdraw: 'Retirar solicitud',
             withdrawTitle: 'Retirar solicitud',
             withdrawMessage: '¿Retirar tu solicitud para unirte a «{title}»?',

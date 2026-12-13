@@ -5,8 +5,8 @@ summary: Decide quién entra en tu campaña, responde a las solicitudes, invita 
 category: campaigns
 audience: site
 order: 60
-keywords: [plantilla, gestionar plantilla, jugadores, solicitudes, aceptar solicitud, rechazar solicitud, invitar, invitación, reenviar invitación, cancelar invitación, quitar jugador, echar jugador, ausencia, marcar ausencia, volver a inscribir, asistencia, acepta jugadores nuevos, quién puede solicitar, máximo de jugadores, plazas, máster, master, DM, GM, director]
-related: [game-tables.campaigns-overview, game-tables.add-session, game-tables.campaign-invitations, game-tables.join-campaign, core.account.mail-preferences, core.account.site-notifications]
+keywords: [escribir a un jugador, contestar una solicitud, mensajes de la solicitud, plantilla, gestionar plantilla, jugadores, solicitudes, aceptar solicitud, rechazar solicitud, invitar, invitación, reenviar invitación, cancelar invitación, quitar jugador, echar jugador, ausencia, marcar ausencia, volver a inscribir, asistencia, acepta jugadores nuevos, quién puede solicitar, máximo de jugadores, plazas, máster, master, DM, GM, director]
+related: [game-tables.campaigns-overview, game-tables.add-session, game-tables.campaign-invitations, game-tables.join-campaign, core.account.mail-preferences, core.account.site-notifications, core.site.private-messages]
 conditions:
   capabilities: [game-tables.manages_roster]
 ---
@@ -38,6 +38,15 @@ En **Solicitudes pendientes** ves quién quiere entrar, cuándo lo pidió y su m
 - **Rechazar**: escribe si quieres un **Motivo (opcional)** y pulsa **Rechazar** («Solicitud rechazada.»). Le llega un correo con el motivo.
 
 Para aceptar hace falta sitio en la plantilla y que la campaña siga aceptando jugadores nuevos. Si la campaña es solo para el rol {{association_role}}, la persona tiene que seguir teniéndolo. Si no se cumple, la solicitud sigue pendiente.
+
+### Escribir a quien lo pide sin decidir todavía
+
+Pulsa **Escribir** en la solicitud para abrir su conversación: puedes preguntar por su experiencia, proponer una sesión de prueba o decirle que la avisaréis cuando quede sitio, y la solicitud sigue pendiente. El número junto a **Escribir** son sus mensajes que aún no has leído.
+
+- Los mensajes van firmados como «La dirección de la campaña». Quienes dirigís la campaña veis también quién de vosotros escribió cada uno; la persona no lo ve, ni ve vuestros correos.
+- Cada mensaje admite 500 caracteres, y una solicitud admite 20 mensajes en total.
+- Cuando la persona escribe, os llega un aviso con el tipo «Avisos como director de juego».
+- Al aceptar, rechazar o si la persona retira la solicitud, la conversación se cierra y queda en **Mensajes** para leerla.
 
 ## Invitar a alguien
 

@@ -1052,6 +1052,18 @@ return [
         'awaiting_email' => 'Awaiting confirmation',
     ],
 
+    'join_conversation' => [
+        'label' => 'Request to join a campaign',
+        'title_requester' => 'Your request to «:title»',
+        'title_direction' => 'Request from :name to «:title»',
+        'someone' => 'Someone',
+        'direction' => 'The campaign’s direction',
+        'closed' => [
+            'accepted' => 'The request was accepted',
+            'rejected' => 'The request was rejected',
+            'withdrawn' => 'The request was withdrawn',
+        ],
+    ],
     'roster' => [
         'errors' => [
             'unavailable' => 'This campaign is not published.',

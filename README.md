@@ -31,7 +31,7 @@ Módulo de GuildForge para gestionar mesas de rol y campañas: inscripciones de 
 
 ## Requisitos
 
-- GuildForge core `^3.98.0` (botones de la ficha de evento con las clases de botón del core; antes, los bots no cuentan en la plantilla de las campañas ni en la actividad del perfil; antes, registros enlazables, con lo que organiza cada persona; antes, miniaturas de la biblioteca de medios solo donde la fuente las declara, ver [Biblioteca de medios](#biblioteca-de-medios); antes, contrato de actividad: partidas y campañas completadas para otros módulos, ver [Actividad](#actividad); antes, cerrar sesión desde la invitación a una campaña da de baja el navegador de las notificaciones push; antes, secciones y contadores del perfil público; antes, avisos en la campana de la web que se olvidan al anonimizar a quien nombran, ver [Avisos en la web](#avisos-en-la-web); antes, ranura `subject-discussion` de las fichas, donde un módulo de foro dibuja la conversación; antes, plantilla y dirección de las campañas para otros módulos; antes, actividad del foro en las fichas; antes, contrato de publicaciones: mesas sueltas y campañas para los módulos que las anuncian fuera de la web; antes, categorías de correo: cada persona elige en Ajustes de la cuenta qué correos optativos recibe, ver [Categorías de correo](#categorías-de-correo); antes, fuentes del buscador del sitio y contrato de encuestas: sujetos encuestables, enlaces desde la ficha, aviso de cancelación y campo «Encuesta al terminar»; almacenamiento de fechas en UTC y zona horaria de visualización, pestañas de Ajustes de la cuenta que se ocultan, avisos legales editables de los correos y si la cuenta debe verificar su email; ver [Verificación de email](#verificación-de-email))
+- GuildForge core `^3.100.0` (mensajería privada: la dirección y quien pide unirse a una campaña se escriben mientras la solicitud está pendiente, ver [Mensajes de una solicitud](#mensajes-de-una-solicitud); antes, botones de la ficha de evento con las clases de botón del core; antes, los bots no cuentan en la plantilla de las campañas ni en la actividad del perfil; antes, registros enlazables, con lo que organiza cada persona; antes, miniaturas de la biblioteca de medios solo donde la fuente las declara, ver [Biblioteca de medios](#biblioteca-de-medios); antes, contrato de actividad: partidas y campañas completadas para otros módulos, ver [Actividad](#actividad); antes, cerrar sesión desde la invitación a una campaña da de baja el navegador de las notificaciones push; antes, secciones y contadores del perfil público; antes, avisos en la campana de la web que se olvidan al anonimizar a quien nombran, ver [Avisos en la web](#avisos-en-la-web); antes, ranura `subject-discussion` de las fichas, donde un módulo de foro dibuja la conversación; antes, plantilla y dirección de las campañas para otros módulos; antes, actividad del foro en las fichas; antes, contrato de publicaciones: mesas sueltas y campañas para los módulos que las anuncian fuera de la web; antes, categorías de correo: cada persona elige en Ajustes de la cuenta qué correos optativos recibe, ver [Categorías de correo](#categorías-de-correo); antes, fuentes del buscador del sitio y contrato de encuestas: sujetos encuestables, enlaces desde la ficha, aviso de cancelación y campo «Encuesta al terminar»; almacenamiento de fechas en UTC y zona horaria de visualización, pestañas de Ajustes de la cuenta que se ocultan, avisos legales editables de los correos y si la cuenta debe verificar su email; ver [Verificación de email](#verificación-de-email))
 - PHP >= 8.5, Laravel >= 13, Filament 5
 
 El core rechaza el módulo si no se cumplen (`module.json` → `requires`).
@@ -89,10 +89,10 @@ Cada persona elige en la pestaña **Avisos** de **Ajustes de la cuenta** qué co
 
 | Clave | Categoría | Tipo | Correos | La ve |
 |-------|-----------|------|---------|-------|
-| `game-tables.sign-ups` | Mis inscripciones | Obligatoria | Inscripción, baja, confirmación, rechazo, plaza desde la lista de espera, mesa cancelada, cancelación por la organización, ausencia en una sesión, respuesta a una solicitud de campaña, entrada y salida de la plantilla | Todo el mundo |
+| `game-tables.sign-ups` | Mis inscripciones | Obligatoria | Inscripción, baja, confirmación, rechazo, plaza desde la lista de espera, mesa cancelada, cancelación por la organización, ausencia en una sesión, respuesta y mensajes de la dirección a una solicitud de campaña, entrada y salida de la plantilla | Todo el mundo |
 | `game-tables.reminders` | Recordatorios de partidas | Optativa | Recordatorio antes de la mesa | Todo el mundo |
 | `game-tables.campaign-news` | Novedades de mis campañas | Optativa | Invitación a una campaña (a una cuenta), sesión programada | Todo el mundo |
-| `game-tables.direction` | Avisos como director de juego | Optativa | Inscripción, cancelación y promoción en mis mesas; solicitud recibida, invitación aceptada y jugador que se va en mis campañas | Quien es director con cuenta de alguna mesa o campaña, o creó una campaña en la web |
+| `game-tables.direction` | Avisos como director de juego | Optativa | Inscripción, cancelación y promoción en mis mesas; solicitud recibida, mensajes sobre una solicitud, invitación aceptada y jugador que se va en mis campañas | Quien es director con cuenta de alguna mesa o campaña, o creó una campaña en la web |
 | `game-tables.proposals` | Revisión de mis propuestas | Obligatoria | Mesa o campaña aprobada o rechazada | Quien puede proponer en la web o ya propuso algo |
 | `game-tables.moderation` | Mesas y campañas por revisar | Optativa | Nueva mesa o campaña pendiente de moderación | Quien puede moderar (acceso al panel y `gametables.update` o `campaigns.update`) |
 
@@ -360,7 +360,7 @@ Cada campaña define **Quién puede solicitar** (`roster_access`): **Cualquier c
 
 Se entra de tres formas:
 
-1. **Solicitud.** Desde la ficha de la campaña, con sesión iniciada y un mensaje opcional (hasta 500 caracteres); se puede retirar mientras esté pendiente. Hay un límite de 5 solicitudes por minuto y 20 por hora y usuario. La dirección la acepta o la rechaza (con un motivo opcional) desde la página de plantilla o desde el panel.
+1. **Solicitud.** Desde la ficha de la campaña, con sesión iniciada y un mensaje opcional (hasta 500 caracteres); se puede retirar mientras esté pendiente. Hay un límite de 5 solicitudes por minuto y 20 por hora y usuario. La dirección la acepta o la rechaza (con un motivo opcional) desde la página de plantilla o desde el panel. Mientras está pendiente, las dos partes pueden escribirse sin decidir: ver [Mensajes de una solicitud](#mensajes-de-una-solicitud).
 2. **Invitación.** La dirección invita por email a cualquier persona, tenga cuenta o no, y la persona entra al aceptar la invitación con una cuenta de ese email. Las cuentas que ya existen también tienen que aceptar: nadie entra en la plantilla sin pulsar **Aceptar**. Ver [Invitaciones](#invitaciones).
 3. **Aceptar una solicitud.**
 
@@ -701,3 +701,14 @@ Las duraciones y plazos en horas o minutos se suman como tiempo transcurrido (`a
 ## Licencia
 
 Este módulo es parte de GuildForge y está bajo la misma licencia del proyecto principal.
+
+## Mensajes de una solicitud
+
+Mientras una solicitud para unirse a una campaña está pendiente, quien la pidió y la dirección de la campaña se escriben sin aceptarla ni rechazarla (game-tables#360). El módulo no guarda mensajes: usa la mensajería privada del core (`docs/modules/messaging.md` del core).
+
+- **Contexto `game-tables.join-request`** (el id es el de la solicitud): participan la cuenta que pidió y el bando `game-tables.campaign-direction` de la campaña. Se escribe solo mientras la solicitud está pendiente, con 500 caracteres por mensaje y 20 mensajes por solicitud. Quien pidió ve «Tu solicitud a «X»» con enlace a la ficha; la dirección, «Solicitud de Ana a «X»» con enlace a la plantilla.
+- **Bando de la dirección**: quienes dirigen la campaña en cada momento (el creador web y los directores con cuenta). Firma «La dirección de la campaña»; la otra parte nunca ve qué cuenta escribió. El correo va a quien recibe los avisos de la dirección.
+- **Avisos**: a la persona en «Mis inscripciones» (`game-tables.sign-ups`), a la dirección en «Avisos como director de juego» (`game-tables.direction`). Nunca llevan el texto del mensaje.
+- **En la web**: el hilo del core va en la caja «Solicitud enviada» de la ficha y, en la plantilla, tras **Escribir** en cada solicitud pendiente (abierto si hay mensajes sin leer).
+- **Ciclo de vida**: aceptar (también al añadir a la persona directamente), rechazar o retirar la solicitud cierra la conversación, que se sigue leyendo en **Mensajes**. Borrar la campaña olvida las conversaciones de sus solicitudes, y desinstalar el módulo con sus datos, todas.
+- **Privacidad**: texto plano, nada de correos de nadie, límites por cuenta, nada mientras se impersona y borrado al anonimizar los pone el core.
