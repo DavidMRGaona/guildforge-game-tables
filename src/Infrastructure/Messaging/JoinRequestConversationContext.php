@@ -6,6 +6,7 @@ namespace Modules\GameTables\Infrastructure\Messaging;
 
 use App\Application\Messaging\Contracts\ConversationContextInterface;
 use App\Application\Messaging\DTOs\ConversationContextDTO;
+use App\Domain\Messaging\MessagingRules;
 use App\Domain\Messaging\ValueObjects\ParticipantRef;
 use Modules\GameTables\Domain\Entities\Campaign;
 use Modules\GameTables\Domain\Entities\CampaignJoinRequest;
@@ -26,9 +27,8 @@ final readonly class JoinRequestConversationContext implements ConversationConte
 {
     public const string TYPE = 'game-tables.join-request';
 
-    public const int MAX_BODY_LENGTH = 500;
-
-    public const int MAX_MESSAGES = 20;
+    // As long as the core lets any message be (game-tables#363)
+    public const int MAX_BODY_LENGTH = MessagingRules::MAX_BODY_LENGTH;
 
     public const string CLOSED_ACCEPTED = 'accepted';
 
@@ -120,9 +120,10 @@ final readonly class JoinRequestConversationContext implements ConversationConte
         return self::MAX_BODY_LENGTH;
     }
 
-    public function maxMessages(): int
+    // No cap per request: both sides write while it is pending (game-tables#363)
+    public function maxMessages(): ?int
     {
-        return self::MAX_MESSAGES;
+        return null;
     }
 
     public function closedReasonLabel(string $reason): ?string

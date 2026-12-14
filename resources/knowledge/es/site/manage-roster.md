@@ -44,7 +44,7 @@ Para aceptar hace falta sitio en la plantilla y que la campaña siga aceptando j
 Pulsa **Escribir** en la solicitud para ir a su conversación en **Mensajes**: puedes preguntar por su experiencia, proponer una sesión de prueba o decirle que la avisaréis cuando quede sitio, y la solicitud sigue pendiente. El número junto a **Escribir** son sus mensajes que aún no has leído.
 
 - Los mensajes van firmados como «La dirección de la campaña». Quienes dirigís la campaña veis también quién de vosotros escribió cada uno; la persona no lo ve, ni ve vuestros correos.
-- Cada mensaje admite 500 caracteres, y una solicitud admite 20 mensajes en total.
+- Cada mensaje admite hasta 4000 caracteres, y podéis escribiros tantas veces como haga falta mientras la solicitud esté pendiente.
 - Cuando la persona escribe, os llega un aviso con el tipo «Avisos como director de juego».
 - Al aceptar, rechazar o si la persona retira la solicitud, la conversación se cierra y queda en **Mensajes** para leerla.
 
