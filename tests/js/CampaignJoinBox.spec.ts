@@ -1,21 +1,21 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { mount } from '@vue/test-utils';
+import { router } from '@inertiajs/vue3';
 import CampaignJoinBox from '../../resources/js/components/campaigns/CampaignJoinBox.vue';
 import type { JoinBox } from '../../resources/js/types/gametables';
 import { signIn } from './support/page';
 
-const conversation = {
-    conversationId: null,
-    contextType: 'game-tables.join-request',
-    contextId: 'r1',
-    signature: 'Ana',
-    canWrite: true,
-    refusal: null,
-    maxLength: 500,
-    remaining: 20,
-    unread: 0,
-    channel: null,
-};
+const startUrl = '/campanas/solicitudes/r1/conversacion';
+
+function pending(conversation: JoinBox['conversation']): JoinBox {
+    return {
+        state: 'pending',
+        requested_at: '02/11/2026',
+        roster_url: null,
+        pending_requests: 0,
+        conversation,
+    };
+}
 
 function mountBox(joinBox: JoinBox): ReturnType<typeof mount> {
     return mount(CampaignJoinBox, {
@@ -24,15 +24,6 @@ function mountBox(joinBox: JoinBox): ReturnType<typeof mount> {
             campaignTitle: 'La cripta olvidada',
             campaignSlug: 'la-cripta-olvidada',
             associationRole: 'Miembros',
-        },
-        global: {
-            // The core's thread is tested in the core: here only where it goes
-            stubs: {
-                ConversationThread: {
-                    props: ['handle', 'compact'],
-                    template: '<div data-testid="thread-stub">{{ handle.contextId }}</div>',
-                },
-            },
         },
     });
 }
@@ -53,34 +44,43 @@ describe('CampaignJoinBox', () => {
         expect(text).not.toContain('socios');
     });
 
-    it('lets the person talk with the direction while the request is pending (game-tables#360)', () => {
+    it('sends the person to the private messages to talk with the direction (game-tables#360)', () => {
         signIn();
+        vi.mocked(router.post).mockClear();
 
-        const wrapper = mountBox({
-            state: 'pending',
-            requested_at: '02/11/2026',
-            roster_url: null,
-            pending_requests: 0,
-            conversation,
-        });
+        const wrapper = mountBox(pending({ url: null, start_url: startUrl, unread: 0 }));
 
-        expect(wrapper.find('[data-testid="join-conversation"]').text()).toContain(
-            'Mensajes con la dirección'
+        expect(wrapper.find('[data-testid="join-conversation-hint"]').text()).toContain(
+            'Escríbele por mensaje privado'
         );
-        expect(wrapper.find('[data-testid="thread-stub"]').text()).toBe('r1');
+        // The thread itself never shows on the campaign page
+        expect(wrapper.find('textarea').exists()).toBe(false);
+
+        // Nobody wrote yet: the button opens the conversation there
+        const button = wrapper.get('[data-testid="join-conversation-link"]');
+        expect(button.text()).toContain('Escribir a la dirección');
+        button.trigger('click');
+        expect(router.post).toHaveBeenCalledWith(startUrl, {}, expect.any(Object));
     });
 
-    it('shows no conversation without a handle (impersonating, or any failure)', () => {
+    it('links to the conversation once somebody wrote, with its unread count', () => {
         signIn();
 
-        const wrapper = mountBox({
-            state: 'pending',
-            requested_at: '02/11/2026',
-            roster_url: null,
-            pending_requests: 0,
-            conversation: null,
-        });
+        const link = mountBox(pending({ url: '/mensajes/c1', start_url: startUrl, unread: 2 })).get(
+            '[data-testid="join-conversation-link"]'
+        );
 
-        expect(wrapper.find('[data-testid="join-conversation"]').exists()).toBe(false);
+        expect(link.element.tagName).toBe('A');
+        expect(link.attributes('href')).toBe('/mensajes/c1');
+        expect(link.text()).toContain('2 mensajes sin leer');
+    });
+
+    it('offers no conversation without a link (impersonating, or any failure)', () => {
+        signIn();
+
+        const wrapper = mountBox(pending(null));
+
+        expect(wrapper.find('[data-testid="join-conversation-hint"]').exists()).toBe(false);
+        expect(wrapper.find('[data-testid="join-conversation-link"]').exists()).toBe(false);
     });
 });

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Modules\GameTables\Infrastructure\Services;
 
-use App\Application\Messaging\Services\ConversationViewInterface;
 use App\Application\Services\TimezoneServiceInterface;
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
 use Carbon\CarbonImmutable;
@@ -31,7 +30,7 @@ use Modules\GameTables\Domain\Repositories\GameTableRepositoryInterface;
 use Modules\GameTables\Domain\Repositories\ParticipantRepositoryInterface;
 use Modules\GameTables\Domain\ValueObjects\CampaignId;
 use Modules\GameTables\Domain\ValueObjects\GameTableId;
-use Modules\GameTables\Infrastructure\Messaging\JoinRequestConversationContext;
+use Modules\GameTables\Infrastructure\Messaging\JoinRequestConversationLinks;
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\GameTableModel;
 
 final readonly class CampaignRosterQuery implements CampaignRosterQueryInterface
@@ -47,7 +46,7 @@ final readonly class CampaignRosterQuery implements CampaignRosterQueryInterface
         private SeatCounter $seats,
         private GameTableSettingsReader $settings,
         private CampaignInvitationServiceInterface $invitations,
-        private ConversationViewInterface $conversations,
+        private JoinRequestConversationLinks $conversations,
     ) {}
 
     public function rosterPage(string $campaignId, DateTimeImmutable $now): RosterPageDTO
@@ -142,15 +141,11 @@ final readonly class CampaignRosterQuery implements CampaignRosterQueryInterface
 
             $pending = $this->requests->findPending($campaign->id, $userId);
             if ($pending instanceof CampaignJoinRequest) {
-                $viewer = UserModel::query()->find($userId);
-
                 return new JoinBoxDTO(
                     'pending',
                     requestedAt: $pending->createdAt instanceof DateTimeImmutable ? app(TimezoneServiceInterface::class)->format($pending->createdAt, 'd/m/Y') : null,
-                    // Talking with the direction without deciding (game-tables#360); null while impersonating
-                    conversation: $viewer instanceof UserModel
-                        ? $this->conversations->forContext(JoinRequestConversationContext::TYPE, strtolower($pending->id->value), $viewer)
-                        : null,
+                    // Where to talk with the direction without deciding (game-tables#360); null while impersonating
+                    conversation: $this->conversations->for($pending->id->value, UserModel::query()->find($userId)),
                 );
             }
         }

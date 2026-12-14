@@ -41,7 +41,7 @@ Para aceptar hace falta sitio en la plantilla y que la campaña siga aceptando j
 
 ### Escribir a quien lo pide sin decidir todavía
 
-Pulsa **Escribir** en la solicitud para abrir su conversación: puedes preguntar por su experiencia, proponer una sesión de prueba o decirle que la avisaréis cuando quede sitio, y la solicitud sigue pendiente. El número junto a **Escribir** son sus mensajes que aún no has leído.
+Pulsa **Escribir** en la solicitud para ir a su conversación en **Mensajes**: puedes preguntar por su experiencia, proponer una sesión de prueba o decirle que la avisaréis cuando quede sitio, y la solicitud sigue pendiente. El número junto a **Escribir** son sus mensajes que aún no has leído.
 
 - Los mensajes van firmados como «La dirección de la campaña». Quienes dirigís la campaña veis también quién de vosotros escribió cada uno; la persona no lo ve, ni ve vuestros correos.
 - Cada mensaje admite 500 caracteres, y una solicitud admite 20 mensajes en total.

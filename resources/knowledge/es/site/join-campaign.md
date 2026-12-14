@@ -23,11 +23,11 @@ Mientras esperas, puedes pulsar **Retirar solicitud** y confirmar con **Retirar*
 
 ### Hablar con la dirección mientras esperas
 
-Debajo de «Solicitud enviada el …» está **Mensajes con la dirección**. Ahí puedes escribir a la dirección de la campaña, por ejemplo para contar tu experiencia o preguntar por una sesión de prueba, y leer lo que te conteste, sin que tu solicitud cambie.
+Debajo de «Solicitud enviada el …» está **Escribir a la dirección**. Te lleva a la conversación de tu solicitud en **Mensajes**, el sobre de la cabecera: ahí puedes escribir a la dirección de la campaña, por ejemplo para contar tu experiencia o preguntar por una sesión de prueba, y leer lo que te conteste, sin que tu solicitud cambie. El número junto al botón son los mensajes que aún no has leído.
 
 - Cada mensaje admite 500 caracteres, y una solicitud admite 20 mensajes en total entre las dos partes.
 - La dirección firma como «La dirección de la campaña»: no ves qué persona de ella ha escrito. Tampoco ve nadie tu correo.
-- Cuando la dirección te escribe, te llega un aviso con el tipo «Mis inscripciones». La conversación también está en **Mensajes**, el sobre de la cabecera.
+- Cuando la dirección te escribe, te llega un aviso con el tipo «Mis inscripciones».
 - Al aceptar, rechazar o retirar la solicitud, la conversación se cierra: se sigue leyendo en **Mensajes**, pero ya no se puede escribir.
 
 ## La respuesta

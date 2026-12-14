@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Modules\GameTables\Http\Controllers;
 
-use App\Application\Messaging\Services\ConversationViewInterface;
 use App\Application\Seo\DTOs\SeoPageDTO;
 use App\Application\Seo\Services\SeoMetadataFactoryInterface;
 use App\Http\Controllers\Controller;
@@ -36,7 +35,7 @@ use Modules\GameTables\Http\Requests\InviteRosterPlayerRequest;
 use Modules\GameTables\Http\Requests\RejectJoinRequestRequest;
 use Modules\GameTables\Http\Requests\ToggleRosterAbsenceRequest;
 use Modules\GameTables\Http\Requests\UpdateRosterSettingsRequest;
-use Modules\GameTables\Infrastructure\Messaging\JoinRequestConversationContext;
+use Modules\GameTables\Infrastructure\Messaging\JoinRequestConversationLinks;
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\CampaignModel;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
@@ -55,7 +54,7 @@ final class CampaignRosterController extends Controller
         private readonly CampaignInvitationServiceInterface $invitations,
         private readonly CampaignInvitationRepositoryInterface $invitationRows,
         private readonly SeoMetadataFactoryInterface $seo,
-        private readonly ConversationViewInterface $conversations,
+        private readonly JoinRequestConversationLinks $conversations,
     ) {}
 
     public function show(Request $request, string $id): Response
@@ -64,13 +63,11 @@ final class CampaignRosterController extends Controller
         $page = $this->query->rosterPage($campaign->id, CarbonImmutable::now()->toDateTimeImmutable())->toArray();
         $viewer = $request->user();
 
-        // Each pending request with its conversation, as the direction sees it (game-tables#360);
-        // null while impersonating or for an account the core does not count among the direction
+        // Each pending request with the link to its conversation, as the direction sees it
+        // (game-tables#360); null while impersonating or for an account outside the direction
         $page['requests'] = array_map(fn (array $row): array => [
             ...$row,
-            'conversation' => $viewer instanceof UserModel
-                ? $this->conversations->forContext(JoinRequestConversationContext::TYPE, strtolower((string) $row['id']), $viewer)?->toArray()
-                : null,
+            'conversation' => $this->conversations->for((string) $row['id'], $viewer instanceof UserModel ? $viewer : null)?->toArray(),
         ], $page['requests']);
 
         return Inertia::render('Campaigns/Roster', [
