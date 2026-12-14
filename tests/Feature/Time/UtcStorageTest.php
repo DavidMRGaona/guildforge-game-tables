@@ -970,7 +970,7 @@ final class UtcStorageTest extends ModuleTestCase
         ]);
         CampaignJoinRequestModel::query()->whereKey($request->id)->update(['created_at' => '2026-05-31 22:30:00']);
 
-        $page = app(CampaignRosterQueryInterface::class)->rosterPage($campaign->id, CarbonImmutable::now()->toDateTimeImmutable());
+        $page = app(CampaignRosterQueryInterface::class)->rosterPage($campaign->id, CarbonImmutable::now()->toDateTimeImmutable(), null);
 
         $this->assertSame('2026-07-01T00:30:00+02:00', $page->sessions[0]['starts_at']);
         $this->assertSame('01/07', $page->sessions[0]['date_short']);

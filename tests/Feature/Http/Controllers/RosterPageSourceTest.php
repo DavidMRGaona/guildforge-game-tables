@@ -72,6 +72,21 @@ final class RosterPageSourceTest extends TestCase
     }
 
     /**
+     * A player's and a requester's name opens the public profile the server gave (game-tables#366):
+     * the link's text is the name, the address is never built here, and without one the name stays text.
+     */
+    public function test_names_link_to_the_profile_the_server_gave(): void
+    {
+        $source = $this->source();
+
+        $this->assertCodeContains('<Link v-if="player.profile_path" :href="player.profile_path" :class="profileLinkClass">{{ player.name }}</Link>', $source);
+        $this->assertCodeContains('<template v-else>{{ player.name }}</template>', $source);
+        $this->assertCodeContains('<Link v-if="request.profile_path" :href="request.profile_path" :class="profileLinkClass">{{ request.user_name }}</Link>', $source);
+        $this->assertCodeContains('<template v-else>{{ request.user_name }}</template>', $source);
+        $this->assertStringNotContainsString('/miembros/', $source);
+    }
+
+    /**
      * Each pending invitation shows how many times it was sent, as the panel does.
      */
     public function test_invitation_rows_show_the_send_count(): void

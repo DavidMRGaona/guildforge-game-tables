@@ -578,6 +578,8 @@ export interface RosterCampaign {
 export interface RosterRequest {
     id: string;
     user_name: string;
+    // The public profile the viewer may open (/miembros/<handle>), from the server (game-tables#366)
+    profile_path: string | null;
     message: string | null;
     // d/m/Y
     created_at: string | null;
@@ -622,6 +624,8 @@ export interface RosterPlayer {
     name: string;
     // d/m/Y
     joined_at: string | null;
+    // The public profile the viewer may open (/miembros/<handle>), from the server (game-tables#366)
+    profile_path: string | null;
     // One per upcoming session, in the order of RosterPage.sessions
     sessions: RosterPlayerSession[];
 }

@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace Modules\GameTables\Tests\Feature\Http\Controllers;
 
+use App\Application\Profiles\DTOs\VisibleProfileDTO;
+use App\Application\Profiles\Services\VisibleProfilesInterface;
 use App\Application\Services\SettingsServiceInterface;
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
 use Carbon\CarbonImmutable;
+use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
@@ -20,7 +23,9 @@ use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\CampaignModel;
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\GameSystemModel;
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\GameTableModel;
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\ParticipantModel;
+use RuntimeException;
 use Tests\Support\Modules\ModuleTestCase;
+use Tests\Support\Profiles\FakeVisibleProfiles;
 
 /**
  * The roster page of a campaign and its actions: only the direction of an approved or published
@@ -710,6 +715,110 @@ final class CampaignRosterControllerTest extends ModuleTestCase
         $this->assertFalse($this->roster()->contains(new CampaignId($this->campaign->id), $this->richard->id));
         $this->assertSame('pending', $this->requestStatus($request));
         $this->assertSame('cancelled', $this->rowOf($this->first, $this->jane)->status->value);
+    }
+
+    public function test_a_name_links_to_the_profile_the_director_may_see(): void
+    {
+        $this->pendingRequest($this->campaign, $this->richard);
+
+        $this->actingAs($this->mary)
+            ->get($this->rosterUrl())
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('players.0.user_id', $this->john->id)
+                ->where('players.0.profile_path', '/miembros/'.$this->handleOf($this->john))
+                ->where('players.1.profile_path', '/miembros/'.$this->handleOf($this->jane))
+                ->where('requests.0.profile_path', '/miembros/'.$this->handleOf($this->richard))
+                ->missing('requests.0.user_id'));
+    }
+
+    public function test_hidden_profiles_profiles_without_a_public_name_and_accounts_without_a_profile_give_no_link(): void
+    {
+        $this->pendingRequest($this->campaign, $this->richard);
+        DB::table('user_profiles')->where('user_id', $this->john->id)->update(['visibility' => 'hidden']);
+        DB::table('users')->where('id', $this->jane->id)->update(['display_name' => null]);
+        DB::table('user_profiles')->where('user_id', $this->richard->id)->delete();
+
+        $this->actingAs($this->mary)
+            ->get($this->rosterUrl())
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('players.0.profile_path', null)
+                ->where('players.1.profile_path', null)
+                ->where('requests.0.profile_path', null));
+    }
+
+    public function test_the_profiles_are_asked_once_for_the_players_and_the_requests_together_as_the_viewer(): void
+    {
+        $this->pendingRequest($this->campaign, $this->richard);
+        $profiles = new FakeVisibleProfiles(
+            [
+                FakeVisibleProfiles::profile($this->john->id, 'john-doe', 'John Doe'),
+                FakeVisibleProfiles::profile($this->richard->id, 'richard-roe', 'Richard Roe'),
+            ],
+            fn (VisibleProfileDTO $profile, ?Authenticatable $viewer): bool => $viewer?->getAuthIdentifier() === $this->mary->id,
+        );
+        $this->app->instance(VisibleProfilesInterface::class, $profiles);
+
+        $this->actingAs($this->mary)
+            ->get($this->rosterUrl())
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('players.0.profile_path', '/miembros/john-doe')
+                ->where('players.1.profile_path', null)
+                ->where('requests.0.profile_path', '/miembros/richard-roe'));
+
+        $this->assertCount(1, $profiles->calls);
+        $this->assertSame(['among'], $profiles->methods);
+        $this->assertEqualsCanonicalizing([$this->john->id, $this->jane->id, $this->richard->id], $profiles->calls[0]['userIds']);
+        $this->assertSame($this->mary->id, $profiles->calls[0]['viewer']?->getAuthIdentifier());
+    }
+
+    public function test_the_page_has_no_links_when_the_profiles_cannot_be_read(): void
+    {
+        $this->pendingRequest($this->campaign, $this->richard);
+        $this->app->instance(VisibleProfilesInterface::class, (new FakeVisibleProfiles([
+            FakeVisibleProfiles::profile($this->john->id, 'john-doe', 'John Doe'),
+        ]))->failing());
+
+        $this->actingAs($this->mary)
+            ->get($this->rosterUrl())
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->has('players', 2)
+                ->where('players.0.name', 'John Doe')
+                ->where('players.0.profile_path', null)
+                ->where('requests.0.user_name', 'Richard Roe')
+                ->where('requests.0.profile_path', null));
+    }
+
+    public function test_the_page_has_no_links_when_the_profiles_service_throws(): void
+    {
+        $this->pendingRequest($this->campaign, $this->richard);
+        $this->app->instance(VisibleProfilesInterface::class, new class implements VisibleProfilesInterface
+        {
+            public function among(array $userIds, ?Authenticatable $viewer): array
+            {
+                throw new RuntimeException('Profiles unavailable.');
+            }
+        });
+
+        $this->actingAs($this->mary)
+            ->get($this->rosterUrl())
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->has('players', 2)
+                ->where('players.0.profile_path', null)
+                ->where('players.1.profile_path', null)
+                ->where('requests.0.profile_path', null));
+    }
+
+    private function handleOf(UserModel $user): string
+    {
+        $handle = DB::table('user_profiles')->where('user_id', $user->id)->value('handle');
+        $this->assertIsString($handle);
+
+        return $handle;
     }
 
     private function countQueries(callable $callback): int

@@ -487,6 +487,9 @@ const dangerOutlineClass =
 const inputClass =
     'mt-1 block w-full rounded-lg border border-default bg-surface px-4 py-2.5 text-base-primary placeholder-base-muted hover:border-strong focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500';
 const sectionClass = 'rounded-lg bg-surface p-4 shadow sm:p-6';
+// A name that opens the person's public profile (game-tables#366): it reads as the name until hovered or focused
+const profileLinkClass =
+    'rounded-sm hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500';
 </script>
 
 <template>
@@ -653,7 +656,15 @@ const sectionClass = 'rounded-lg bg-surface p-4 shadow sm:p-6';
                 >
                     <div class="min-w-0">
                         <p class="text-sm text-base-primary">
-                            <span class="font-medium">{{ request.user_name }}</span>
+                            <span class="font-medium">
+                                <Link
+                                    v-if="request.profile_path"
+                                    :href="request.profile_path"
+                                    :class="profileLinkClass"
+                                    >{{ request.user_name }}</Link
+                                >
+                                <template v-else>{{ request.user_name }}</template>
+                            </span>
                             <template v-if="request.created_at">
                                 <span class="text-base-muted"> · {{ request.created_at }}</span>
                             </template>
@@ -946,9 +957,15 @@ const sectionClass = 'rounded-lg bg-surface p-4 shadow sm:p-6';
                                     scope="row"
                                     class="sticky left-0 z-10 w-full border-b border-default bg-surface py-2 pl-4 pr-3 align-middle font-medium text-base-primary sm:pl-0"
                                 >
-                                    <span class="block max-w-[10rem] break-words sm:max-w-none">{{
-                                        player.name
-                                    }}</span>
+                                    <span class="block max-w-[10rem] break-words sm:max-w-none">
+                                        <Link
+                                            v-if="player.profile_path"
+                                            :href="player.profile_path"
+                                            :class="profileLinkClass"
+                                            >{{ player.name }}</Link
+                                        >
+                                        <template v-else>{{ player.name }}</template>
+                                    </span>
                                     <span
                                         v-if="player.joined_at"
                                         class="block text-xs font-normal text-base-muted"

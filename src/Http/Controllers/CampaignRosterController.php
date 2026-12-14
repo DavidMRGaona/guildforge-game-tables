@@ -60,8 +60,8 @@ final class CampaignRosterController extends Controller
     public function show(Request $request, string $id): Response
     {
         $campaign = $this->authorizedCampaign($id);
-        $page = $this->query->rosterPage($campaign->id, CarbonImmutable::now()->toDateTimeImmutable())->toArray();
         $viewer = $request->user();
+        $page = $this->query->rosterPage($campaign->id, CarbonImmutable::now()->toDateTimeImmutable(), $viewer)->toArray();
 
         // Each pending request with the link to its conversation, as the direction sees it
         // (game-tables#360); null while impersonating or for an account outside the direction
