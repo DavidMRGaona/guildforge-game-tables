@@ -675,6 +675,7 @@ export default {
             requests: {
                 title: 'Pending requests ({count})',
                 noMessage: 'No message',
+                write: 'Write',
                 accept: 'Accept',
                 reject: 'Reject',
                 rejectTitle: 'Reject request',
@@ -769,6 +770,10 @@ export default {
             requestHint: 'If you are accepted, you will be registered in the upcoming sessions.',
             pendingSince: 'Request sent on {date}',
             pendingHint: 'The game masters will let you know by email.',
+            conversationHint:
+                'Want to ask the direction something before they decide? Write to them by private message.',
+            writeToDirection: 'Write to the direction',
+            unread: '{count} unread message | {count} unread messages',
             withdraw: 'Withdraw request',
             withdrawTitle: 'Withdraw request',
             withdrawMessage: 'Withdraw your request to join «{title}»?',

@@ -29,6 +29,8 @@ use Modules\GameTables\Domain\Repositories\CampaignRepositoryInterface;
 use Modules\GameTables\Domain\Repositories\CampaignRosterRepositoryInterface;
 use Modules\GameTables\Domain\ValueObjects\CampaignId;
 use Modules\GameTables\Domain\ValueObjects\JoinRequestId;
+use Modules\GameTables\Infrastructure\Messaging\JoinRequestConversationContext;
+use Modules\GameTables\Infrastructure\Messaging\JoinRequestConversations;
 use Throwable;
 
 final readonly class CampaignRosterService implements CampaignRosterServiceInterface
@@ -42,6 +44,7 @@ final readonly class CampaignRosterService implements CampaignRosterServiceInter
         private AccountLookupInterface $accounts,
         private RegistrationLockInterface $lock,
         private CampaignRosterSessionSyncInterface $sessions,
+        private JoinRequestConversations $conversations,
     ) {}
 
     public function requestToJoin(string $campaignId, string $userId, ?string $message): void
@@ -87,14 +90,18 @@ final readonly class CampaignRosterService implements CampaignRosterServiceInter
 
     public function withdrawRequest(string $campaignId, string $userId): void
     {
-        $this->lock->forCampaign($campaignId, function () use ($campaignId, $userId): void {
+        $request = $this->lock->forCampaign($campaignId, function () use ($campaignId, $userId): CampaignJoinRequest {
             $campaign = $this->campaigns->findOrFail(new CampaignId($campaignId));
             $request = $this->requests->findPending($campaign->id, $userId)
                 ?? throw RosterActionRefusedException::because('not_pending');
 
             $request->withdraw(CarbonImmutable::now());
             $this->requests->save($request);
+
+            return $request;
         });
+
+        $this->conversations->close($request->id->value, JoinRequestConversationContext::CLOSED_WITHDRAWN);
     }
 
     public function acceptRequest(string $requestId, string $actorUserId): void
@@ -129,6 +136,7 @@ final readonly class CampaignRosterService implements CampaignRosterServiceInter
             return $request;
         });
 
+        $this->conversations->close($request->id->value, JoinRequestConversationContext::CLOSED_ACCEPTED);
         CampaignJoinRequestAccepted::dispatch($request->id->value, $campaignId, $request->userId, $this->enrolInSessions($campaignId, $request->userId));
     }
 
@@ -146,6 +154,7 @@ final readonly class CampaignRosterService implements CampaignRosterServiceInter
             return $request;
         });
 
+        $this->conversations->close($request->id->value, JoinRequestConversationContext::CLOSED_REJECTED);
         CampaignJoinRequestRejected::dispatch($request->id->value, $campaignId, $request->userId, $request->decisionReason);
     }
 
@@ -165,7 +174,7 @@ final readonly class CampaignRosterService implements CampaignRosterServiceInter
      */
     private function add(string $campaignId, string $userId, string $actorUserId, bool $asInvitee): void
     {
-        $this->lock->forCampaign($campaignId, function () use ($campaignId, $userId, $actorUserId, $asInvitee): void {
+        $accepted = $this->lock->forCampaign($campaignId, function () use ($campaignId, $userId, $actorUserId, $asInvitee): ?string {
             $campaign = $this->campaigns->findOrFail(new CampaignId($campaignId));
 
             $this->guard->ensureCanChange($campaign);
@@ -200,8 +209,17 @@ final readonly class CampaignRosterService implements CampaignRosterServiceInter
             if ($pending instanceof CampaignJoinRequest) {
                 $pending->accept($actorUserId, $now);
                 $this->requests->save($pending);
+
+                return $pending->id->value;
             }
+
+            return null;
         });
+
+        // Added directly while asking: the request was answered, and its conversation with it
+        if ($accepted !== null) {
+            $this->conversations->close($accepted, JoinRequestConversationContext::CLOSED_ACCEPTED);
+        }
 
         CampaignRosterMemberAdded::dispatch($campaignId, $userId, $this->enrolInSessions($campaignId, $userId));
     }

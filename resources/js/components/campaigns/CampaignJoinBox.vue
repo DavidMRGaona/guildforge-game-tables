@@ -10,6 +10,7 @@ import { useRoutes } from '@/composables/useRoutes';
 import { useFlashMessages } from '@/composables/useFlashMessages';
 import { useVerificationGate } from '@/composables/useVerificationGate';
 import VerificationBlockedButton from '../VerificationBlockedButton.vue';
+import JoinConversationButton from './JoinConversationButton.vue';
 import JoinRequestDialog from './JoinRequestDialog.vue';
 import type { JoinBox } from '../../types/gametables';
 
@@ -236,7 +237,20 @@ const closedMessage = computed<string | null>(() => {
                 </p>
                 <p class="mt-1 text-base-secondary">{{ t('campaigns.join.pendingHint') }}</p>
             </div>
-            <div class="mt-3">
+            <!-- Talking with the direction happens in the private messages (game-tables#360) -->
+            <p
+                v-if="joinBox.conversation && !gate.blocked.value"
+                class="mt-3 text-sm text-base-secondary"
+                data-testid="join-conversation-hint"
+            >
+                {{ t('campaigns.join.conversationHint') }}
+            </p>
+            <div class="mt-3 flex flex-col gap-2 sm:flex-row">
+                <JoinConversationButton
+                    v-if="joinBox.conversation && !gate.blocked.value"
+                    :link="joinBox.conversation"
+                    :label="t('campaigns.join.writeToDirection')"
+                />
                 <VerificationBlockedButton
                     v-if="gate.blocked.value"
                     :reason="gate.reason('withdraw')"

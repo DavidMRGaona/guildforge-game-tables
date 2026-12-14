@@ -675,6 +675,7 @@ export default {
             requests: {
                 title: 'Solicitudes pendientes ({count})',
                 noMessage: 'Sin mensaje',
+                write: 'Escribir',
                 accept: 'Aceptar',
                 reject: 'Rechazar',
                 rejectTitle: 'Rechazar solicitud',
@@ -769,6 +770,10 @@ export default {
             requestHint: 'Si te aceptan, quedarás inscrito en las próximas sesiones.',
             pendingSince: 'Solicitud enviada el {date}',
             pendingHint: 'La dirección te avisará por correo.',
+            conversationHint:
+                '¿Quieres preguntar algo a la dirección antes de que decida? Escríbele por mensaje privado.',
+            writeToDirection: 'Escribir a la dirección',
+            unread: '{count} mensaje sin leer | {count} mensajes sin leer',
             withdraw: 'Retirar solicitud',
             withdrawTitle: 'Retirar solicitud',
             withdrawMessage: '¿Retirar tu solicitud para unirte a «{title}»?',

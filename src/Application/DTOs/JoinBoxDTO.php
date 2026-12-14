@@ -18,10 +18,12 @@ final readonly class JoinBoxDTO
         public ?string $rosterUrl = null,
         // For the direction, the requests awaiting an answer
         public int $pendingRequests = 0,
+        // With a pending request, where to talk with the direction (game-tables#360)
+        public ?JoinConversationLinkDTO $conversation = null,
     ) {}
 
     /**
-     * @return array{state: string, requested_at: string|null, roster_url: string|null, pending_requests: int}
+     * @return array{state: string, requested_at: string|null, roster_url: string|null, pending_requests: int, conversation: array{url: string|null, start_url: string, unread: int}|null}
      */
     public function toArray(): array
     {
@@ -30,6 +32,7 @@ final readonly class JoinBoxDTO
             'requested_at' => $this->requestedAt,
             'roster_url' => $this->rosterUrl,
             'pending_requests' => $this->pendingRequests,
+            'conversation' => $this->conversation?->toArray(),
         ];
     }
 }

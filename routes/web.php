@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use App\Http\Middleware\EnsureMessagingIsAvailable;
+use App\Http\Middleware\ThrottleWhereListed;
 use Illuminate\Support\Facades\Route;
 use Modules\GameTables\Http\Controllers\CampaignController;
 use Modules\GameTables\Http\Controllers\CampaignInvitationController;
@@ -11,6 +13,7 @@ use Modules\GameTables\Http\Controllers\FrontendCampaignController;
 use Modules\GameTables\Http\Controllers\FrontendGameTableController;
 use Modules\GameTables\Http\Controllers\GameTableController;
 use Modules\GameTables\Http\Controllers\GuestConfirmationController;
+use Modules\GameTables\Http\Controllers\JoinRequestConversationController;
 use Modules\GameTables\Http\Controllers\RegistrationController;
 use Modules\GameTables\Http\Controllers\TableRegistrationsController;
 
@@ -116,6 +119,11 @@ Route::prefix('campanas')->name('campaigns.')->group(function (): void {
         Route::delete('/{slug}/solicitud', [CampaignJoinController::class, 'withdraw'])
             ->where('slug', '[a-z0-9-]+')
             ->name('join.withdraw');
+        // Either side of a pending request, to its conversation in the private messages (game-tables#360)
+        Route::post('/solicitudes/{requestId}/conversacion', [JoinRequestConversationController::class, 'open'])
+            ->whereUuid('requestId')
+            ->middleware([EnsureMessagingIsAvailable::class, ThrottleWhereListed::class.':messages-post'])
+            ->name('join.conversation');
         Route::delete('/{slug}/plantilla', [CampaignJoinController::class, 'leave'])
             ->where('slug', '[a-z0-9-]+')
             ->name('leave');

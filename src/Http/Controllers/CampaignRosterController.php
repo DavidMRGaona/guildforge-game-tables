@@ -11,6 +11,7 @@ use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
 use Carbon\CarbonImmutable;
 use Closure;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
@@ -34,6 +35,7 @@ use Modules\GameTables\Http\Requests\InviteRosterPlayerRequest;
 use Modules\GameTables\Http\Requests\RejectJoinRequestRequest;
 use Modules\GameTables\Http\Requests\ToggleRosterAbsenceRequest;
 use Modules\GameTables\Http\Requests\UpdateRosterSettingsRequest;
+use Modules\GameTables\Infrastructure\Messaging\JoinRequestConversationLinks;
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\CampaignModel;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
@@ -52,15 +54,24 @@ final class CampaignRosterController extends Controller
         private readonly CampaignInvitationServiceInterface $invitations,
         private readonly CampaignInvitationRepositoryInterface $invitationRows,
         private readonly SeoMetadataFactoryInterface $seo,
+        private readonly JoinRequestConversationLinks $conversations,
     ) {}
 
-    public function show(string $id): Response
+    public function show(Request $request, string $id): Response
     {
         $campaign = $this->authorizedCampaign($id);
-        $page = $this->query->rosterPage($campaign->id, CarbonImmutable::now()->toDateTimeImmutable());
+        $page = $this->query->rosterPage($campaign->id, CarbonImmutable::now()->toDateTimeImmutable())->toArray();
+        $viewer = $request->user();
+
+        // Each pending request with the link to its conversation, as the direction sees it
+        // (game-tables#360); null while impersonating or for an account outside the direction
+        $page['requests'] = array_map(fn (array $row): array => [
+            ...$row,
+            'conversation' => $this->conversations->for((string) $row['id'], $viewer instanceof UserModel ? $viewer : null)?->toArray(),
+        ], $page['requests']);
 
         return Inertia::render('Campaigns/Roster', [
-            ...$page->toArray(),
+            ...$page,
             'seo' => $this->seo->forPage(new SeoPageDTO(
                 title: (string) __('game-tables::messages.seo.roster_title', ['title' => $campaign->title]),
                 noindex: true,

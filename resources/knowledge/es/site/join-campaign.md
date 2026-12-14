@@ -5,8 +5,8 @@ summary: Solicita entrar en la plantilla de una campaña, sigue tu solicitud, fa
 category: campaigns
 audience: site
 order: 20
-keywords: [unirme, unirse, entrar en campaña, solicitar, solicitud, solicitar unirse, retirar solicitud, plantilla, jugador fijo, no puedo ir, no puedo ir a esta sesión, darme de baja, faltar, ausencia, volver a apuntarme, salir de la campaña, dejar la campaña, plantilla completa, no acepta jugadores nuevos, campaña finalizada, sesión, campana]
-related: [game-tables.campaigns-overview, game-tables.campaign-invitations, game-tables.cancel-sign-up, game-tables.sign-up]
+keywords: [mensajes con la dirección, escribir a la dirección, preguntar a la dirección, unirme, unirse, entrar en campaña, solicitar, solicitud, solicitar unirse, retirar solicitud, plantilla, jugador fijo, no puedo ir, no puedo ir a esta sesión, darme de baja, faltar, ausencia, volver a apuntarme, salir de la campaña, dejar la campaña, plantilla completa, no acepta jugadores nuevos, campaña finalizada, sesión, campana]
+related: [game-tables.campaigns-overview, game-tables.campaign-invitations, game-tables.cancel-sign-up, game-tables.sign-up, core.site.private-messages]
 ---
 Para jugar una campaña entera tienes que entrar en su plantilla. Una vez dentro, quedas inscrito solo en cada sesión y solo tienes que avisar cuando no puedas ir.
 
@@ -20,6 +20,15 @@ Para jugar una campaña entera tienes que entrar en su plantilla. Una vez dentro
 Verás «Solicitud enviada. La dirección te avisará por correo.» y el recuadro mostrará «Solicitud enviada el …». La dirección recibe un aviso con tu mensaje.
 
 Mientras esperas, puedes pulsar **Retirar solicitud** y confirmar con **Retirar**.
+
+### Hablar con la dirección mientras esperas
+
+Debajo de «Solicitud enviada el …» está **Escribir a la dirección**. Te lleva a la conversación de tu solicitud en **Mensajes**, el sobre de la cabecera: ahí puedes escribir a la dirección de la campaña, por ejemplo para contar tu experiencia o preguntar por una sesión de prueba, y leer lo que te conteste, sin que tu solicitud cambie. El número junto al botón son los mensajes que aún no has leído.
+
+- Cada mensaje admite 500 caracteres, y una solicitud admite 20 mensajes en total entre las dos partes.
+- La dirección firma como «La dirección de la campaña»: no ves qué persona de ella ha escrito. Tampoco ve nadie tu correo.
+- Cuando la dirección te escribe, te llega un aviso con el tipo «Mis inscripciones».
+- Al aceptar, rechazar o retirar la solicitud, la conversación se cierra: se sigue leyendo en **Mensajes**, pero ya no se puede escribir.
 
 ## La respuesta
 

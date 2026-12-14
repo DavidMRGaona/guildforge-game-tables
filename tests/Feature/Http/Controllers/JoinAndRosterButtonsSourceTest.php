@@ -99,7 +99,9 @@ final class JoinAndRosterButtonsSourceTest extends TestCase
         $this->assertCodeContains("props.removal_notice ? 'campaigns.roster.players.removeMessage' : 'campaigns.roster.players.removeMessageNoEmail'", $roster);
         $this->assertStringNotContainsString('variant="ghost"', $roster);
         // Requests and the invite form: full-width buttons on phones
-        $this->assertCodeContains('class="grid flex-shrink-0 grid-cols-2 gap-2 sm:flex"', $roster);
+        // (three when the request has its conversation, game-tables#360)
+        $this->assertCodeContains('class="grid flex-shrink-0 gap-2 sm:flex"', $roster);
+        $this->assertCodeContains(":class=\"request.conversation ? 'grid-cols-3' : 'grid-cols-2'\"", $roster);
         $this->assertCodeContains('<BaseButton type="submit" variant="primary" class="w-full sm:w-auto" :loading="inviteForm.processing">', $roster);
         // The helper line sits under the heading
         $this->assertLessThan(

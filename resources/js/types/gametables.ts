@@ -581,6 +581,8 @@ export interface RosterRequest {
     message: string | null;
     // d/m/Y
     created_at: string | null;
+    // Where the direction talks with the person (game-tables#360); null while impersonating
+    conversation?: JoinConversationLink | null;
 }
 
 export interface RosterInvitation {
@@ -662,6 +664,17 @@ export interface JoinBox {
     roster_url: string | null;
     // For the direction, the requests awaiting an answer (0 for anyone else)
     pending_requests: number;
+    // With a pending request, where to talk with the direction (game-tables#360)
+    conversation?: JoinConversationLink | null;
+}
+
+// A pending request's conversation lives in the private messages (game-tables#360)
+export interface JoinConversationLink {
+    // `/mensajes/<id>` once somebody wrote
+    url: string | null;
+    // POST: opens it there
+    start_url: string;
+    unread: number;
 }
 
 export type CampaignInvitationState =

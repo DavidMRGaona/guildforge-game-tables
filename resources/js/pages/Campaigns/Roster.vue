@@ -5,6 +5,7 @@ import { Link, router, useForm } from '@inertiajs/vue3';
 import { useI18n } from 'vue-i18n';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import ConfirmDialog from '@/components/ui/ConfirmDialog.vue';
+import JoinConversationButton from '../../components/campaigns/JoinConversationButton.vue';
 import { FormCheckbox, FormNumberInput, FormSelect } from '@/components/form';
 import { useFlashMessages } from '@/composables/useFlashMessages';
 import LoadingSpinner from '@/components/ui/LoadingSpinner.vue';
@@ -667,8 +668,17 @@ const sectionClass = 'rounded-lg bg-surface p-4 shadow sm:p-6';
                             {{ t('campaigns.roster.requests.noMessage') }}
                         </p>
                     </div>
-                    <!-- Below sm a full-width row of equal buttons -->
-                    <div class="grid flex-shrink-0 grid-cols-2 gap-2 sm:flex">
+                    <!-- Below sm a full-width row of equal buttons; talking with the person happens
+                         in the private messages (game-tables#360) -->
+                    <div
+                        class="grid flex-shrink-0 gap-2 sm:flex"
+                        :class="request.conversation ? 'grid-cols-3' : 'grid-cols-2'"
+                    >
+                        <JoinConversationButton
+                            v-if="request.conversation"
+                            :link="request.conversation"
+                            :label="t('campaigns.roster.requests.write')"
+                        />
                         <BaseButton
                             variant="primary"
                             size="sm"

@@ -1123,6 +1123,18 @@ return [
         'awaiting_email' => 'Pendiente de confirmar',
     ],
 
+    'join_conversation' => [
+        'label' => 'Solicitud a una campaña',
+        'title_requester' => 'Tu solicitud a «:title»',
+        'title_direction' => 'Solicitud de :name a «:title»',
+        'someone' => 'Una persona',
+        'direction' => 'La dirección de la campaña',
+        'closed' => [
+            'accepted' => 'La solicitud se aceptó',
+            'rejected' => 'La solicitud se rechazó',
+            'withdrawn' => 'La solicitud se retiró',
+        ],
+    ],
     'roster' => [
         'errors' => [
             'unavailable' => 'Esta campaña no está publicada.',

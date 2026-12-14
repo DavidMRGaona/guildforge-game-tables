@@ -6,6 +6,7 @@ namespace Modules\GameTables\Tests\Feature\Http\Controllers;
 
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -286,6 +287,102 @@ final class CampaignJoinControllerTest extends ModuleTestCase
                 ->where('joinBox.pending_requests', 0));
     }
 
+    public function test_a_pending_request_links_to_its_conversation_with_the_direction(): void
+    {
+        $request = $this->pendingRequest($this->richard);
+
+        // Nobody wrote yet: the box only offers to open it
+        $this->actingAs($this->richard)
+            ->get($this->pageUrl())
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('joinBox.state', 'pending')
+                ->where('joinBox.conversation.url', null)
+                ->where('joinBox.conversation.start_url', $this->startUrl($request))
+                ->where('joinBox.conversation.unread', 0)
+                ->missing('joinBox.conversation.contextType'));
+
+        // Nobody else gets the link in the join box
+        foreach ([$this->john, $this->mary] as $user) {
+            $this->actingAs($user)
+                ->get($this->pageUrl())
+                ->assertInertia(fn (Assert $page) => $page->where('joinBox.conversation', null));
+        }
+    }
+
+    public function test_once_the_direction_wrote_the_box_links_to_the_conversation_with_its_unread_count(): void
+    {
+        $request = $this->pendingRequest($this->richard);
+        $conversationId = $this->writeAs($this->mary, $request);
+
+        $this->actingAs($this->richard)
+            ->get($this->pageUrl())
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('joinBox.conversation.url', '/mensajes/'.$conversationId)
+                ->where('joinBox.conversation.unread', 1));
+    }
+
+    public function test_the_roster_links_each_pending_request_to_its_conversation_for_the_direction(): void
+    {
+        $request = $this->pendingRequest($this->richard);
+
+        $this->actingAs($this->mary)
+            ->get('/campanas/mis-campanas/'.$this->campaign->id.'/plantilla')
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Campaigns/Roster', shouldExist: false)
+                ->where('requests.0.id', (string) $request->id)
+                ->where('requests.0.conversation.url', null)
+                ->where('requests.0.conversation.start_url', $this->startUrl($request))
+                ->where('requests.0.conversation.unread', 0));
+
+        $conversationId = $this->writeAs($this->richard, $request);
+
+        $this->actingAs($this->mary)
+            ->get('/campanas/mis-campanas/'.$this->campaign->id.'/plantilla')
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('requests.0.conversation.url', '/mensajes/'.$conversationId)
+                ->where('requests.0.conversation.unread', 1));
+    }
+
+    public function test_opening_the_conversation_takes_either_side_to_the_same_one(): void
+    {
+        $request = $this->pendingRequest($this->richard);
+
+        $first = $this->actingAs($this->richard)->post($this->startUrl($request));
+        $conversationId = (string) DB::table('messaging_conversations')
+            ->where('context_type', 'game-tables.join-request')
+            ->where('context_id', strtolower((string) $request->id))
+            ->value('id');
+        $this->assertNotSame('', $conversationId);
+        $first->assertRedirect('/mensajes/'.$conversationId);
+
+        // Opening it again, from either side, never makes a second one
+        $this->actingAs($this->mary)->post($this->startUrl($request))->assertRedirect('/mensajes/'.$conversationId);
+        $this->actingAs($this->richard)->post($this->startUrl($request))->assertRedirect('/mensajes/'.$conversationId);
+        $this->assertSame(1, DB::table('messaging_conversations')->where('context_type', 'game-tables.join-request')->count());
+    }
+
+    public function test_nobody_outside_the_request_opens_its_conversation(): void
+    {
+        $request = $this->pendingRequest($this->richard);
+
+        $this->actingAs($this->john)->post($this->startUrl($request))->assertNotFound();
+        $this->actingAs($this->john)->post('/campanas/solicitudes/'.Str::uuid().'/conversacion')->assertNotFound();
+        $this->actingAs($this->john)->post('/campanas/solicitudes/not-an-id/conversacion')->assertNotFound();
+        auth()->logout();
+        $this->post($this->startUrl($request))->assertRedirect('/iniciar-sesion');
+
+        $this->assertSame(0, DB::table('messaging_conversations')->count());
+    }
+
+    public function test_a_request_no_longer_pending_opens_no_new_conversation(): void
+    {
+        $request = $this->pendingRequest($this->richard);
+        $request->update(['status' => 'withdrawn']);
+
+        $this->actingAs($this->richard)->post($this->startUrl($request))->assertNotFound();
+        $this->assertSame(0, DB::table('messaging_conversations')->count());
+    }
+
     private function assertJoinBox(?UserModel $user, string $state): void
     {
         if ($user instanceof UserModel) {
@@ -299,7 +396,21 @@ final class CampaignJoinControllerTest extends ModuleTestCase
                 ->where('joinBox.state', $state)
                 ->where('joinBox.requested_at', null)
                 ->where('joinBox.roster_url', null)
-                ->where('joinBox.pending_requests', 0));
+                ->where('joinBox.pending_requests', 0)
+                ->where('joinBox.conversation', null));
+    }
+
+    private function startUrl(CampaignJoinRequestModel $request): string
+    {
+        return '/campanas/solicitudes/'.strtolower((string) $request->id).'/conversacion';
+    }
+
+    private function writeAs(UserModel $user, CampaignJoinRequestModel $request): string
+    {
+        return (string) $this->actingAs($user)
+            ->postJson('/mensajes/contexto/game-tables.join-request/'.strtolower((string) $request->id), ['body' => 'Hola'])
+            ->assertCreated()
+            ->json('conversationId');
     }
 
     private function pageUrl(): string
