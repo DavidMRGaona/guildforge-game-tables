@@ -6,14 +6,15 @@ namespace Modules\GameTables\Application\DTOs;
 
 /**
  * The direction's roster page of a campaign. Session states of a player: going (confirmed or
- * pending), waiting, absent or none.
+ * pending), waiting, absent or none. A player's or requester's profile_path is the public profile
+ * the viewer may open (`/miembros/<handle>`), null when there is none to open (game-tables#366).
  *
  * @phpstan-type RosterCampaign array{id: string, title: string, slug: string, status_label: string, is_finished: bool, accepts_new_players: bool, roster_access: string, max_players: int|null, roster_count: int}
- * @phpstan-type RosterRequest array{id: string, user_name: string, message: string|null, created_at: string|null}
+ * @phpstan-type RosterRequest array{id: string, user_name: string, profile_path: string|null, message: string|null, created_at: string|null}
  * @phpstan-type RosterInvitation array{id: string, email: string, inviter_name: string, send_count: int, expires_at: string, can_resend: bool}
  * @phpstan-type RosterSession array{game_table_id: string, title: string, slug: string, starts_at: string|null, date_short: string, date: string}
  * @phpstan-type RosterPlayerSession array{game_table_id: string, state: string, can_toggle: bool}
- * @phpstan-type RosterPlayer array{user_id: string, name: string, joined_at: string|null, sessions: list<RosterPlayerSession>}
+ * @phpstan-type RosterPlayer array{user_id: string, name: string, joined_at: string|null, profile_path: string|null, sessions: list<RosterPlayerSession>}
  */
 final readonly class RosterPageDTO
 {

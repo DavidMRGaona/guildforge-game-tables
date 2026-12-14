@@ -5,7 +5,7 @@ summary: Decide quién entra en tu campaña, responde a las solicitudes, invita 
 category: campaigns
 audience: site
 order: 60
-keywords: [escribir a un jugador, contestar una solicitud, mensajes de la solicitud, plantilla, gestionar plantilla, jugadores, solicitudes, aceptar solicitud, rechazar solicitud, invitar, invitación, reenviar invitación, cancelar invitación, quitar jugador, echar jugador, ausencia, marcar ausencia, volver a inscribir, asistencia, acepta jugadores nuevos, quién puede solicitar, máximo de jugadores, plazas, máster, master, DM, GM, director]
+keywords: [escribir a un jugador, perfil del jugador, ver perfil, contestar una solicitud, mensajes de la solicitud, plantilla, gestionar plantilla, jugadores, solicitudes, aceptar solicitud, rechazar solicitud, invitar, invitación, reenviar invitación, cancelar invitación, quitar jugador, echar jugador, ausencia, marcar ausencia, volver a inscribir, asistencia, acepta jugadores nuevos, quién puede solicitar, máximo de jugadores, plazas, máster, master, DM, GM, director]
 related: [game-tables.campaigns-overview, game-tables.add-session, game-tables.campaign-invitations, game-tables.join-campaign, core.account.mail-preferences, core.account.site-notifications, core.site.private-messages]
 conditions:
   capabilities: [game-tables.manages_roster]
@@ -32,7 +32,7 @@ Pulsa **Guardar ajustes**. Verás «Ajustes guardados.». Con la campaña termin
 
 ## Responder a las solicitudes
 
-En **Solicitudes pendientes** ves quién quiere entrar, cuándo lo pidió y su mensaje («Sin mensaje» si no escribió nada).
+En **Solicitudes pendientes** ves quién quiere entrar, cuándo lo pidió y su mensaje («Sin mensaje» si no escribió nada). Si puedes ver su perfil público, su nombre te lleva a él.
 
 - **Aceptar**: entra en la plantilla («Solicitud aceptada.»). Queda inscrito en las sesiones publicadas que aún admiten inscripciones y recibe un correo con ellas.
 - **Rechazar**: escribe si quieres un **Motivo (opcional)** y pulsa **Rechazar** («Solicitud rechazada.»). Le llega un correo con el motivo.
@@ -68,6 +68,8 @@ Si ves «Hay más invitaciones pendientes que plazas libres; entrará quien acep
 ## Los jugadores y su asistencia
 
 En **Jugadores** tienes una tabla: cada fila es un jugador (con la fecha en la que entró) y cada columna, una próxima sesión con sus plazas ocupadas. Usa **Anteriores** y **Siguientes** si hay muchas sesiones.
+
+El nombre de cada jugador te lleva a su perfil público. Desde ahí, con **Enviar un mensaje**, puedes escribirle cuando la web y su perfil lo permiten. Si su perfil está oculto o no tiene nombre público, el nombre no es un enlace.
 
 Cada casilla dice cómo está ese jugador en esa sesión:
 

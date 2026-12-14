@@ -8,6 +8,7 @@ use App\Application\Services\TimezoneServiceInterface;
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
 use Carbon\CarbonImmutable;
 use DateTimeImmutable;
+use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Modules\GameTables\Application\DTOs\CampaignInvitationViewDTO;
@@ -32,6 +33,7 @@ use Modules\GameTables\Domain\ValueObjects\CampaignId;
 use Modules\GameTables\Domain\ValueObjects\GameTableId;
 use Modules\GameTables\Infrastructure\Messaging\JoinRequestConversationLinks;
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\GameTableModel;
+use Modules\GameTables\Infrastructure\Profiles\VisibleProfilePaths;
 
 final readonly class CampaignRosterQuery implements CampaignRosterQueryInterface
 {
@@ -47,9 +49,10 @@ final readonly class CampaignRosterQuery implements CampaignRosterQueryInterface
         private GameTableSettingsReader $settings,
         private CampaignInvitationServiceInterface $invitations,
         private JoinRequestConversationLinks $conversations,
+        private VisibleProfilePaths $profilePaths,
     ) {}
 
-    public function rosterPage(string $campaignId, DateTimeImmutable $now): RosterPageDTO
+    public function rosterPage(string $campaignId, DateTimeImmutable $now, ?Authenticatable $viewer): RosterPageDTO
     {
         $timezone = app(TimezoneServiceInterface::class);
 
@@ -69,8 +72,17 @@ final readonly class CampaignRosterQuery implements CampaignRosterQueryInterface
         $rowsBySession = $this->rowsByUser($sessions);
         $takenSeats = $this->takenSeats($sessions);
 
+        $members = $this->members($campaign->id);
+        $requests = $this->requests->pendingFor($campaign->id);
+
+        // Whose public profile the viewer may open, asked once for the players and the requests together
+        $profilePaths = $this->profilePaths->among(array_values(array_unique([
+            ...array_map(fn (array $member): string => $member['user_id'], $members),
+            ...array_map(fn (CampaignJoinRequest $request): string => $request->userId, $requests),
+        ])), $viewer);
+
         $players = [];
-        foreach ($this->members($campaign->id) as $member) {
+        foreach ($members as $member) {
             $states = [];
             foreach ($sessions as $session) {
                 $states[] = [
@@ -79,7 +91,11 @@ final readonly class CampaignRosterQuery implements CampaignRosterQueryInterface
                 ];
             }
 
-            $players[] = [...$member, 'sessions' => $states];
+            $players[] = [
+                ...$member,
+                'profile_path' => $profilePaths[strtolower($member['user_id'])] ?? null,
+                'sessions' => $states,
+            ];
         }
 
         return new RosterPageDTO(
@@ -96,7 +112,7 @@ final readonly class CampaignRosterQuery implements CampaignRosterQueryInterface
             ],
             rosterAccessOptions: RosterAccess::options(app(AssociationRoleNameInterface::class)->displayName()),
             maxPlayersLimit: $this->settings->maxPlayersLimit(),
-            requests: $this->pendingRequests($campaign),
+            requests: $this->pendingRequests($requests, $profilePaths),
             sessions: array_map(fn (GameTable $session): array => [
                 'game_table_id' => $session->id->value,
                 'title' => $session->title,
@@ -313,20 +329,23 @@ final readonly class CampaignRosterQuery implements CampaignRosterQueryInterface
     }
 
     /**
-     * Oldest first; the repository leaves anonymized requesters out.
+     * Oldest first, as the repository gives them (anonymized requesters left out). The requester's
+     * id stays on the server: the page gets the profile address only.
      *
-     * @return list<array{id: string, user_name: string, message: string|null, created_at: string|null}>
+     * @param  list<CampaignJoinRequest>  $requests
+     * @param  array<string, string>  $profilePaths  by account id in lower case
+     * @return list<array{id: string, user_name: string, profile_path: string|null, message: string|null, created_at: string|null}>
      */
-    private function pendingRequests(Campaign $campaign): array
+    private function pendingRequests(array $requests, array $profilePaths): array
     {
         $timezone = app(TimezoneServiceInterface::class);
 
-        $requests = $this->requests->pendingFor($campaign->id);
         $names = AccountPublicName::forIds(array_map(fn (CampaignJoinRequest $request): string => $request->userId, $requests));
 
         return array_map(fn (CampaignJoinRequest $request): array => [
             'id' => $request->id->value,
             'user_name' => $names[$request->userId] ?? '',
+            'profile_path' => $profilePaths[strtolower($request->userId)] ?? null,
             'message' => $request->message,
             'created_at' => $request->createdAt instanceof DateTimeImmutable ? $timezone->format($request->createdAt, 'd/m/Y') : null,
         ], $requests);
