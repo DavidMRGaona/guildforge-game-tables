@@ -6,6 +6,7 @@ namespace Modules\GameTables\Tests\Integration\Messaging;
 
 use App\Application\Messaging\Contracts\ConversationContextInterface;
 use App\Application\Messaging\Services\ConversationReaderInterface;
+use App\Application\Messaging\Services\ConversationViewInterface;
 use App\Application\Messaging\Services\PrivateMessagesInterface;
 use App\Domain\Messaging\Enums\ConversationStatus;
 use App\Domain\Messaging\Exceptions\ConversationNotFoundException;
@@ -119,8 +120,10 @@ final class JoinRequestConversationTest extends ConversationContextTestCase
 
         $this->assertSame(GameTablesMailCategories::SIGN_UPS, $context->mailCategory(ParticipantRef::account(strtolower($this->ana->id))));
         $this->assertSame(GameTablesMailCategories::DIRECTION, $context->mailCategory(ParticipantRef::party(CampaignDirectionParty::TYPE, $this->campaign->id)));
-        $this->assertSame(500, $context->maxBodyLength());
-        $this->assertSame(20, $context->maxMessages());
+        // As long as the core allows (game-tables#363)
+        $this->assertSame(4000, $context->maxBodyLength());
+        // No cap on how many messages a request takes (game-tables#363)
+        $this->assertNull($context->maxMessages());
         $this->assertSame('La solicitud se aceptó', $context->closedReasonLabel('accepted'));
         $this->assertNull($context->closedReasonLabel('lost'));
     }
@@ -156,6 +159,25 @@ final class JoinRequestConversationTest extends ConversationContextTestCase
         // The rest of the direction learns who of it wrote
         $forCreator = $this->app->make(ConversationReaderInterface::class)->entries($this->creator, $conversation, null, null)->entries;
         $this->assertSame('John', $forCreator[1]->writtenBy?->name);
+    }
+
+    public function test_a_pending_request_takes_as_many_and_as_long_messages_as_both_sides_need(): void
+    {
+        $id = $this->askToJoin($this->ana);
+        $messages = $this->app->make(PrivateMessagesInterface::class);
+
+        // Past the 20 messages it used to allow (game-tables#363); the core's per-account limits live on its routes
+        for ($i = 1; $i <= 25; $i++) {
+            // The first one as long as the core lets any message be
+            $body = $i === 1 ? str_repeat('é', 4000) : 'Mensaje '.$i;
+            $messages->postInContext($i % 2 === 1 ? $this->ana : $this->gm, JoinRequestConversationContext::TYPE, $id, $body);
+        }
+
+        $entries = $this->app->make(ConversationReaderInterface::class)->entries($this->ana, $this->conversationOf($id), null, null)->entries;
+        $this->assertCount(25, $entries);
+        $handle = $this->app->make(ConversationViewInterface::class)->forContext(JoinRequestConversationContext::TYPE, $id, $this->ana);
+        $this->assertTrue($handle?->canWrite);
+        $this->assertNull($handle->remaining);
     }
 
     public function test_nobody_outside_the_request_opens_or_reads_it(): void
