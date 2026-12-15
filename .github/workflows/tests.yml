@@ -14,11 +14,11 @@ concurrency:
 
 jobs:
   test:
-    uses: DavidMRGaona/GuildForge/.github/workflows/reusable-module-tests.yml@main
+    uses: DavidMRGaona/GuildForge/.github/workflows/reusable-module-tests.yml@feat/937-module-ci-blocks
     with:
       module_name: 'game-tables'
       # Host branch, tag or SHA to test against (main when the variable is unset)
-      host_ref: ${{ vars.GUILDFORGE_HOST_REF || 'main' }}
+      host_ref: 'feat/937-module-ci-blocks'
       # The core's quality tools (Rector, Pint, PHPStan, ESLint, Prettier, vue-tsc, Vitest)
       quality: true
     permissions:
