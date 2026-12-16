@@ -8,6 +8,7 @@ use App\Application\Services\TimezoneServiceInterface;
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
 use Carbon\CarbonImmutable;
 use Filament\GlobalSearch\GlobalSearchResult;
+use Filament\Resources\Resource as FilamentResource;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -58,6 +59,7 @@ final class PanelSearchTest extends ModuleTestCase
         parent::setUp();
 
         // Every resource the module ships, so a new one cannot escape the convention test
+        /** @var list<class-string<FilamentResource>> $resources */
         $resources = array_map(
             static fn (string $file): string => 'Modules\\GameTables\\Filament\\Resources\\'.basename($file, '.php'),
             glob(dirname(__DIR__, 3).'/src/Filament/Resources/*Resource.php') ?: [],

@@ -115,7 +115,7 @@ final class CampaignResource extends BaseResource
         }
 
         return [
-            __('game-tables::messages.fields.game_system') => $record->gameSystem->name,
+            __('game-tables::messages.fields.game_system') => $record->gameSystem->name ?? '',
             __('game-tables::messages.fields.campaign_status') => $record->status->label(),
         ];
     }

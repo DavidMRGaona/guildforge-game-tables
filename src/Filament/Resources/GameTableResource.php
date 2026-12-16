@@ -127,7 +127,7 @@ final class GameTableResource extends BaseResource
 
         return [
             __('game-tables::messages.fields.start_time') => app(TimezoneServiceInterface::class)->format($record->starts_at),
-            __('game-tables::messages.fields.game_system') => $record->gameSystem->name,
+            __('game-tables::messages.fields.game_system') => $record->gameSystem->name ?? '',
         ];
     }
 
