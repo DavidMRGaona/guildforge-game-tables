@@ -40,6 +40,8 @@ final class GenreResource extends BaseResource
 {
     protected static ?string $model = GenreModel::class;
 
+    protected static ?string $recordTitleAttribute = 'name';
+
     protected static ?string $slug = 'generos';
 
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-swatch';

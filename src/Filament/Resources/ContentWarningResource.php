@@ -31,6 +31,8 @@ final class ContentWarningResource extends BaseResource
 {
     protected static ?string $model = ContentWarningModel::class;
 
+    protected static ?string $recordTitleAttribute = 'name';
+
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-exclamation-triangle';
 
     protected static ?int $navigationSort = 30;

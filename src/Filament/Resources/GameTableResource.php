@@ -91,6 +91,8 @@ final class GameTableResource extends BaseResource
 
     protected static ?string $model = GameTableModel::class;
 
+    protected static ?string $recordTitleAttribute = 'title';
+
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-table-cells';
 
     protected static ?int $navigationSort = 10;
@@ -101,6 +103,32 @@ final class GameTableResource extends BaseResource
     public static function canModerate(): bool
     {
         return self::userCan('gametables:gametables.update');
+    }
+
+    /**
+     * @return Builder<GameTableModel>
+     */
+    public static function getGlobalSearchEloquentQuery(): Builder
+    {
+        /** @var Builder<GameTableModel> $query */
+        $query = parent::getGlobalSearchEloquentQuery();
+
+        return $query->with('gameSystem');
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public static function getGlobalSearchResultDetails(Model $record): array
+    {
+        if (! $record instanceof GameTableModel) {
+            return [];
+        }
+
+        return [
+            __('game-tables::messages.fields.start_time') => app(TimezoneServiceInterface::class)->format($record->starts_at),
+            __('game-tables::messages.fields.game_system') => $record->gameSystem->name ?? '',
+        ];
     }
 
     public static function getNavigationGroup(): string
