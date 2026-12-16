@@ -30,6 +30,8 @@ final class GameSystemResource extends BaseResource
 {
     protected static ?string $model = GameSystemModel::class;
 
+    protected static ?string $recordTitleAttribute = 'name';
+
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-puzzle-piece';
 
     protected static ?int $navigationSort = 10;

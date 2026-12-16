@@ -36,6 +36,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Arr;
@@ -79,6 +80,8 @@ final class CampaignResource extends BaseResource
 
     protected static ?string $model = CampaignModel::class;
 
+    protected static ?string $recordTitleAttribute = 'title';
+
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-book-open';
 
     protected static ?int $navigationSort = 10;
@@ -89,6 +92,32 @@ final class CampaignResource extends BaseResource
     public static function canModerate(): bool
     {
         return self::userCan('gametables:campaigns.update');
+    }
+
+    /**
+     * @return Builder<CampaignModel>
+     */
+    public static function getGlobalSearchEloquentQuery(): Builder
+    {
+        /** @var Builder<CampaignModel> $query */
+        $query = parent::getGlobalSearchEloquentQuery();
+
+        return $query->with('gameSystem');
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public static function getGlobalSearchResultDetails(Model $record): array
+    {
+        if (! $record instanceof CampaignModel) {
+            return [];
+        }
+
+        return [
+            __('game-tables::messages.fields.game_system') => $record->gameSystem->name,
+            __('game-tables::messages.fields.campaign_status') => $record->status->label(),
+        ];
     }
 
     public static function getNavigationGroup(): string
