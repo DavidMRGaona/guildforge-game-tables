@@ -10,13 +10,17 @@ use Carbon\CarbonImmutable;
 use Filament\GlobalSearch\GlobalSearchResult;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Livewire\Livewire;
 use Modules\GameTables\Domain\Enums\CampaignStatus;
 use Modules\GameTables\Domain\Enums\TableStatus;
 use Modules\GameTables\Filament\Resources\CampaignResource;
+use Modules\GameTables\Filament\Resources\CampaignResource\Pages\ListCampaigns;
 use Modules\GameTables\Filament\Resources\ContentWarningResource;
 use Modules\GameTables\Filament\Resources\GameSystemResource;
 use Modules\GameTables\Filament\Resources\GameTableResource;
+use Modules\GameTables\Filament\Resources\GameTableResource\Pages\ListGameTables;
 use Modules\GameTables\Filament\Resources\GenreResource;
 use Modules\GameTables\Filament\Resources\PublisherResource;
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\CampaignModel;
@@ -53,14 +57,13 @@ final class PanelSearchTest extends ModuleTestCase
     {
         parent::setUp();
 
-        $this->registerOnAdminPanel([
-            GameTableResource::class,
-            CampaignResource::class,
-            GameSystemResource::class,
-            PublisherResource::class,
-            GenreResource::class,
-            ContentWarningResource::class,
-        ]);
+        // Every resource the module ships, so a new one cannot escape the convention test
+        $resources = array_map(
+            static fn (string $file): string => 'Modules\\GameTables\\Filament\\Resources\\'.basename($file, '.php'),
+            glob(dirname(__DIR__, 3).'/src/Filament/Resources/*Resource.php') ?: [],
+        );
+        $this->assertContains(GameTableResource::class, $resources);
+        $this->registerOnAdminPanel($resources);
         $this->admin = $this->actingAsPanelAdmin();
         $this->system = $this->gameSystem('Sistema de prueba');
     }
@@ -99,7 +102,7 @@ final class PanelSearchTest extends ModuleTestCase
 
     public function test_the_catalogs_are_found_by_name(): void
     {
-        $publisher = PublisherModel::create(['id' => (string) Str::uuid(), 'name' => 'Editorial Estrella', 'slug' => 'editorial-estrella', 'is_active' => true]);
+        PublisherModel::create(['id' => (string) Str::uuid(), 'name' => 'Editorial Estrella', 'slug' => 'editorial-estrella', 'is_active' => true]);
         GenreModel::create(['id' => (string) Str::uuid(), 'key' => 'terror-cosmico', 'name' => 'Terror cósmico', 'is_active' => true]);
         ContentWarningModel::create(['id' => (string) Str::uuid(), 'name' => 'Arañas rojas', 'slug' => 'aranas-rojas', 'label' => 'Aracnofobia', 'severity' => 'mild', 'is_active' => true]);
 
@@ -107,18 +110,48 @@ final class PanelSearchTest extends ModuleTestCase
         $this->assertSame(['Sistema de prueba'], $this->titles($this->search('Sistema de prueba'), GameSystemResource::class));
         $this->assertSame(['Terror cósmico'], $this->titles($this->search('cósmico'), GenreResource::class));
         $this->assertSame(['Arañas rojas'], $this->titles($this->search('Arañas rojas'), ContentWarningResource::class));
-        $this->assertNotNull($publisher);
     }
 
-    public function test_whoever_may_only_view_tables_opens_the_record_or_the_list(): void
+    public function test_whoever_may_only_view_tables_lands_on_the_list_searched_by_the_title(): void
     {
         $this->actingAs($this->editorWithPermissions(['gametables:gametables.view_any']));
-        GameTableModel::create($this->tableAttributes('La tumba del dragón'));
+        $table = GameTableModel::create($this->tableAttributes('La tumba del dragón'));
 
         $result = $this->only($this->search('tumba'), GameTableResource::class);
 
-        $this->assertStringStartsWith(GameTableResource::getUrl('index'), $result->url);
-        $this->assertStringContainsString('search=', $result->url);
+        $this->assertSame(GameTableResource::getUrl('index', ['search' => 'La tumba del dragón']), $result->url);
+        Livewire::test(ListGameTables::class)
+            ->searchTable('La tumba del dragón')
+            ->assertCanSeeTableRecords([$table]);
+    }
+
+    public function test_whoever_may_only_view_campaigns_lands_on_the_list_searched_by_the_title(): void
+    {
+        $this->actingAs($this->editorWithPermissions(['gametables:campaigns.view_any']));
+        $campaign = $this->campaign('Crónicas del norte');
+
+        $result = $this->only($this->search('norte'), CampaignResource::class);
+
+        $this->assertSame(CampaignResource::getUrl('index', ['search' => 'Crónicas del norte']), $result->url);
+        Livewire::test(ListCampaigns::class)
+            ->searchTable('Crónicas del norte')
+            ->assertCanSeeTableRecords([$campaign]);
+    }
+
+    public function test_the_game_system_is_loaded_once_for_every_table_found(): void
+    {
+        GameTableModel::create($this->tableAttributes('La tumba del dragón'));
+        GameTableModel::create($this->tableAttributes('La tumba del lich'));
+
+        DB::enableQueryLog();
+        $found = $this->titles($this->search('tumba'), GameTableResource::class);
+        $systemQueries = array_filter(
+            DB::getQueryLog(),
+            static fn (array $query): bool => str_contains((string) $query['query'], 'from "gametables_game_systems" where "gametables_game_systems"."id" in'),
+        );
+
+        $this->assertCount(2, $found);
+        $this->assertCount(1, $systemQueries);
     }
 
     public function test_nobody_without_the_module_permissions_finds_anything(): void
