@@ -377,15 +377,25 @@ final class GameTablesUsageEventsTest extends ModuleTestCase
         $table = $this->table(['status' => 'scheduled', 'is_published' => true, 'max_players' => 1]);
         $first = UserModel::factory()->create();
         $second = UserModel::factory()->create();
+        foreach ([[$first, 'confirmed', null], [$second, 'waiting_list', 1]] as [$user, $status, $position]) {
+            ParticipantModel::create([
+                'id' => (string) Str::uuid(),
+                'game_table_id' => $table->id,
+                'user_id' => $user->id,
+                'role' => 'player',
+                'status' => $status,
+                'confirmed_at' => $status === 'confirmed' ? now() : null,
+                'waiting_list_position' => $position,
+            ]);
+        }
         $usage = $this->fake();
-        $this->registrations()->register(new RegisterParticipantDTO(gameTableId: $table->id, userId: $first->id, role: ParticipantRole::Player));
-        $this->registrations()->register(new RegisterParticipantDTO(gameTableId: $table->id, userId: $second->id, role: ParticipantRole::Player));
 
         $this->actingAs($first);
         $this->registrations()->cancelByUser($table->id, $first->id);
 
-        // Two registrations and one leaving: the promotion of the second is none of them
-        $usage->assertRecorded('game-tables.table.joined', null, 2);
+        // Only the leaving counts: the promotion of the second player is the system's doing
+        $this->assertSame('confirmed', ParticipantModel::query()->where('user_id', $second->id)->firstOrFail()->status->value);
+        $usage->assertNotRecorded('game-tables.table.joined');
         $usage->assertRecorded('game-tables.table.left', null, 1);
     }
 
