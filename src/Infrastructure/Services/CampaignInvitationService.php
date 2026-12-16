@@ -50,6 +50,7 @@ final readonly class CampaignInvitationService implements CampaignInvitationServ
         private RegistrationLockInterface $lock,
         private CampaignRosterServiceInterface $rosterService,
         private CampaignInviterNamesInterface $inviterNames,
+        private GameTablesUsage $usage = new GameTablesUsage,
     ) {}
 
     public function invite(string $campaignId, string $email, string $actorUserId): void
@@ -270,6 +271,7 @@ final readonly class CampaignInvitationService implements CampaignInvitationServ
         $this->invitations->delete($invitation->id);
 
         CampaignInvitationAccepted::dispatch($campaignId, $userId);
+        $this->usage->invitationAnswered(accepted: true);
     }
 
     /**
@@ -284,6 +286,8 @@ final readonly class CampaignInvitationService implements CampaignInvitationServ
             $this->sendLog->recordRejection($campaignId, $invitation->email, CarbonImmutable::now()->toDateTimeImmutable());
             $this->invitations->delete($invitation->id);
         });
+
+        $this->usage->invitationAnswered(accepted: false);
     }
 
     /**

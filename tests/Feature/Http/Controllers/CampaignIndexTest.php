@@ -108,7 +108,7 @@ final class CampaignIndexTest extends ModuleTestCase
         $response->assertStatus(200);
         $systems = $response->viewData('page')['props']['gameSystems'];
         $this->assertSame(
-            [['id' => $this->system->id, 'name' => 'Campaign Fixture System', 'count' => 1]],
+            [['id' => $this->system->id, 'name' => 'Campaign Fixture System', 'slug' => $this->system->slug, 'count' => 1]],
             $systems,
         );
     }

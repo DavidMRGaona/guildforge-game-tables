@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace Modules\GameTables;
 
 use App\Application\Activity\Contracts\ActivitySourceInterface;
+use App\Application\Analytics\DTOs\UsageEventDefinitionDTO;
+use App\Application\Analytics\DTOs\UsageFilterDTO;
+use App\Application\Analytics\DTOs\UsagePropertyDTO;
 use App\Application\Calendar\Contracts\CalendarAttendanceSourceInterface;
 use App\Application\Calendar\Contracts\CalendarEntrySourceInterface;
 use App\Application\Cookies\DTOs\DeclaredCookieDTO;
@@ -50,6 +53,7 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Livewire\Livewire;
+use Modules\GameTables\Application\DTOs\GenreDTO;
 use Modules\GameTables\Application\Services\AccountLookupInterface;
 use Modules\GameTables\Application\Services\AssociationRoleNameInterface;
 use Modules\GameTables\Application\Services\CampaignDirectionInterface;
@@ -84,6 +88,12 @@ use Modules\GameTables\Console\Commands\PruneCampaignInvitationsCommand;
 use Modules\GameTables\Console\Commands\PruneParticipantStatusLogCommand;
 use Modules\GameTables\Console\Commands\SendTableRemindersCommand;
 use Modules\GameTables\Console\Commands\UpdateTableStatusesCommand;
+use Modules\GameTables\Domain\Enums\CampaignFrequency;
+use Modules\GameTables\Domain\Enums\ParticipantRole;
+use Modules\GameTables\Domain\Enums\ParticipantStatus;
+use Modules\GameTables\Domain\Enums\TableFormat;
+use Modules\GameTables\Domain\Enums\TableStatus;
+use Modules\GameTables\Domain\Enums\TableType;
 use Modules\GameTables\Domain\Events\CampaignInvitationAccepted;
 use Modules\GameTables\Domain\Events\CampaignInvitationSent;
 use Modules\GameTables\Domain\Events\CampaignJoinRequestAccepted;
@@ -209,6 +219,7 @@ use Modules\GameTables\Infrastructure\Services\GameMasterService;
 use Modules\GameTables\Infrastructure\Services\GameTableQueryService;
 use Modules\GameTables\Infrastructure\Services\GameTableService;
 use Modules\GameTables\Infrastructure\Services\GameTableSettingsReader;
+use Modules\GameTables\Infrastructure\Services\GameTablesUsage;
 use Modules\GameTables\Infrastructure\Services\GenreCatalog;
 use Modules\GameTables\Infrastructure\Services\NotificationRecipientResolver;
 use Modules\GameTables\Infrastructure\Services\ParticipantActorContext;
@@ -1427,6 +1438,101 @@ final class GameTablesServiceProvider extends ModuleServiceProvider
             new PagePrefixDTO(prefix: 'GameTables', module: $this->moduleName(), usesCoreLayout: true),
             new PagePrefixDTO(prefix: 'Campaigns', module: $this->moduleName(), usesCoreLayout: true),
         ];
+    }
+
+    /**
+     * Usage events (core#943): what the web really uses, recorded by GameTablesUsage from the
+     * services it calls. Only closed values, buckets and booleans; never a title, a name, a
+     * message, a reason or the id of a record or an account.
+     *
+     * @return list<UsageEventDefinitionDTO>
+     */
+    public function registerUsageEvents(): array
+    {
+        $format = UsagePropertyDTO::choice(TableFormat::class);
+        $published = UsagePropertyDTO::boolean();
+
+        return [
+            new UsageEventDefinitionDTO(GameTablesUsage::TABLE_CREATED, 'Mesa creada desde la web', [
+                'format' => $format,
+                'type' => UsagePropertyDTO::choice(TableType::class),
+                'published' => $published,
+                'in_event' => UsagePropertyDTO::boolean(),
+            ]),
+            new UsageEventDefinitionDTO(GameTablesUsage::CAMPAIGN_SESSION_CREATED, 'Sesión de campaña creada desde la web', [
+                'format' => $format,
+                'published' => $published,
+            ]),
+            new UsageEventDefinitionDTO(GameTablesUsage::CAMPAIGN_CREATED, 'Campaña creada desde la web', [
+                'frequency' => UsagePropertyDTO::choice(CampaignFrequency::class),
+                'format' => $format,
+                'published' => $published,
+            ]),
+            new UsageEventDefinitionDTO(GameTablesUsage::TABLE_JOINED, 'Inscripción en una mesa', [
+                'seats_bucket' => UsagePropertyDTO::bucket(),
+                'role' => UsagePropertyDTO::choice(ParticipantRole::class),
+                'status' => UsagePropertyDTO::choice(ParticipantStatus::class),
+                'from_roster' => UsagePropertyDTO::boolean(),
+                'account' => UsagePropertyDTO::boolean(),
+            ]),
+            new UsageEventDefinitionDTO(GameTablesUsage::TABLE_LEFT, 'Baja de una mesa', [
+                'seats_bucket' => UsagePropertyDTO::bucket(),
+                'from_roster' => UsagePropertyDTO::boolean(),
+                'account' => UsagePropertyDTO::boolean(),
+            ]),
+            new UsageEventDefinitionDTO(GameTablesUsage::CAMPAIGN_REQUEST_SENT, 'Solicitud para unirse a una campaña', [
+                'with_message' => UsagePropertyDTO::boolean(),
+            ]),
+            new UsageEventDefinitionDTO(GameTablesUsage::CAMPAIGN_REQUEST_WITHDRAWN, 'Solicitud a una campaña retirada'),
+            new UsageEventDefinitionDTO(GameTablesUsage::CAMPAIGN_REQUEST_ANSWERED, 'Solicitud a una campaña respondida', [
+                'answer' => UsagePropertyDTO::choice(['accepted', 'rejected']),
+            ]),
+            new UsageEventDefinitionDTO(GameTablesUsage::CAMPAIGN_INVITATION_ANSWERED, 'Invitación a una campaña respondida', [
+                'answer' => UsagePropertyDTO::choice(['accepted', 'declined']),
+            ]),
+            new UsageEventDefinitionDTO(GameTablesUsage::CAMPAIGN_LEFT, 'Baja de la plantilla de una campaña'),
+            new UsageEventDefinitionDTO(GameTablesUsage::PROPOSAL_SUBMITTED, 'Propuesta enviada desde la web', [
+                'target' => UsagePropertyDTO::choice(['table', 'campaign']),
+                'published' => $published,
+            ]),
+        ];
+    }
+
+    /**
+     * Filters of the public lists (core#944). The game systems and genres are the catalogue's
+     * public slugs and keys, read only when one of these pages is measured; the list pages send the
+     * slug, never the id the URL uses.
+     *
+     * @return list<UsageFilterDTO>
+     */
+    public function registerUsageFilters(): array
+    {
+        $systems = static fn (): array => GameSystemModel::query()->where('is_active', true)->pluck('slug')->all();
+        $genres = static fn (): array => array_map(
+            static fn (GenreDTO $genre): string => $genre->key,
+            app(GenreCatalogInterface::class)->active(),
+        );
+        $tableStatuses = array_values(array_map(
+            static fn (TableStatus $status): string => $status->value,
+            array_filter(TableStatus::cases(), static fn (TableStatus $status): bool => $status !== TableStatus::Draft),
+        ));
+        $formats = array_map(static fn (TableFormat $format): string => $format->value, TableFormat::cases());
+        $filters = [];
+
+        foreach (['GameTables/Index', 'GameTables/Calendar'] as $page) {
+            $filters[] = UsageFilterDTO::fromData('system', $page, $systems);
+            $filters[] = UsageFilterDTO::fromData('genre', $page, $genres);
+            $filters[] = UsageFilterDTO::closed('format', $page, $formats);
+            $filters[] = UsageFilterDTO::closed('status', $page, $tableStatuses);
+            $filters[] = UsageFilterDTO::open('event', $page);
+        }
+
+        $filters[] = UsageFilterDTO::fromData('system', 'Campaigns/Index', $systems);
+        $filters[] = UsageFilterDTO::fromData('genre', 'Campaigns/Index', $genres);
+        $filters[] = UsageFilterDTO::closed('status', 'Campaigns/Index', ['recruiting', 'active', 'on_hold', 'completed']);
+        $filters[] = UsageFilterDTO::open('event', 'Campaigns/Index');
+
+        return $filters;
     }
 
     /**

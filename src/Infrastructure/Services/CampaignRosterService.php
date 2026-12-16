@@ -45,6 +45,7 @@ final readonly class CampaignRosterService implements CampaignRosterServiceInter
         private RegistrationLockInterface $lock,
         private CampaignRosterSessionSyncInterface $sessions,
         private JoinRequestConversations $conversations,
+        private GameTablesUsage $usage = new GameTablesUsage,
     ) {}
 
     public function requestToJoin(string $campaignId, string $userId, ?string $message): void
@@ -86,6 +87,7 @@ final readonly class CampaignRosterService implements CampaignRosterServiceInter
         });
 
         CampaignJoinRequested::dispatch($request->id->value, $campaignId, $userId);
+        $this->usage->requestSent($message);
     }
 
     public function withdrawRequest(string $campaignId, string $userId): void
@@ -102,6 +104,7 @@ final readonly class CampaignRosterService implements CampaignRosterServiceInter
         });
 
         $this->conversations->close($request->id->value, JoinRequestConversationContext::CLOSED_WITHDRAWN);
+        $this->usage->requestWithdrawn();
     }
 
     public function acceptRequest(string $requestId, string $actorUserId): void
@@ -138,6 +141,7 @@ final readonly class CampaignRosterService implements CampaignRosterServiceInter
 
         $this->conversations->close($request->id->value, JoinRequestConversationContext::CLOSED_ACCEPTED);
         CampaignJoinRequestAccepted::dispatch($request->id->value, $campaignId, $request->userId, $this->enrolInSessions($campaignId, $request->userId));
+        $this->usage->requestAnswered(accepted: true);
     }
 
     public function rejectRequest(string $requestId, string $actorUserId, ?string $reason): void
@@ -156,6 +160,7 @@ final readonly class CampaignRosterService implements CampaignRosterServiceInter
 
         $this->conversations->close($request->id->value, JoinRequestConversationContext::CLOSED_REJECTED);
         CampaignJoinRequestRejected::dispatch($request->id->value, $campaignId, $request->userId, $request->decisionReason);
+        $this->usage->requestAnswered(accepted: false);
     }
 
     public function addUser(string $campaignId, string $userId, string $actorUserId): void
@@ -236,6 +241,7 @@ final readonly class CampaignRosterService implements CampaignRosterServiceInter
         $this->removeFromRoster($campaignId, $userId);
 
         CampaignRosterMemberLeft::dispatch($campaignId, $userId);
+        $this->usage->campaignLeft();
     }
 
     public function updateSettings(string $campaignId, bool $acceptsNewPlayers, RosterAccess $access, ?int $maxPlayers): void

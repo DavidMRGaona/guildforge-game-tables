@@ -33,7 +33,7 @@ final class EloquentGameSystemRepositoryCountsTest extends ModuleTestCase
         $this->table($this->system('Sistema sin mesas listadas'), 'cancelled');
 
         $this->assertSame(
-            [['id' => $system->id, 'name' => 'Sistema de ejemplo', 'count' => 2]],
+            [['id' => $system->id, 'name' => 'Sistema de ejemplo', 'slug' => $system->slug, 'count' => 2]],
             $this->app->make(GameSystemRepositoryInterface::class)->getActiveWithPublishedTableCount(),
         );
     }
@@ -47,7 +47,7 @@ final class EloquentGameSystemRepositoryCountsTest extends ModuleTestCase
         $this->campaign($this->system('Sistema sin campañas listadas'), 'cancelled');
 
         $this->assertSame(
-            [['id' => $system->id, 'name' => 'Sistema de ejemplo', 'count' => 1]],
+            [['id' => $system->id, 'name' => 'Sistema de ejemplo', 'slug' => $system->slug, 'count' => 1]],
             $this->app->make(GameSystemRepositoryInterface::class)->getActiveWithPublishedCampaignCount(),
         );
     }

@@ -4,6 +4,7 @@ import { ref, watch, computed, nextTick } from 'vue';
 import { router } from '@inertiajs/vue3';
 import { useI18n } from 'vue-i18n';
 import { FormSelect } from '@/components/form';
+import { trackFilter } from '@/utils/analytics';
 import { tableFilterQuery } from '../utils/tableFilterQuery';
 import type {
     CampaignFilter,
@@ -84,6 +85,34 @@ function applyFilters(): void {
     });
 }
 
+/**
+ * Says to the usage analytics that a filter changed (core#944). Called from the handlers a person
+ * triggers, never from the watcher that applies the filters: a reload or Back would count again.
+ */
+function reportFilter(key: string, value: string | null): void {
+    trackFilter(key, value === '' ? null : value);
+}
+
+/** The system's public slug: the list and the URL use ids, which never leave the page. */
+function systemSlug(systemId: string): string | null {
+    return props.gameSystems.find((system) => system.id === systemId)?.slug ?? null;
+}
+
+/** A multiple choice reports the value just toggled, and `none` once the list is empty. */
+function reportSystem(systemId: string): void {
+    if (selectedSystems.value.length === 0) {
+        reportFilter('system', null);
+
+        return;
+    }
+
+    const slug = systemSlug(systemId);
+
+    if (slug !== null && slug !== '') {
+        reportFilter('system', slug);
+    }
+}
+
 function toggleSystem(systemId: string): void {
     const index = selectedSystems.value.indexOf(systemId);
     if (index === -1) {
@@ -91,6 +120,29 @@ function toggleSystem(systemId: string): void {
     } else {
         selectedSystems.value = selectedSystems.value.filter((id) => id !== systemId);
     }
+
+    reportSystem(systemId);
+}
+
+function chooseFormat(value: string | number | null): void {
+    selectedFormat.value = choice(value);
+    reportFilter('format', selectedFormat.value);
+}
+
+function chooseStatus(value: string | number | null): void {
+    selectedStatus.value = choice(value);
+    reportFilter('status', selectedStatus.value);
+}
+
+function chooseEvent(value: string | number | null): void {
+    selectedEvent.value = choice(value);
+    // An open filter: only that it was used leaves, never the event
+    reportFilter('event', selectedEvent.value === '' ? null : 'set');
+}
+
+function chooseGenre(value: string | number | null): void {
+    selectedGenre.value = choice(value);
+    reportFilter('genre', selectedGenre.value);
 }
 
 function isSystemSelected(systemId: string): boolean {
@@ -98,6 +150,23 @@ function isSystemSelected(systemId: string): boolean {
 }
 
 function clearFilters(): void {
+    // Each filter that was set is reported as cleared (the campaign deep link is not a filter)
+    if (selectedSystems.value.length > 0) {
+        reportFilter('system', null);
+    }
+    if (selectedFormat.value !== '') {
+        reportFilter('format', null);
+    }
+    if (selectedStatus.value !== '') {
+        reportFilter('status', null);
+    }
+    if (selectedEvent.value !== '') {
+        reportFilter('event', null);
+    }
+    if (selectedGenre.value !== '') {
+        reportFilter('genre', null);
+    }
+
     selectedSystems.value = [];
     selectedFormat.value = '';
     selectedStatus.value = '';
@@ -109,22 +178,27 @@ function clearFilters(): void {
 
 function removeSystemFilter(systemId: string): void {
     selectedSystems.value = selectedSystems.value.filter((id) => id !== systemId);
+    reportSystem(systemId);
 }
 
 function removeFormatFilter(): void {
     selectedFormat.value = '';
+    reportFilter('format', null);
 }
 
 function removeStatusFilter(): void {
     selectedStatus.value = '';
+    reportFilter('status', null);
 }
 
 function removeEventFilter(): void {
     selectedEvent.value = '';
+    reportFilter('event', null);
 }
 
 function removeGenreFilter(): void {
     selectedGenre.value = '';
+    reportFilter('genre', null);
 }
 
 function removeCampaignFilter(): void {
@@ -321,7 +395,7 @@ watch(
                     :model-value="selectedFormat"
                     :options="formatOptions"
                     :placeholder="t('gameTables.filters.allFormats')"
-                    @update:model-value="selectedFormat = choice($event)"
+                    @update:model-value="chooseFormat($event)"
                 />
             </div>
 
@@ -338,7 +412,7 @@ watch(
                     :model-value="selectedStatus"
                     :options="statusOptions"
                     :placeholder="t('gameTables.filters.allStatuses')"
-                    @update:model-value="selectedStatus = choice($event)"
+                    @update:model-value="chooseStatus($event)"
                 />
             </div>
 
@@ -360,7 +434,7 @@ watch(
                             : t('gameTables.filters.noEvents')
                     "
                     :disabled="!hasEvents"
-                    @update:model-value="selectedEvent = choice($event)"
+                    @update:model-value="chooseEvent($event)"
                 />
             </div>
 
@@ -377,7 +451,7 @@ watch(
                     :model-value="selectedGenre"
                     :options="genres"
                     :placeholder="t('gameTables.filters.allGenres')"
-                    @update:model-value="selectedGenre = choice($event)"
+                    @update:model-value="chooseGenre($event)"
                 />
             </div>
         </div>
