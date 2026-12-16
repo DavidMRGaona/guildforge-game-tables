@@ -108,7 +108,7 @@ function reportSystem(systemId: string): void {
 
     const slug = systemSlug(systemId);
 
-    if (slug !== null) {
+    if (slug !== null && slug !== '') {
         reportFilter('system', slug);
     }
 }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\GameTables\Tests\Feature\Analytics;
 
+use App\Infrastructure\Persistence\Eloquent\Models\EventModel;
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
 use Carbon\CarbonImmutable;
 use DateTimeImmutable;
@@ -13,21 +14,30 @@ use Illuminate\Support\Str;
 use Modules\GameTables\Application\DTOs\FrontendCreateCampaignDTO;
 use Modules\GameTables\Application\DTOs\FrontendCreateGameTableDTO;
 use Modules\GameTables\Application\DTOs\RegisterParticipantDTO;
+use Modules\GameTables\Application\Services\CampaignInvitationServiceInterface;
 use Modules\GameTables\Application\Services\CampaignRosterServiceInterface;
 use Modules\GameTables\Application\Services\FrontendCreationServiceInterface;
 use Modules\GameTables\Application\Services\RegistrationServiceInterface;
+use Modules\GameTables\Domain\Entities\EventGameTableConfig;
 use Modules\GameTables\Domain\Enums\CampaignFrequency;
 use Modules\GameTables\Domain\Enums\CharacterCreation;
 use Modules\GameTables\Domain\Enums\ExperienceLevel;
+use Modules\GameTables\Domain\Enums\LocationMode;
 use Modules\GameTables\Domain\Enums\ParticipantRole;
+use Modules\GameTables\Domain\Enums\SchedulingMode;
 use Modules\GameTables\Domain\Enums\TableFormat;
 use Modules\GameTables\Domain\Enums\TableType;
+use Modules\GameTables\Domain\Events\CampaignInvitationAccepted;
+use Modules\GameTables\Domain\Events\CampaignInvitationSent;
+use Modules\GameTables\Domain\Events\CampaignRosterMemberAdded;
 use Modules\GameTables\Domain\Events\GuestConfirmationRequested;
 use Modules\GameTables\Domain\Events\GuestRegistered;
 use Modules\GameTables\Domain\Events\ParticipantCancelled;
 use Modules\GameTables\Domain\Events\ParticipantConfirmed;
 use Modules\GameTables\Domain\Events\ParticipantRegistered;
 use Modules\GameTables\Domain\Repositories\CampaignJoinRequestRepositoryInterface;
+use Modules\GameTables\Domain\Repositories\CampaignRosterRepositoryInterface;
+use Modules\GameTables\Domain\Repositories\EventGameTableConfigRepositoryInterface;
 use Modules\GameTables\Domain\ValueObjects\CampaignId;
 use Modules\GameTables\GameTablesServiceProvider;
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\CampaignModel;
@@ -50,6 +60,8 @@ final class GameTablesUsageEventsTest extends ModuleTestCase
 
     protected bool $autoEnableModule = true;
 
+    private ?FakeUsagePublisher $usage = null;
+
     private GameSystemModel $system;
 
     private UserModel $author;
@@ -65,6 +77,9 @@ final class GameTablesUsageEventsTest extends ModuleTestCase
             ParticipantCancelled::class,
             GuestRegistered::class,
             GuestConfirmationRequested::class,
+            CampaignInvitationSent::class,
+            CampaignInvitationAccepted::class,
+            CampaignRosterMemberAdded::class,
         ]);
         config()->set('modules.settings.game-tables', [
             'frontend_creation' => [
@@ -80,6 +95,14 @@ final class GameTablesUsageEventsTest extends ModuleTestCase
         $this->system = GameSystemModel::create(['id' => (string) Str::uuid(), 'name' => 'Sistema de ejemplo', 'slug' => 'sistema-de-ejemplo', 'is_active' => true]);
     }
 
+    protected function tearDown(): void
+    {
+        // Nothing the module records is ever undeclared
+        $this->usage?->assertNothingUndeclared();
+
+        parent::tearDown();
+    }
+
     public function test_every_declaration_is_valid(): void
     {
         $this->assertUsageEventsAreValid(new GameTablesServiceProvider($this->app));
@@ -87,7 +110,7 @@ final class GameTablesUsageEventsTest extends ModuleTestCase
 
     public function test_a_table_created_from_the_web_records_its_format_and_type_only(): void
     {
-        $usage = $this->fakeUsageEvents();
+        $usage = $this->fake();
 
         $this->frontend()->createGameTable($this->tableDto(TableType::Adventure, TableFormat::Hybrid));
 
@@ -104,7 +127,7 @@ final class GameTablesUsageEventsTest extends ModuleTestCase
     public function test_a_table_published_at_once_says_so(): void
     {
         config()->set('modules.settings.game-tables.frontend_creation.publication.mode', 'auto');
-        $usage = $this->fakeUsageEvents();
+        $usage = $this->fake();
 
         $this->frontend()->createGameTable($this->tableDto(TableType::OneShot, TableFormat::Online));
 
@@ -119,7 +142,7 @@ final class GameTablesUsageEventsTest extends ModuleTestCase
     public function test_a_campaign_session_is_its_own_event(): void
     {
         $campaign = $this->campaign(['created_by' => $this->author->id]);
-        $usage = $this->fakeUsageEvents();
+        $usage = $this->fake();
 
         $this->frontend()->createGameTable($this->tableDto(TableType::CampaignSession, TableFormat::InPerson, $campaign->id));
 
@@ -129,7 +152,7 @@ final class GameTablesUsageEventsTest extends ModuleTestCase
 
     public function test_a_campaign_created_from_the_web_records_its_frequency_and_format(): void
     {
-        $usage = $this->fakeUsageEvents();
+        $usage = $this->fake();
 
         $this->frontend()->createCampaign(new FrontendCreateCampaignDTO(
             createdBy: $this->author->id,
@@ -155,7 +178,7 @@ final class GameTablesUsageEventsTest extends ModuleTestCase
     {
         $table = $this->draftTable();
         $campaign = $this->campaign(['created_by' => $this->author->id, 'frontend_creation_status' => 'draft']);
-        $usage = $this->fakeUsageEvents();
+        $usage = $this->fake();
 
         $this->frontend()->submitForReview($table->id, $this->author->id);
         $this->frontend()->submitCampaignForReview($campaign->id, $this->author->id);
@@ -170,7 +193,7 @@ final class GameTablesUsageEventsTest extends ModuleTestCase
         config()->set('modules.settings.game-tables.frontend_creation.publication.mode', 'auto');
         $table = $this->draftTable();
         $campaign = $this->campaign(['created_by' => $this->author->id, 'frontend_creation_status' => 'draft']);
-        $usage = $this->fakeUsageEvents();
+        $usage = $this->fake();
 
         $this->frontend()->submitForReview($table->id, $this->author->id);
         $this->frontend()->submitCampaignForReview($campaign->id, $this->author->id);
@@ -183,7 +206,7 @@ final class GameTablesUsageEventsTest extends ModuleTestCase
     {
         $table = $this->publishedTable();
         $player = UserModel::factory()->create();
-        $usage = $this->fakeUsageEvents();
+        $usage = $this->fake();
 
         $this->registrations()->register(new RegisterParticipantDTO(gameTableId: $table->id, userId: $player->id, role: ParticipantRole::Player));
 
@@ -205,7 +228,7 @@ final class GameTablesUsageEventsTest extends ModuleTestCase
     public function test_a_guest_registering_through_the_web_is_recorded_once(): void
     {
         $table = $this->publishedTable();
-        $usage = $this->fakeUsageEvents();
+        $usage = $this->fake();
         $dto = new RegisterParticipantDTO(gameTableId: $table->id, userId: null, role: ParticipantRole::Player, firstName: 'Invitada', email: 'invitada@example.test');
 
         $this->registrations()->registerGuest($dto);
@@ -236,7 +259,7 @@ final class GameTablesUsageEventsTest extends ModuleTestCase
             'confirmed_at' => now(),
             'cancellation_token' => Str::random(64),
         ]);
-        $usage = $this->fakeUsageEvents();
+        $usage = $this->fake();
 
         $this->registrations()->cancelByToken((string) $row->cancellation_token);
 
@@ -247,7 +270,7 @@ final class GameTablesUsageEventsTest extends ModuleTestCase
     {
         $table = $this->publishedTable();
         $player = UserModel::factory()->create();
-        $usage = $this->fakeUsageEvents();
+        $usage = $this->fake();
 
         $registered = $this->registrations()->registerByAdmin(new RegisterParticipantDTO(gameTableId: $table->id, userId: $player->id, role: ParticipantRole::Player));
         $this->registrations()->registerGuestByAdmin(new RegisterParticipantDTO(gameTableId: $table->id, userId: null, role: ParticipantRole::Player, firstName: 'Invitada', email: 'otra@example.test'));
@@ -263,7 +286,7 @@ final class GameTablesUsageEventsTest extends ModuleTestCase
         $john = UserModel::factory()->create();
         $jane = UserModel::factory()->create();
         $joan = UserModel::factory()->create();
-        $usage = $this->fakeUsageEvents();
+        $usage = $this->fake();
         $roster = $this->app->make(CampaignRosterServiceInterface::class);
 
         $roster->requestToJoin($campaign->id, $john->id, 'Un mensaje privado');
@@ -292,11 +315,133 @@ final class GameTablesUsageEventsTest extends ModuleTestCase
     public function test_a_director_adding_a_player_directly_records_nothing(): void
     {
         $campaign = $this->campaign(['created_by' => $this->author->id, 'status' => 'recruiting', 'frontend_creation_status' => 'approved', 'accepts_new_players' => true, 'max_players' => 5, 'roster_access' => 'anyone']);
-        $usage = $this->fakeUsageEvents();
+        $usage = $this->fake();
 
         $this->app->make(CampaignRosterServiceInterface::class)->addUser($campaign->id, UserModel::factory()->create()->id, $this->author->id);
 
         $usage->assertNothingRecorded();
+    }
+
+    public function test_a_table_of_an_event_says_so(): void
+    {
+        $event = EventModel::factory()->create(['start_date' => now()->addDays(3), 'end_date' => now()->addDays(3)->addHours(6)]);
+        $this->app->make(EventGameTableConfigRepositoryInterface::class)->save(new EventGameTableConfig(
+            eventId: $event->id,
+            tablesEnabled: true,
+            schedulingMode: SchedulingMode::FreeSchedule,
+            timeSlots: [],
+            locationMode: LocationMode::FreeChoice,
+        ));
+        $usage = $this->fake();
+
+        $this->frontend()->createGameTable($this->tableDto(TableType::OneShot, TableFormat::InPerson, eventId: $event->id));
+
+        $usage->assertRecorded('game-tables.table.created', ['format' => 'in_person', 'type' => 'one_shot', 'published' => false, 'in_event' => true]);
+    }
+
+    public function test_a_campaign_published_at_once_says_so(): void
+    {
+        config()->set('modules.settings.game-tables.frontend_creation.publication.mode', 'auto');
+        $usage = $this->fake();
+
+        $this->frontend()->createCampaign(new FrontendCreateCampaignDTO(
+            createdBy: $this->author->id,
+            gameSystemId: $this->system->id,
+            title: 'Otra campaña',
+            synopsis: null,
+            frequency: CampaignFrequency::Weekly,
+            scheduleNotes: null,
+            minPlayers: 2,
+            maxPlayers: 5,
+            tableFormat: TableFormat::InPerson,
+        ));
+
+        $usage->assertRecorded('game-tables.campaign.created', ['frequency' => 'weekly', 'format' => 'in_person', 'published' => true]);
+    }
+
+    public function test_a_guest_taken_over_by_their_account_is_counted_once(): void
+    {
+        $table = $this->publishedTable();
+        $usage = $this->fake();
+        $this->registrations()->registerGuest(new RegisterParticipantDTO(gameTableId: $table->id, userId: null, role: ParticipantRole::Player, firstName: 'Invitada', email: 'invitada@example.test'));
+        $account = UserModel::factory()->create(['email' => 'invitada@example.test']);
+
+        $this->registrations()->register(new RegisterParticipantDTO(gameTableId: $table->id, userId: $account->id, role: ParticipantRole::Player));
+
+        $usage->assertRecorded('game-tables.table.joined', null, 1);
+        $usage->assertRecorded('game-tables.table.joined', ['seats_bucket' => '2-5', 'role' => 'player', 'status' => 'confirmed', 'from_roster' => false, 'account' => false]);
+    }
+
+    public function test_a_waiting_list_promotion_records_nothing_of_its_own(): void
+    {
+        $table = $this->table(['status' => 'scheduled', 'is_published' => true, 'max_players' => 1]);
+        $first = UserModel::factory()->create();
+        $second = UserModel::factory()->create();
+        $usage = $this->fake();
+        $this->registrations()->register(new RegisterParticipantDTO(gameTableId: $table->id, userId: $first->id, role: ParticipantRole::Player));
+        $this->registrations()->register(new RegisterParticipantDTO(gameTableId: $table->id, userId: $second->id, role: ParticipantRole::Player));
+
+        $this->actingAs($first);
+        $this->registrations()->cancelByUser($table->id, $first->id);
+
+        // Two registrations and one leaving: the promotion of the second is none of them
+        $usage->assertRecorded('game-tables.table.joined', null, 2);
+        $usage->assertRecorded('game-tables.table.left', null, 1);
+    }
+
+    public function test_a_roster_member_taking_a_seat_back_is_from_the_roster(): void
+    {
+        $campaign = $this->campaign(['created_by' => $this->author->id, 'frontend_creation_status' => 'approved', 'is_published' => true]);
+        $table = $this->table(['status' => 'scheduled', 'is_published' => true, 'campaign_id' => $campaign->id, 'table_type' => 'campaign_session']);
+        $jane = UserModel::factory()->create();
+        $this->app->make(CampaignRosterRepositoryInterface::class)->add(new CampaignId($campaign->id), $jane->id, CarbonImmutable::now());
+        ParticipantModel::create([
+            'id' => (string) Str::uuid(),
+            'game_table_id' => $table->id,
+            'user_id' => $jane->id,
+            'role' => 'player',
+            'status' => 'cancelled',
+            'from_roster' => true,
+            'cancellation_reason' => 'session_absence',
+        ]);
+        $usage = $this->fake();
+
+        $this->registrations()->register(new RegisterParticipantDTO(gameTableId: $table->id, userId: $jane->id, role: ParticipantRole::Player));
+
+        $usage->assertRecorded('game-tables.table.joined', ['seats_bucket' => '2-5', 'role' => 'player', 'status' => 'confirmed', 'from_roster' => true, 'account' => true]);
+    }
+
+    public function test_an_invitation_answered_by_token_or_by_id_records_the_answer_only(): void
+    {
+        $campaign = $this->campaign(['created_by' => $this->author->id, 'accepts_new_players' => true, 'max_players' => 5, 'roster_access' => 'anyone']);
+        $accepts = UserModel::factory()->create(['email' => 'acepta@example.test']);
+        $declines = UserModel::factory()->create(['email' => 'rechaza@example.test']);
+        $acceptsById = UserModel::factory()->create(['email' => 'acepta-id@example.test']);
+        $declinesById = UserModel::factory()->create(['email' => 'rechaza-id@example.test']);
+        $invitations = $this->app->make(CampaignInvitationServiceInterface::class);
+        $usage = $this->fake();
+
+        $sent = [];
+        foreach ([$accepts, $declines, $acceptsById, $declinesById] as $user) {
+            $invitations->invite($campaign->id, $user->email, $this->author->id);
+        }
+        foreach (Event::dispatched(CampaignInvitationSent::class) as [$event]) {
+            $sent[$event->email] = [$event->invitationId, $event->token];
+        }
+
+        $invitations->accept($sent['acepta@example.test'][1], $accepts->id);
+        $invitations->reject($sent['rechaza@example.test'][1]);
+        $invitations->acceptById($sent['acepta-id@example.test'][0], $acceptsById->id);
+        $invitations->rejectById($sent['rechaza-id@example.test'][0], $declinesById->id);
+
+        $usage->assertRecorded('game-tables.campaign.invitation_answered', ['answer' => 'accepted'], 2);
+        $usage->assertRecorded('game-tables.campaign.invitation_answered', ['answer' => 'declined'], 2);
+        $this->assertNoTextLeaves($usage);
+    }
+
+    private function fake(): FakeUsagePublisher
+    {
+        return $this->usage = $this->fakeUsageEvents();
     }
 
     private function assertNoTextLeaves(FakeUsagePublisher $usage): void
@@ -318,7 +463,7 @@ final class GameTablesUsageEventsTest extends ModuleTestCase
         return $this->app->make(RegistrationServiceInterface::class);
     }
 
-    private function tableDto(TableType $type, TableFormat $format, ?string $campaignId = null): FrontendCreateGameTableDTO
+    private function tableDto(TableType $type, TableFormat $format, ?string $campaignId = null, ?string $eventId = null): FrontendCreateGameTableDTO
     {
         return new FrontendCreateGameTableDTO(
             createdBy: $this->author->id,
@@ -330,6 +475,7 @@ final class GameTablesUsageEventsTest extends ModuleTestCase
             tableFormat: $format,
             minPlayers: 2,
             maxPlayers: 5,
+            eventId: $eventId,
             campaignId: $campaignId,
             location: $format === TableFormat::Online ? null : 'Local de la asociación',
             experienceLevel: ExperienceLevel::cases()[0],

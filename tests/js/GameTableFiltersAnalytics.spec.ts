@@ -148,4 +148,18 @@ describe('GameTableFilters usage analytics', () => {
 
         expect(trackFilter).not.toHaveBeenCalled();
     });
+
+    it('sends nothing for a system without a slug', async () => {
+        const wrapper = mount(GameTableFilters, {
+            props: {
+                gameSystems: [{ ...systems[0], slug: '' } as GameSystem],
+                currentFilters: {},
+                basePath: '/mesas',
+            },
+        });
+
+        await wrapper.findAll('button[aria-pressed]')[0]?.trigger('click');
+
+        expect(trackFilter).not.toHaveBeenCalled();
+    });
 });

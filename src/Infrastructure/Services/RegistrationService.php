@@ -120,7 +120,11 @@ final readonly class RegistrationService implements RegistrationServiceInterface
         // A guest row the organisation already heard of (email confirmed) is not announced again
         if ($announce) {
             $this->announceUserRegistration($participant, $rank);
-            $this->usage->tableJoined($participant);
+
+            // A guest row taken over by its account was already counted when the guest registered
+            if (! $linked) {
+                $this->usage->tableJoined($participant);
+            }
         }
 
         return ParticipantResponseDTO::fromEntity($participant, waitingListRank: $rank, linkedFromGuest: $linked);
