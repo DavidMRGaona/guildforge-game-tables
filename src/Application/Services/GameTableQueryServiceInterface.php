@@ -85,7 +85,7 @@ interface GameTableQueryServiceInterface
     /**
      * Get game systems with active tables.
      *
-     * @return array<array{id: string, name: string, count: int}>
+     * @return array<array{id: string, name: string, slug: string, count: int}>
      */
     public function getGameSystemsWithTables(): array;
 

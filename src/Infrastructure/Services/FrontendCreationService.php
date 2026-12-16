@@ -92,6 +92,7 @@ final readonly class FrontendCreationService implements FrontendCreationServiceI
         private CampaignJoinRequestRepositoryInterface $joinRequests,
         private TableDirectionInterface $tableDirection,
         private EventGameTableConfigServiceInterface $eventConfigService,
+        private GameTablesUsage $usage = new GameTablesUsage,
     ) {}
 
     /**
@@ -129,7 +130,11 @@ final readonly class FrontendCreationService implements FrontendCreationServiceI
             $this->ensureFitsRoster($dto);
         }
 
-        return DB::transaction(fn (): GameTableResponseDTO => $this->persistNewTable($dto, $creationStatus));
+        $created = DB::transaction(fn (): GameTableResponseDTO => $this->persistNewTable($dto, $creationStatus));
+
+        $this->usage->tableCreated($dto->tableType, $dto->tableFormat, $creationStatus === FrontendCreationStatus::Approved, $dto->eventId !== null);
+
+        return $created;
     }
 
     /**
@@ -268,6 +273,8 @@ final readonly class FrontendCreationService implements FrontendCreationServiceI
         // 5. Get game system name for response
         $gameSystem = $this->gameSystemRepository->find(new GameSystemId($dto->gameSystemId));
         $gameSystemName = $gameSystem->name ?? '';
+
+        $this->usage->campaignCreated($dto->frequency, $dto->tableFormat, $campaign->isPublished);
 
         return CampaignResponseDTO::fromEntity($campaign, $gameSystemName);
     }
@@ -531,6 +538,7 @@ final readonly class FrontendCreationService implements FrontendCreationServiceI
             $table->approveFrontendCreation();
             $this->gameTableRepository->save($table);
             $this->gameTableService->publish($tableId);
+            $this->usage->proposalSubmitted('table', published: true);
         } else {
             $this->gameTableRepository->save($table);
 
@@ -539,6 +547,7 @@ final readonly class FrontendCreationService implements FrontendCreationServiceI
                 $table->title,
                 $table->createdBy,
             );
+            $this->usage->proposalSubmitted('table', published: false);
         }
     }
 
@@ -907,6 +916,8 @@ final readonly class FrontendCreationService implements FrontendCreationServiceI
                 $campaign->createdBy,
             );
         }
+
+        $this->usage->proposalSubmitted('campaign', published: $autoPublish);
     }
 
     public function approveCampaign(string $campaignId, ?string $notes = null): void

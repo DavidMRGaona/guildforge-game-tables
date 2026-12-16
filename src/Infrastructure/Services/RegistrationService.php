@@ -75,6 +75,7 @@ final readonly class RegistrationService implements RegistrationServiceInterface
         private ?AccountLookupInterface $accounts = null,
         // Without it, nobody is enrolled from a roster and register() never takes the roster path
         private ?CampaignRosterRepositoryInterface $roster = null,
+        private GameTablesUsage $usage = new GameTablesUsage,
     ) {
         $this->seats = new SeatCounter($participantRepository, $settings);
         $this->confirmationPolicy = new GuestConfirmationPolicy($participantRepository, $settings);
@@ -119,6 +120,7 @@ final readonly class RegistrationService implements RegistrationServiceInterface
         // A guest row the organisation already heard of (email confirmed) is not announced again
         if ($announce) {
             $this->announceUserRegistration($participant, $rank);
+            $this->usage->tableJoined($participant);
         }
 
         return ParticipantResponseDTO::fromEntity($participant, waitingListRank: $rank, linkedFromGuest: $linked);
@@ -1056,10 +1058,14 @@ final readonly class RegistrationService implements RegistrationServiceInterface
 
         $this->ensureTableNotStarted($participant);
 
-        return $this->actor->asParticipant(
+        $response = $this->actor->asParticipant(
             $userId,
             fn (): ParticipantResponseDTO => $this->cancelById($participant->id->value, byOrganization: false),
         );
+
+        $this->usage->tableLeft($participant);
+
+        return $response;
     }
 
     public function confirm(string $participantId): ParticipantResponseDTO
@@ -1444,6 +1450,11 @@ final readonly class RegistrationService implements RegistrationServiceInterface
             $this->requestGuestConfirmation($participant);
         }
 
+        // A form sent again for a row still waiting for its email is the same registration
+        if (! $resent) {
+            $this->usage->tableJoined($participant);
+        }
+
         return ParticipantResponseDTO::fromEntity($participant, waitingListRank: $rank, confirmationResent: $resent);
     }
 
@@ -1804,6 +1815,7 @@ final readonly class RegistrationService implements RegistrationServiceInterface
         }));
 
         $this->announceCancellation($participant, null, $wasConfirmed, $promoted);
+        $this->usage->tableLeft($participant);
 
         return $this->toResponse($participant);
     }

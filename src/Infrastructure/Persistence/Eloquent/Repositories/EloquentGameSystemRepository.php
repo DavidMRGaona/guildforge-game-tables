@@ -93,7 +93,7 @@ final readonly class EloquentGameSystemRepository implements GameSystemRepositor
     }
 
     /**
-     * @return array<array{id: string, name: string, count: int}>
+     * @return array<array{id: string, name: string, slug: string, count: int}>
      */
     public function getActiveWithPublishedTableCount(): array
     {
@@ -109,6 +109,7 @@ final readonly class EloquentGameSystemRepository implements GameSystemRepositor
             ->map(fn (GameSystemModel $system): array => [
                 'id' => $system->id,
                 'name' => $system->name,
+                'slug' => $system->slug,
                 'count' => $system->game_tables_count,
             ])
             ->values()
@@ -129,6 +130,7 @@ final readonly class EloquentGameSystemRepository implements GameSystemRepositor
             ->map(fn (GameSystemModel $system): array => [
                 'id' => $system->id,
                 'name' => $system->name,
+                'slug' => $system->slug,
                 'count' => $system->campaigns_count,
             ])
             ->values()
