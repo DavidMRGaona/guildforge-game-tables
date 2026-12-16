@@ -57,7 +57,7 @@ final class GameTablesUsageFiltersTest extends UsageFilterTestCase
     private function activeSystemSlugs(): array
     {
         return array_values(array_map(
-            'strval',
+            strval(...),
             GameSystemModel::query()->where('is_active', true)->pluck('slug')->all(),
         ));
     }
