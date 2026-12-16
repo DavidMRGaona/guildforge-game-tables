@@ -24,7 +24,7 @@ final class GameTablesUsageFiltersTest extends UsageFilterTestCase
 
         foreach (['GameTables/Index', 'GameTables/Calendar'] as $page) {
             $this->assertUsageFilters($page, [
-                'system' => ['sistema-de-ejemplo'],
+                'system' => $this->activeSystemSlugs(),
                 'genre' => $this->activeGenreKeys(),
                 'format' => ['in_person', 'online', 'hybrid'],
                 'status' => ['scheduled', 'full', 'in_progress', 'completed', 'cancelled'],
@@ -38,7 +38,7 @@ final class GameTablesUsageFiltersTest extends UsageFilterTestCase
         GameSystemModel::create(['id' => (string) Str::uuid(), 'name' => 'Sistema de ejemplo', 'slug' => 'sistema-de-ejemplo', 'is_active' => true]);
 
         $this->assertUsageFilters('Campaigns/Index', [
-            'system' => ['sistema-de-ejemplo'],
+            'system' => $this->activeSystemSlugs(),
             'genre' => $this->activeGenreKeys(),
             'status' => ['recruiting', 'active', 'on_hold', 'completed'],
             'event' => null,
@@ -49,6 +49,14 @@ final class GameTablesUsageFiltersTest extends UsageFilterTestCase
     {
         $this->assertNoUsageFilters('GameTables/Show');
         $this->assertNoUsageFilters('Campaigns/Show');
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function activeSystemSlugs(): array
+    {
+        return GameSystemModel::query()->where('is_active', true)->pluck('slug')->all();
     }
 
     /**
