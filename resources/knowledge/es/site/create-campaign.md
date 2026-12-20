@@ -5,7 +5,7 @@ summary: Rellena el formulario de una campaña nueva campo a campo y prepara lo 
 category: campaigns
 audience: site
 order: 40
-keywords: [crear campaña, nueva campaña, organizar campaña, dirigir campaña, máster, master, DM, GM, director, frecuencia, semanal, quincenal, mensual, notas de horario, plazas, jugadores, sinopsis, formato, ubicación, enlace online, herramientas de seguridad, avisos de contenido, crar campaña, campana]
+keywords: [crear campaña, nueva campaña, organizar campaña, dirigir campaña, máster, master, DM, GM, director, frecuencia, semanal, quincenal, mensual, notas de horario, plazas, jugadores, sinopsis, formato, ubicación, enlace online, herramientas de seguridad, avisos de contenido, crar campaña, campana, información para los inscritos, qué traer, canal de voz]
 related: [game-tables.review-and-publish, game-tables.manage-roster, game-tables.add-session, game-tables.campaigns-overview]
 conditions:
   capabilities: [game-tables.can_create_campaigns]
@@ -67,6 +67,14 @@ Cuando la campaña está aprobada, en **Mis campañas** tienes dos botones:
 2. **Añadir sesión**: crea cada sesión. Al publicarse, la plantilla queda inscrita en ella. Lo explica la guía «Añadir una sesión a tu campaña».
 
 Tú diriges la campaña; si la organización le asigna más directores con cuenta, también podrán gestionarla.
+
+## Información para los inscritos
+
+En **Mis campañas** y en la página de la campaña tienes **Información para los inscritos**: un texto con enlaces, de hasta 1.000 caracteres, con lo que deben saber quienes juegan, como qué traer o el enlace al canal de voz.
+
+- Lo ven solo la plantilla y la dirección de la campaña: en la página de la campaña, en la de cada sesión y en los correos de las sesiones (nueva sesión, inscripción, confirmación, plaza disponible y recordatorio).
+- Lo puedes cambiar siempre, también con la campaña en revisión o publicada, y no vuelve a revisión. Los correos llevan el texto que haya cuando salen.
+- Las sesiones no tienen texto propio: usan el de la campaña.
 
 ## Si algo no sale bien
 

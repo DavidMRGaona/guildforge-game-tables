@@ -5,7 +5,7 @@ summary: Rellena el formulario de una mesa pestaña a pestaña y decide cómo se
 category: activities
 audience: panel
 order: 20
-keywords: [crear mesa, nueva mesa, crear partida, nueva partida, one-shot, oneshot, aventura, demo, tutorial, formulario, inscripciones, confirmar automáticamente, aprobar jugadores, aprobación, acceso anticipado, apertura, cierre, director, co-director, máster, master, DM, GM, persona externa, invitados, solo por invitación, plazas, espectadores]
+keywords: [crear mesa, nueva mesa, crear partida, nueva partida, one-shot, oneshot, aventura, demo, tutorial, formulario, inscripciones, confirmar automáticamente, aprobar jugadores, aprobación, acceso anticipado, apertura, cierre, director, co-director, máster, master, DM, GM, persona externa, invitados, solo por invitación, plazas, espectadores, información para los inscritos, qué traer, cómo llegar]
 related: [game-tables.panel.campaign-sessions, game-tables.panel.table-lifecycle, game-tables.panel.participants, game-tables.panel.event-tables, game-tables.panel.overview]
 conditions:
   permissions:
@@ -80,6 +80,7 @@ Esta pestaña decide quién se apunta, cuándo y quién confirma las plazas.
 | **Permitir inscripciones durante la partida** | Admite inscripciones desde el inicio hasta el final de la partida, solo con plazas libres: sin lista de espera ni bajas. |
 | **El director gestiona las inscripciones** | Los directores con cuenta ven los inscritos en la web y aprueban o rechazan las solicitudes pendientes desde allí. No sale en las sesiones de campaña. |
 | **Email de notificaciones** | Una dirección más que recibe los avisos de inscripciones y bajas, aparte de los directores. |
+| **Información para los inscritos** | Un texto con enlaces, de hasta 1.000 caracteres, con lo que deben saber quienes se apuntan: qué traer, cómo llegar, el canal de voz. Lo ven solo quienes tienen plaza o están en lista de espera y quien dirige, en la página de la mesa y en sus correos. Quien creó la mesa y quien la dirige también lo cambian desde la web, en cualquier momento y sin revisión. No sale en las sesiones de campaña: usan el de la campaña. |
 
 ### Quién aprueba a los jugadores
 

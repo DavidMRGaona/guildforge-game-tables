@@ -11,6 +11,7 @@ use App\Filament\Forms\Components\EndSurveyField;
 use App\Filament\Forms\Components\MediaLibraryPicker;
 use App\Filament\Resources\BaseResource;
 use App\Filament\Support\PanelNavigationGroup;
+use App\Http\Rules\ParticipantInformationLength;
 use App\Infrastructure\Persistence\Eloquent\Models\EventModel;
 use Carbon\CarbonImmutable;
 use Closure;
@@ -510,6 +511,15 @@ final class GameTableResource extends BaseResource
                                     ->email()
                                     ->maxLength(255)
                                     ->helperText(__('game-tables::messages.fields.notification_email_help')),
+
+                                // A session has none of its own: its campaign's applies (game-tables#376)
+                                Textarea::make('participant_information')
+                                    ->label(__('game-tables::messages.fields.participant_information'))
+                                    ->helperText(__('game-tables::messages.fields.participant_information_help'))
+                                    ->rows(5)
+                                    ->rule(new ParticipantInformationLength)
+                                    ->visible(fn (Get $get): bool => blank($get('campaign_id')))
+                                    ->columnSpanFull(),
                             ])
                             ->columns(3),
 

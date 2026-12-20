@@ -14,6 +14,7 @@ use Modules\GameTables\Http\Controllers\FrontendGameTableController;
 use Modules\GameTables\Http\Controllers\GameTableController;
 use Modules\GameTables\Http\Controllers\GuestConfirmationController;
 use Modules\GameTables\Http\Controllers\JoinRequestConversationController;
+use Modules\GameTables\Http\Controllers\ParticipantInformationController;
 use Modules\GameTables\Http\Controllers\RegistrationController;
 use Modules\GameTables\Http\Controllers\TableRegistrationsController;
 
@@ -51,6 +52,11 @@ Route::prefix('mesas')->name('gametables.')->group(function (): void {
         Route::put('/mis-mesas/{gameTable}', [FrontendGameTableController::class, 'update'])->name('update');
         Route::post('/mis-mesas/{gameTable}/enviar-revision', [FrontendGameTableController::class, 'submitForReview'])->name('submit-review');
         Route::delete('/mis-mesas/{gameTable}', [FrontendGameTableController::class, 'destroy'])->name('destroy');
+        // «Información para los inscritos»: the author or a director, at any time and without review (game-tables#376)
+        Route::get('/mis-mesas/{gameTable}/informacion-inscritos', [ParticipantInformationController::class, 'editTable'])->name('participant-information.edit');
+        Route::put('/mis-mesas/{gameTable}/informacion-inscritos', [ParticipantInformationController::class, 'updateTable'])
+            ->middleware(ThrottleWhereListed::class.':game-tables-participant-information')
+            ->name('participant-information.update');
 
         // «Gestionar inscritos»: the directors of a table that delegates its registrations
         Route::get('/mis-mesas/{gameTable}/inscritos', [TableRegistrationsController::class, 'show'])->name('registrations');
@@ -95,6 +101,14 @@ Route::prefix('campanas')->name('campaigns.')->group(function (): void {
         Route::put('/mis-campanas/{id}', [FrontendCampaignController::class, 'update'])->whereUuid('id')->name('frontend-update');
         Route::post('/mis-campanas/{id}/enviar-revision', [FrontendCampaignController::class, 'submitForReview'])->whereUuid('id')->name('submit-review');
         Route::delete('/mis-campanas/{id}', [FrontendCampaignController::class, 'destroy'])->whereUuid('id')->name('frontend-destroy');
+        // «Información para los inscritos»: its direction, at any time and without review (game-tables#376)
+        Route::get('/mis-campanas/{id}/informacion-inscritos', [ParticipantInformationController::class, 'editCampaign'])
+            ->whereUuid('id')
+            ->name('participant-information.edit');
+        Route::put('/mis-campanas/{id}/informacion-inscritos', [ParticipantInformationController::class, 'updateCampaign'])
+            ->whereUuid('id')
+            ->middleware(ThrottleWhereListed::class.':game-tables-participant-information')
+            ->name('participant-information.update');
 
         // Roster page of the direction (the emails link to it)
         Route::get('/mis-campanas/{id}/plantilla', [CampaignRosterController::class, 'show'])->name('roster');

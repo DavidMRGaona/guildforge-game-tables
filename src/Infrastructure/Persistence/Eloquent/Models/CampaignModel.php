@@ -50,6 +50,7 @@ use Modules\GameTables\Infrastructure\Persistence\Eloquent\Pivots\CampaignGameMa
  * @property string|null $location
  * @property string|null $online_url
  * @property string|null $schedule_notes
+ * @property string|null $participant_information
  * @property array<string>|null $genres
  * @property Tone|null $tone
  * @property CharacterCreation|null $character_creation
@@ -104,6 +105,8 @@ final class CampaignModel extends Model
         'location',
         'online_url',
         'schedule_notes',
+        // «Información para los inscritos» (game-tables#376): kept out of the domain entity, so saving it never races another save
+        'participant_information',
         'genres',
         'tone',
         'character_creation',

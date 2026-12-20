@@ -10,6 +10,7 @@ use App\Application\Mail\DTOs\MailSubjectDTO;
 use App\Application\SiteNotifications\Contracts\HasSiteNotification;
 use App\Application\SiteNotifications\DTOs\SiteNotificationDTO;
 use App\Notifications\Support\EditableMailMessage;
+use App\Notifications\Support\ParticipantInformationMail;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -99,6 +100,8 @@ final class RegistrationConfirmation extends Notification implements HasMailCate
         if ($this->tableLocation !== null) {
             $message->line('**'.__('game-tables::emails.user_confirmation.table_location').':** '.$this->tableLocation);
         }
+
+        ParticipantInformationMail::addTo($message, $this->participantInformation($this->tableId));
 
         // The association's text only adds: these mails have no general line of their own
         EditableMailMessage::body($message, $content, static fn (MailMessage $mail): MailMessage => $mail);

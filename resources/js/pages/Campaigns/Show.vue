@@ -17,6 +17,8 @@ import CampaignJoinBox from '../../components/campaigns/CampaignJoinBox.vue';
 import CapacityBar from '../../components/CapacityBar.vue';
 import SurveyLinks from '../../components/SurveyLinks.vue';
 import ModuleSlot from '@/components/layout/ModuleSlot.vue';
+import ParticipantInformation from '@/components/records/ParticipantInformation.vue';
+import type { LinkedTextLines } from '@/types/linkedText';
 import { buildHeroImageUrl } from '@/utils/cloudinary';
 import { VENUE_TIMEZONE } from '@/utils/datetime';
 
@@ -28,6 +30,10 @@ interface Props {
     associationRole?: string;
     // Its surveys for this person, when a surveys module offers any
     surveyLinks?: SubjectSurveyLinks | null;
+    // «Información para los inscritos»: its roster and direction only, [] otherwise
+    participantInformation?: LinkedTextLines;
+    // Where its direction changes it; null for anybody else
+    participantInformationEditUrl?: string | null;
 }
 
 const props = defineProps<Props>();
@@ -366,6 +372,31 @@ const imageUrl = computed(() => buildHeroImageUrl(props.campaign.imagePublicId))
                         :campaign-slug="campaign.slug"
                         :association-role="associationRole ?? ''"
                     />
+                </div>
+
+                <!-- Information for participants, sent only to the roster and the direction -->
+                <div
+                    v-if="
+                        (participantInformation ?? []).length > 0 || participantInformationEditUrl
+                    "
+                    data-testid="participant-information"
+                    class="mb-6 space-y-3"
+                >
+                    <ParticipantInformation
+                        :lines="participantInformation ?? []"
+                        :heading-level="2"
+                    />
+                    <Link
+                        v-if="participantInformationEditUrl"
+                        :href="participantInformationEditUrl"
+                        class="inline-flex min-h-[44px] items-center text-sm font-medium text-primary hover:underline focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 focus:ring-offset-surface"
+                    >
+                        {{
+                            (participantInformation ?? []).length > 0
+                                ? t('gameTables.participantInformation.edit')
+                                : t('gameTables.participantInformation.add')
+                        }}
+                    </Link>
                 </div>
 
                 <div v-if="surveyLinks" class="mb-6 flex flex-col gap-2 sm:flex-row sm:flex-wrap">

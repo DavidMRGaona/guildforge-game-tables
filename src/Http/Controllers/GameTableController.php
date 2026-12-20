@@ -41,6 +41,7 @@ use Modules\GameTables\Http\Concerns\ReadsListFilters;
 use Modules\GameTables\Http\Resources\GameTableListResource;
 use Modules\GameTables\Http\Resources\GameTableResource;
 use Modules\GameTables\Http\Support\GenreFilter;
+use Modules\GameTables\Http\Support\ParticipantInformationProps;
 use Modules\GameTables\Http\Support\SubjectSurveyLinks;
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\GameTableModel;
 use Modules\GameTables\Infrastructure\Services\GuestConfirmationPolicy;
@@ -317,6 +318,8 @@ final class GameTableController extends Controller
                 : null,
             // «Añadir al calendario»: the entry the public calendar shows, through the core
             'calendarLinks' => $this->calendarLinksFor($table->id),
+            // «Información para los inscritos»: the lines only for registered people and organizers (game-tables#376)
+            ...app(ParticipantInformationProps::class)->forTable($table->id, $user !== null ? (string) $user->id : null),
             'seo' => $this->tableSeo($table),
         ]);
     }

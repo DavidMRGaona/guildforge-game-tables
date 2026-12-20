@@ -186,7 +186,26 @@ final class AnnouncesPublicationChanges
      */
     private static function concernsPublishedRecord(GameTableModel|CampaignModel $record): bool
     {
+        if (self::onlyParticipantInformationChanged($record)) {
+            return false;
+        }
+
         return $record->is_published || $record->wasChanged('is_published');
+    }
+
+    /**
+     * «Información para los inscritos» is never part of a publication (game-tables#376): saving
+     * only it announces nothing.
+     */
+    private static function onlyParticipantInformationChanged(GameTableModel|CampaignModel $record): bool
+    {
+        if ($record->wasRecentlyCreated && $record->getChanges() === []) {
+            return false;
+        }
+
+        $changed = array_keys($record->getChanges());
+
+        return $changed !== [] && array_diff($changed, ['participant_information', $record->getUpdatedAtColumn()]) === [];
     }
 
     /**

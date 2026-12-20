@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\GameTables\Notifications;
 
 use App\Notifications\Support\EditableMailMessage;
+use App\Notifications\Support\ParticipantInformationMail;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -81,6 +82,8 @@ final class GuestRegistrationConfirmation extends Notification implements Should
         if ($this->tableLocation !== null) {
             $message->line('**'.__('game-tables::emails.guest_confirmation.table_location').':** '.$this->tableLocation);
         }
+
+        ParticipantInformationMail::addTo($message, $this->participantInformation($this->tableId));
 
         EditableMailMessage::body($message, $content, static fn (MailMessage $mail): MailMessage => $mail);
 

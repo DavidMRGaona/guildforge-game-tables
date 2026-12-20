@@ -10,6 +10,7 @@ use App\Application\Mail\DTOs\MailSubjectDTO;
 use App\Application\SiteNotifications\Contracts\HasSiteNotification;
 use App\Application\SiteNotifications\DTOs\SiteNotificationDTO;
 use App\Notifications\Support\EditableMailMessage;
+use App\Notifications\Support\ParticipantInformationMail;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -81,6 +82,8 @@ final class WaitingListPromotionNotification extends Notification implements Has
         if ($this->tableLocation !== null) {
             $message->line('**'.__('game-tables::emails.waiting_list_promotion.table_location').':** '.$this->tableLocation);
         }
+
+        ParticipantInformationMail::addTo($message, $this->participantInformation($this->tableId));
 
         EditableMailMessage::body($message, $content, static fn (MailMessage $mail): MailMessage => $mail);
 

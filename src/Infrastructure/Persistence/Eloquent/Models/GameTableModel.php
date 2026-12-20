@@ -68,6 +68,7 @@ use Modules\GameTables\Domain\Enums\Tone;
  * @property bool $is_published
  * @property Carbon|null $published_at
  * @property string|null $notes
+ * @property string|null $participant_information
  * @property string|null $notification_email
  * @property string|null $image_public_id
  * @property FrontendCreationStatus|null $frontend_creation_status
@@ -134,6 +135,8 @@ final class GameTableModel extends Model
         'published_at',
         'notes',
         'notification_email',
+        // «Información para los inscritos» (game-tables#376): kept out of the domain entity, so saving it never races another save
+        'participant_information',
         'image_public_id',
         'frontend_creation_status',
         'moderation_notes',

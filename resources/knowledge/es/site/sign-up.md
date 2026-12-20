@@ -5,7 +5,7 @@ summary: Inscríbete en una mesa como jugador o espectador, con cuenta o sin ell
 category: events-and-games
 audience: site
 order: 20
-keywords: [apuntarme, apuntarse, inscribirme, inscribirse, inscripción, reservar plaza, plaza, jugar, quiero jugar, partida, mesa, espectador, jugador, lista de espera, invitado, sin cuenta, confirmar inscripción, pendiente, confirmado, acceso anticipado, notas para el director, incribirme, apuntrame]
+keywords: [apuntarme, apuntarse, inscribirme, inscribirse, inscripción, reservar plaza, plaza, jugar, quiero jugar, partida, mesa, espectador, jugador, lista de espera, invitado, sin cuenta, confirmar inscripción, pendiente, confirmado, acceso anticipado, notas para el director, incribirme, apuntrame, información para los inscritos, qué traer]
 related: [game-tables.tables-overview, game-tables.cancel-sign-up, game-tables.join-campaign, core.account.verify-email, core.events.personal-calendar, core.account.mail-preferences, core.account.site-notifications]
 ---
 Te apuntas desde la ficha de la mesa, en la sección **Inscripción**. El botón cambia según la mesa y tu situación, y debajo indica cuántas plazas quedan.
@@ -88,6 +88,10 @@ Si la mesa es una sesión de una campaña:
 - Si eres de la plantilla de la campaña, ya estás inscrito: verás **Inscrito por la campaña** y el botón **No puedo ir a esta sesión**. La guía «Unirte a una campaña y a sus sesiones» lo explica.
 - Si no eres de la plantilla y la campaña acepta jugadores nuevos, puedes apuntarte a esa sesión como a cualquier mesa. Debajo verás «¿Quieres jugar toda la campaña?» con el enlace **Solicita unirte**.
 - Si la campaña no acepta jugadores nuevos, está en pausa o ha terminado, la sesión es **Solo para la plantilla de la campaña** y verás el enlace **Ver campaña**.
+
+## Información para los inscritos
+
+Si quien dirige la mesa ha escrito **Información para los inscritos** (qué traer, cómo llegar, un enlace al canal de voz), la ves en la página de la mesa en cuanto tienes plaza o estás en lista de espera, y también llega en tus correos de la mesa, aunque te hayas apuntado sin cuenta. En una sesión de campaña es la de la campaña.
 
 ## Si algo no sale bien
 

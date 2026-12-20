@@ -173,6 +173,9 @@ return [
     |--------------------------------------------------------------------------
     */
     'fields' => [
+        'participant_information' => 'Información para los inscritos',
+        'participant_information_help' => 'Lo que deben saber quienes se apuntan a esta mesa: qué traer, cómo llegar, un enlace al canal de voz. Solo lo ven quienes tienen plaza o están en lista de espera y quien dirige, en la página de la mesa y en sus correos. Texto con enlaces, sin formato. Quien creó la mesa en la web y quien la dirige también pueden cambiarlo desde la web, sin revisión.',
+        'campaign_participant_information_help' => 'Lo que deben saber quienes juegan la campaña: qué traer, cómo llegar, un enlace al canal de voz. Solo lo ven la plantilla y la dirección, en la página de la campaña y de sus sesiones y en los correos de las sesiones. Texto con enlaces, sin formato. La dirección también puede cambiarlo desde la web, sin revisión.',
         'genre' => 'Género',
         'key' => 'Clave',
         'color' => 'Color',
@@ -1292,5 +1295,12 @@ return [
         'notes' => 'notas adicionales',
         'frequency' => 'frecuencia de las sesiones',
         'schedule_notes' => 'notas de horario',
+    ],
+
+    // «Información para los inscritos» changed from the site (game-tables#376)
+    'participant_information' => [
+        'page_title' => 'Información para los inscritos: :title',
+        'saved' => 'Información para los inscritos guardada.',
+        'too_many_changes' => 'Has hecho demasiados cambios seguidos. Espera un momento y vuelve a intentarlo.',
     ],
 ];

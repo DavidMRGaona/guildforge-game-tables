@@ -498,6 +498,7 @@ Widget del dashboard: `PendingModerationWidget` (mesas y campañas pendientes de
 | `GET` | `/mesas/mis-mesas/{gameTable}/editar` | `gametables.edit` | Autor |
 | `PUT` / `DELETE` | `/mesas/mis-mesas/{gameTable}` | `gametables.update` / `gametables.destroy` | Autor |
 | `POST` | `/mesas/mis-mesas/{gameTable}/enviar-revision` | `gametables.submit-review` | Autor |
+| `GET` / `PUT` | `/mesas/mis-mesas/{gameTable}/informacion-inscritos` | `gametables.participant-information.edit` / `gametables.participant-information.update` | Autor y directores de una mesa suelta (ver [Información para los inscritos](#información-para-los-inscritos)) |
 | `GET` | `/mesas/mis-mesas/{gameTable}/inscritos` | `gametables.registrations` | Directores de la mesa con la gestión delegada |
 | `POST` | `/mesas/mis-mesas/{gameTable}/inscritos/{participantId}/aprobar` y `…/rechazar` | `gametables.registrations.approve` / `gametables.registrations.reject` | Igual que la anterior |
 | `GET` | `/campanas` | `campaigns.index` | Público |
@@ -507,6 +508,7 @@ Widget del dashboard: `PendingModerationWidget` (mesas y campañas pendientes de
 | `GET` | `/campanas/mis-campanas/{id}/editar` | `campaigns.frontend-edit` | Autor |
 | `PUT` / `DELETE` | `/campanas/mis-campanas/{id}` | `campaigns.frontend-update` / `campaigns.frontend-destroy` | Autor |
 | `POST` | `/campanas/mis-campanas/{id}/enviar-revision` | `campaigns.submit-review` | Autor |
+| `GET` / `PUT` | `/campanas/mis-campanas/{id}/informacion-inscritos` | `campaigns.participant-information.edit` / `campaigns.participant-information.update` | Dirección |
 | `GET` | `/campanas/mis-campanas/{id}/plantilla` | `campaigns.roster` | Dirección |
 | `PUT` | `/campanas/mis-campanas/{id}/plantilla/ajustes` | `campaigns.roster.settings` | Dirección |
 | `DELETE` | `/campanas/mis-campanas/{id}/plantilla/jugadores/{userId}` | `campaigns.roster.remove` | Dirección |
@@ -582,6 +584,35 @@ Widget del dashboard: `PendingModerationWidget` (mesas y campañas pendientes de
 | Salida de la plantilla | Dirección |
 | Mesa o campaña enviada a revisión | Usuarios con rol `admin` o `editor` |
 | Mesa o campaña aprobada o rechazada | Autor (el rechazo incluye el motivo y el enlace para editarla) |
+
+### Contenido de los correos
+
+Los correos a quien participa se cambian desde **Sistema → Configuración → Contenido de los correos** del core (core ≥ 3.111), con el permiso para editar el contenido de los correos. Un correo sin personalizar sale igual que antes. El saludo, las líneas con los datos de la mesa (título, fecha, ubicación, estado, motivo del rechazo) y el enlace de un invitado para cancelar siempre salen; el botón **Ver mesa** no cambia.
+
+| Clave | Correo | Clases | Marcadores | Botones extra |
+|-------|--------|--------|------------|---------------|
+| `game-tables.registration` | Inscripción en una mesa | `RegistrationConfirmation` y `GuestRegistrationConfirmation` | `name`, `site`, `table`, `date`, `location`, `role`, `status`, `table_url` | Sí |
+| `game-tables.participant_confirmed` | Inscripción confirmada | `ParticipantConfirmedNotification` | `name`, `site`, `table`, `date`, `location`, `table_url` | Sí |
+| `game-tables.table_reminder` | Recordatorio de la mesa | `TableReminderNotification` | `name`, `site`, `table`, `date`, `location`, `table_url` | Sí |
+| `game-tables.campaign_session_scheduled` | Nueva sesión de campaña | `CampaignSessionScheduledNotification` | `name`, `site`, `campaign`, `session`, `date`, `location`, `session_url` | Sí |
+| `game-tables.waiting_list_promotion` | Plaza disponible | `WaitingListPromotionNotification` | `name`, `site`, `table`, `date`, `location`, `table_url` | Sí |
+| `game-tables.table_cancelled` | Mesa cancelada | `TableCancelledNotification` | `name`, `site`, `table`, `date`, `location` | No (solo texto) |
+| `game-tables.participant_rejected` | Inscripción rechazada | `ParticipantRejectedNotification` | `name`, `site`, `table`, `date`, `location`, `reason` | No (solo texto) |
+
+- Huecos de todos: asunto, texto de la asociación y despedida. El botón principal no se puede cambiar.
+- El texto de la asociación va tras los datos de la mesa (y la información para los inscritos) y antes de los botones. Solo en **Nueva sesión de campaña** sustituye a una línea del módulo, la de cómo darse de baja de una sesión; en los demás, por defecto está vacío y solo añade.
+- La despedida por defecto es la última línea de cada correo («¡Nos vemos en la partida!», «Esperamos verte en futuras partidas»…); en **Inscripción en una mesa** solo sale hoy a quien tiene plaza con cuenta, y la personalizada sale a todas las versiones. Las líneas que dicen si la plaza ya está confirmada no son despedida: siempre salen.
+- Una personalización vale para quien tiene cuenta y para los invitados: los dos reciben el mismo correo. `location` puede llegar vacío (mesas sin ubicación), `reason` también (rechazo sin motivo) y `name` en el recordatorio de un invitado antiguo sin nombre. `status` es «Inscripción confirmada», «En lista de espera» o «Inscripción recibida»; el asunto por defecto, `{{status}}: {{table}}`, dice lo mismo que el de siempre.
+- La vista previa usa una mesa de ejemplo a una semana de hoy a las 18:00 en la zona de visualización, con una versión por cada variante (con cuenta y plaza, en lista de espera, pendiente, invitado; con plaza o en espera en las sesiones; plaza confirmada o pendiente en la plaza disponible).
+- Los avisos a la dirección y los de moderación no son editables. La invitación a una campaña sigue con su aviso legal editable (`game-tables.campaign_invitation`).
+
+### Información para los inscritos
+
+Cada mesa suelta y cada campaña tiene un texto con enlaces, **Información para los inscritos** (columna `participant_information`, hasta 1.000 caracteres; core ≥ 3.111): qué traer, cómo llegar, el canal de voz. Una sesión de campaña no tiene el suyo: usa el de su campaña.
+
+- **Quién lo cambia**: en el panel, quien edita la mesa o la campaña (pestañas **Inscripciones** y **Progreso**; el campo no sale en las sesiones). En la web, desde **Mis mesas**, **Mis campañas** o la ficha, en cualquier momento (borrador, en revisión o publicada): el autor de la mesa (`created_by`) y quien la dirige; en una campaña, su dirección. Solo se guarda ese campo, así que nunca vuelve a revisión ni toca el bloqueo de autor del resto de la ficha. Cada cambio queda en el log (`Participant information changed`, con `actor_id` y el id de la mesa o la campaña, nunca el texto).
+- **Quién lo ve en la página**: en una mesa, quien tiene plaza confirmada o está en lista de espera, quien la dirige y su autor; en una sesión, además, la plantilla y la dirección de la campaña; en una campaña, su plantilla y su dirección. Nadie más recibe las líneas (ni visitantes, ni otros socios, ni una inscripción pendiente, cancelada o rechazada).
+- **En los correos**: inscripción (también de invitado), inscripción confirmada, recordatorio, nueva sesión de campaña y plaza disponible, como el bloque destacado del core, antes del texto de la asociación. Se lee al montar el correo en el worker, así que un recordatorio lleva el texto vigente; si no se puede leer, el correo sale sin el bloque. La cancelación y el rechazo no lo llevan.
 
 ## Eventos de dominio
 

@@ -433,6 +433,7 @@ return [
             'campaign' => 'Crónicas del valle',
             'location' => 'Sala principal',
             'reason' => 'La mesa ya está completa.',
+            'participant_information' => "Trae tu hoja de personaje impresa.\n\nLa partida es en la sala 3: llama al timbre al llegar.",
         ],
     ],
 ];

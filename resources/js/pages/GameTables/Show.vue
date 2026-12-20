@@ -18,6 +18,8 @@ import StatusBadge from '../../components/StatusBadge.vue';
 import ContentWarningBadge from '../../components/ContentWarningBadge.vue';
 import SafetyToolBadge from '../../components/SafetyToolBadge.vue';
 import ModuleSlot from '@/components/layout/ModuleSlot.vue';
+import ParticipantInformation from '@/components/records/ParticipantInformation.vue';
+import type { LinkedTextLines } from '@/types/linkedText';
 import { buildHeroImageUrl } from '@/utils/cloudinary';
 import { VENUE_TIMEZONE } from '@/utils/datetime';
 
@@ -33,6 +35,10 @@ interface Props {
     surveyLinks?: SubjectSurveyLinks | null;
     /** «Añadir al calendario» links from the core; null when the public calendar does not show the table */
     calendarLinks?: AddToCalendarLinks | null;
+    /** «Información para los inscritos» (its campaign's for a session): registered people and organizers only, [] otherwise */
+    participantInformation?: LinkedTextLines;
+    /** Where its author or a director changes it; null for anybody else */
+    participantInformationEditUrl?: string | null;
 }
 
 const props = defineProps<Props>();
@@ -398,6 +404,31 @@ const imageUrl = computed(() => buildHeroImageUrl(props.table.imagePublicId));
                     <p class="whitespace-pre-line text-base-secondary">
                         {{ table.synopsis }}
                     </p>
+                </div>
+
+                <!-- Section 5b: Information for participants, sent only to them and the organizers -->
+                <div
+                    v-if="
+                        (participantInformation ?? []).length > 0 || participantInformationEditUrl
+                    "
+                    data-testid="participant-information"
+                    class="mb-6 space-y-3"
+                >
+                    <ParticipantInformation
+                        :lines="participantInformation ?? []"
+                        :heading-level="2"
+                    />
+                    <Link
+                        v-if="participantInformationEditUrl"
+                        :href="participantInformationEditUrl"
+                        class="inline-flex min-h-[44px] items-center text-sm font-medium text-primary hover:underline focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 focus:ring-offset-surface"
+                    >
+                        {{
+                            (participantInformation ?? []).length > 0
+                                ? t('gameTables.participantInformation.edit')
+                                : t('gameTables.participantInformation.add')
+                        }}
+                    </Link>
                 </div>
 
                 <!-- Section 6: Details -->

@@ -10,6 +10,7 @@ use App\Application\Mail\DTOs\MailSubjectDTO;
 use App\Application\SiteNotifications\Contracts\HasSiteNotification;
 use App\Application\SiteNotifications\DTOs\SiteNotificationDTO;
 use App\Notifications\Support\EditableMailMessage;
+use App\Notifications\Support\ParticipantInformationMail;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -88,6 +89,9 @@ final class CampaignSessionScheduledNotification extends Notification implements
         if ($this->tableLocation !== null) {
             $mail->line($this->plainLabelledLine(__('game-tables::emails.campaign_session_scheduled.table_location'), $this->tableLocation));
         }
+
+        // The campaign's text: sessions have none of their own
+        ParticipantInformationMail::addTo($mail, $this->participantInformation($this->tableId));
 
         // The association's text takes the place of the hint about missing a session
         EditableMailMessage::body($mail, $content, static fn (MailMessage $mail): MailMessage => $mail

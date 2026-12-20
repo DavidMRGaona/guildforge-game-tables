@@ -67,6 +67,21 @@ export default {
         registrationTypeLabel: 'Tipo',
         campaign: 'Campaña',
         notes: 'Notas del director',
+        participantInformation: {
+            add: 'Añadir información para los inscritos',
+            edit: 'Cambiar la información para los inscritos',
+            label: 'Información para los inscritos',
+            ofTable: 'De la mesa «{title}»',
+            ofCampaign: 'De la campaña «{title}»',
+            hintTable:
+                'Lo que deben saber quienes se apuntan: qué traer, cómo llegar, un enlace al canal de voz. Solo lo ven quienes tienen plaza o están en lista de espera y quien dirige, en la página de la mesa y en sus correos. Texto con enlaces, sin formato. Se guarda al momento, sin revisión.',
+            hintCampaign:
+                'Lo que deben saber quienes juegan: qué traer, cómo llegar, un enlace al canal de voz. Solo lo ven la plantilla y la dirección, en la página de la campaña y de sus sesiones y en los correos de las sesiones. Texto con enlaces, sin formato. Se guarda al momento, sin revisión.',
+            count: '{count} / {max} caracteres',
+            save: 'Guardar',
+            cancel: 'Volver',
+            back: 'Volver',
+        },
         participants: 'Participantes',
         noParticipants: 'Aún no hay participantes',
         waitingList: 'Lista de espera',

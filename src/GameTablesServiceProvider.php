@@ -79,6 +79,7 @@ use Modules\GameTables\Application\Services\GenreCatalogInterface;
 use Modules\GameTables\Application\Services\MembershipCheckerInterface;
 use Modules\GameTables\Application\Services\NotificationRecipientResolverInterface;
 use Modules\GameTables\Application\Services\ParticipantActorContextInterface;
+use Modules\GameTables\Application\Services\ParticipantInformationServiceInterface;
 use Modules\GameTables\Application\Services\ProfileActivityQueryInterface;
 use Modules\GameTables\Application\Services\RegistrationLockInterface;
 use Modules\GameTables\Application\Services\RegistrationServiceInterface;
@@ -169,6 +170,7 @@ use Modules\GameTables\Infrastructure\Observers\CampaignObserver;
 use Modules\GameTables\Infrastructure\Observers\GameSystemObserver;
 use Modules\GameTables\Infrastructure\Observers\GameTableObserver;
 use Modules\GameTables\Infrastructure\Observers\GenreObserver;
+use Modules\GameTables\Infrastructure\Observers\ParticipantInformationObserver;
 use Modules\GameTables\Infrastructure\Observers\ParticipantStatusObserver;
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\CampaignModel;
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\ContentWarningModel;
@@ -226,6 +228,7 @@ use Modules\GameTables\Infrastructure\Services\GameTablesUsage;
 use Modules\GameTables\Infrastructure\Services\GenreCatalog;
 use Modules\GameTables\Infrastructure\Services\NotificationRecipientResolver;
 use Modules\GameTables\Infrastructure\Services\ParticipantActorContext;
+use Modules\GameTables\Infrastructure\Services\ParticipantInformationService;
 use Modules\GameTables\Infrastructure\Services\ProfileActivityQuery;
 use Modules\GameTables\Infrastructure\Services\ProfileCampaignInvitationsDataProvider;
 use Modules\GameTables\Infrastructure\Services\ProfileCreatedCampaignsDataProvider;
@@ -326,6 +329,7 @@ final class GameTablesServiceProvider extends ModuleServiceProvider
         $this->app->bind(NotificationRecipientResolverInterface::class, NotificationRecipientResolver::class);
         $this->app->bind(CampaignDirectionInterface::class, CampaignDirection::class);
         $this->app->bind(TableDirectionInterface::class, TableDirection::class);
+        $this->app->bind(ParticipantInformationServiceInterface::class, ParticipantInformationService::class);
         $this->app->bind(ProfileActivityQueryInterface::class, ProfileActivityQuery::class);
         $this->app->bind(CampaignRosterSessionSyncInterface::class, CampaignRosterSessionSync::class);
         $this->app->bind(CampaignRosterServiceInterface::class, CampaignRosterService::class);
@@ -779,6 +783,23 @@ final class GameTablesServiceProvider extends ModuleServiceProvider
                     : back()->with('error', $message);
             });
         });
+
+        // «Información para los inscritos» from the site (game-tables#376): saved per account, a flash over the limit
+        RateLimiter::for('game-tables-participant-information', static function (Request $request): array {
+            $userId = (string) ($request->user()?->getAuthIdentifier() ?? $request->ip() ?? 'unknown');
+            $tooMany = static function (Request $request, array $headers): HttpResponse {
+                $message = (string) __('game-tables::messages.participant_information.too_many_changes');
+
+                return $request->expectsJson()
+                    ? response()->json(['message' => $message], 429, $headers)
+                    : back()->with('error', $message);
+            };
+
+            return [
+                Limit::perMinute(10)->by('gt-participant-information:'.$userId)->response($tooMany),
+                Limit::perHour(60)->by('gt-participant-information-hour:'.$userId)->response($tooMany),
+            ];
+        });
     }
 
     /**
@@ -793,6 +814,10 @@ final class GameTablesServiceProvider extends ModuleServiceProvider
         CampaignModel::observe(
             CampaignObserver::class
         );
+
+        // Who changed «Información para los inscritos» and when, never the text (game-tables#376)
+        GameTableModel::observe(ParticipantInformationObserver::class);
+        CampaignModel::observe(ParticipantInformationObserver::class);
 
         GameSystemModel::observe(
             GameSystemObserver::class

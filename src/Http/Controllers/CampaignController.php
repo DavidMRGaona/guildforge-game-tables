@@ -21,6 +21,7 @@ use Modules\GameTables\Application\Services\CampaignRosterQueryInterface;
 use Modules\GameTables\Http\Concerns\ReadsListFilters;
 use Modules\GameTables\Http\Resources\CampaignResource;
 use Modules\GameTables\Http\Support\GenreFilter;
+use Modules\GameTables\Http\Support\ParticipantInformationProps;
 use Modules\GameTables\Http\Support\SubjectSurveyLinks;
 use Modules\GameTables\Infrastructure\Surveys\CampaignSurveySubjectSource;
 
@@ -114,6 +115,8 @@ final class CampaignController extends Controller
                 'surveyLinks' => auth()->id() !== null
                     ? $this->surveyLinks->for(CampaignSurveySubjectSource::TYPE, $campaign->id, (string) auth()->id())
                     : null,
+                // «Información para los inscritos»: the lines only for its roster and direction (game-tables#376)
+                ...app(ParticipantInformationProps::class)->forCampaign($campaign->id, auth()->id() !== null ? (string) auth()->id() : null),
                 'seo' => $this->seo->forPage(new SeoPageDTO(
                     title: $campaign->title,
                     description: $campaign->description,

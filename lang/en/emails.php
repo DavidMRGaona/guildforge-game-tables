@@ -411,6 +411,7 @@ return [
             'campaign' => 'Chronicles of the valley',
             'location' => 'Main room',
             'reason' => 'The table is already full.',
+            'participant_information' => "Bring your character sheet printed.\n\nThe game is in room 3: ring the bell when you arrive.",
         ],
     ],
 ];
