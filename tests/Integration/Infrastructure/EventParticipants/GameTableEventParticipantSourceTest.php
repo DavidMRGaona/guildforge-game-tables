@@ -84,6 +84,43 @@ final class GameTableEventParticipantSourceTest extends ModuleTestCase
         );
     }
 
+    public function test_only_confirmed_seats_take_part(): void
+    {
+        $table = $this->table();
+        foreach (['pending', 'waiting_list', 'cancelled', 'rejected', 'no_show', 'expired'] as $status) {
+            $this->participant($table, UserModel::factory()->create(), 'player', $status);
+        }
+
+        $this->assertSame([], $this->source->participantsOf($this->event->id)->userIds);
+    }
+
+    public function test_a_player_with_an_account_counts_as_the_account_even_with_an_email(): void
+    {
+        $ana = UserModel::factory()->create();
+        $player = $this->guest($this->table(), 'ana@example.test', confirmed: true);
+        $player->update(['user_id' => $ana->id]);
+
+        $participants = $this->source->participantsOf($this->event->id);
+
+        $this->assertSame([$ana->id], $participants->userIds);
+        $this->assertSame([], $participants->guests);
+    }
+
+    public function test_a_guest_on_two_tables_or_with_an_invalid_email_never_breaks_the_read(): void
+    {
+        $morning = $this->guest($this->table(), 'jane@example.test', confirmed: true);
+        $evening = $this->guest($this->table(), 'jane@example.test', confirmed: true);
+        $this->guest($this->table(), 'not-an-address', confirmed: true);
+
+        $guests = $this->source->participantsOf($this->event->id)->guests;
+
+        // Two references for the same person: the core reader keeps one by email
+        $this->assertEqualsCanonicalizing(
+            [$morning->id, $evening->id],
+            array_map(static fn (EventGuestDTO $guest): string => $guest->reference, $guests),
+        );
+    }
+
     public function test_whoever_directs_a_table_takes_part(): void
     {
         [$director, $campaignDirector, $excluded] = UserModel::factory()->count(3)->create()->all();

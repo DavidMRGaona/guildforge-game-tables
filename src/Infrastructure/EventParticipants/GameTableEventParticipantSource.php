@@ -21,7 +21,8 @@ use Modules\GameTables\Infrastructure\Surveys\TableSurveySubject;
  * a seat, with an account or as guests whose email is confirmed (the rule of a table's own survey),
  * and whoever directs each table with an account (local game masters plus the campaign's not
  * excluded from the session). Cancelled and draft tables never took place. A fixed number of
- * queries, whatever the number of tables.
+ * queries, whatever the number of tables. Anonymized and deactivated accounts are left out by the
+ * core reader, which joins every source.
  */
 final readonly class GameTableEventParticipantSource implements EventParticipantSourceInterface
 {
