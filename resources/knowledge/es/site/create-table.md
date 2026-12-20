@@ -5,7 +5,7 @@ summary: Rellena el formulario de una mesa nueva pestaña a pestaña, con lo que
 category: events-and-games
 audience: site
 order: 40
-keywords: [crear mesa, nueva mesa, organizar partida, dirigir, dirigir una partida, máster, master, DM, GM, director de juego, co-director, publicar mesa, proponer partida, formulario, sistema de juego, plazas, duración, one-shot, sinopsis, herramientas de seguridad, avisos de contenido, enlace online, ubicación, crar mesa]
+keywords: [crear mesa, nueva mesa, organizar partida, dirigir, dirigir una partida, máster, master, DM, GM, director de juego, co-director, publicar mesa, proponer partida, formulario, sistema de juego, plazas, duración, one-shot, sinopsis, herramientas de seguridad, avisos de contenido, enlace online, ubicación, crar mesa, información para los inscritos, qué traer, cómo llegar, canal de voz]
 related: [game-tables.review-and-publish, game-tables.create-table-for-event, game-tables.add-session, game-tables.tables-overview]
 conditions:
   capabilities: [game-tables.can_create_tables]
@@ -86,6 +86,15 @@ Para añadir a alguien que dirige contigo, pulsa **Añadir co-director de juego*
 Pulsa **Crear mesa** y llegarás a **Mis mesas**. Verás «Mesa creada correctamente» si queda en **Borradores**, o «Mesa creada y publicada: ya es visible.» si se publica en ese momento.
 
 Según la configuración de la web y tu rol, la mesa se publica en ese momento o queda en **Borradores** para que la envíes a revisión. La guía «Revisión y publicación de lo que creas» explica los dos casos y qué puedes cambiar después.
+
+## Información para los inscritos
+
+Cuando la mesa está creada, en **Mis mesas** tienes el botón **Información para los inscritos**, y en la página de la mesa publicada el enlace para añadirla o cambiarla. Es un texto con enlaces, de hasta 1.000 caracteres, para contar lo que deben saber quienes se apuntan: qué traer, cómo llegar, el enlace al canal de voz.
+
+- Lo ven solo quienes tienen plaza o están en lista de espera y quien dirige la mesa: en la página de la mesa y en sus correos (inscripción, confirmación, plaza disponible y recordatorio). Nadie más.
+- Lo puedes cambiar siempre, también con la mesa en revisión o publicada, y no vuelve a revisión. También lo puede cambiar quien dirige la mesa.
+- Los correos llevan el texto que haya cuando salen: si lo cambias, el recordatorio lleva el nuevo.
+- En una sesión de campaña no se escribe: sale el de la campaña.
 
 ## Lo que no eliges tú
 

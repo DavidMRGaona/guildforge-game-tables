@@ -67,6 +67,21 @@ export default {
         registrationTypeLabel: 'Type',
         campaign: 'Campaign',
         notes: 'GM notes',
+        participantInformation: {
+            add: 'Add information for participants',
+            edit: 'Change the information for participants',
+            label: 'Information for participants',
+            ofTable: 'Of the table «{title}»',
+            ofCampaign: 'Of the campaign «{title}»',
+            hintTable:
+                'What people signing up should know: what to bring, how to get there, a link to the voice channel. Only people with a spot or on the waiting list and the game master see it, on the table page and in their emails. Text with links, no formatting. Saved at once, without review.',
+            hintCampaign:
+                'What the players should know: what to bring, how to get there, a link to the voice channel. Only the roster and the direction see it, on the campaign page, on its sessions and in the session emails. Text with links, no formatting. Saved at once, without review.',
+            count: '{count} / {max} characters',
+            save: 'Save',
+            cancel: 'Back',
+            back: 'Back',
+        },
         participants: 'Participants',
         noParticipants: 'No participants yet',
         waitingList: 'Waiting list',

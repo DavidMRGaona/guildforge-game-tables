@@ -10,6 +10,7 @@ use App\Filament\Forms\Components\EndSurveyField;
 use App\Filament\Forms\Components\MediaLibraryPicker;
 use App\Filament\Resources\BaseResource;
 use App\Filament\Support\PanelNavigationGroup;
+use App\Http\Rules\ParticipantInformationLength;
 use Closure;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
@@ -274,6 +275,14 @@ final class CampaignResource extends BaseResource
                                     ->minValue(0)
                                     ->default(0)
                                     ->helperText(__('game-tables::messages.fields.current_session_help')),
+
+                                // Also the text of its sessions' mails and pages (game-tables#376)
+                                Textarea::make('participant_information')
+                                    ->label(__('game-tables::messages.fields.participant_information'))
+                                    ->helperText(__('game-tables::messages.fields.campaign_participant_information_help'))
+                                    ->rows(5)
+                                    ->rule(new ParticipantInformationLength)
+                                    ->columnSpanFull(),
                             ])
                             ->columns(2),
 

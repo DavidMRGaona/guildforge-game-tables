@@ -196,6 +196,23 @@ final class GameTablesPublicationsTest extends ModuleTestCase
         Event::assertNotDispatched(PublicationRemoved::class);
     }
 
+    public function test_saving_only_the_information_for_participants_announces_nothing(): void
+    {
+        $table = $this->table();
+        $campaign = $this->campaign();
+        Event::fake([PublicationChanged::class, PublicationRemoved::class]);
+
+        // Never part of a publication (game-tables#376)
+        $table->update(['participant_information' => 'Trae dados']);
+        $campaign->update(['participant_information' => 'Canal de voz']);
+
+        Event::assertNotDispatched(PublicationChanged::class);
+
+        $table->update(['participant_information' => 'Otra cosa', 'title' => 'Otro título']);
+
+        Event::assertDispatched(PublicationChanged::class, fn (PublicationChanged $change): bool => $change->id === $table->id);
+    }
+
     public function test_a_registration_tells_the_listeners_about_its_table(): void
     {
         $table = $this->table();

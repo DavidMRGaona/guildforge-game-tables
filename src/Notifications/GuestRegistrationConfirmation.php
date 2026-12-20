@@ -4,17 +4,22 @@ declare(strict_types=1);
 
 namespace Modules\GameTables\Notifications;
 
+use App\Notifications\Support\EditableMailMessage;
+use App\Notifications\Support\ParticipantInformationMail;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 use Modules\GameTables\Domain\Enums\ParticipantStatus;
 use Modules\GameTables\Notifications\Concerns\DescribesRegistrationStatus;
+use Modules\GameTables\Notifications\Concerns\UsesEditableContent;
+use Modules\GameTables\Notifications\EditableMails\RegistrationEditableMail;
 
 final class GuestRegistrationConfirmation extends Notification implements ShouldQueue
 {
     use DescribesRegistrationStatus;
     use Queueable;
+    use UsesEditableContent;
 
     public function __construct(
         private readonly string $firstName,
@@ -39,7 +44,8 @@ final class GuestRegistrationConfirmation extends Notification implements Should
     }
 
     /**
-     * Get the mail representation of the notification.
+     * Get the mail representation of the notification: the same editable mail as an account's
+     * registration (game-tables#376), with the guest's cancellation link and privacy notice.
      */
     public function toMail(object $notifiable): MailMessage
     {
@@ -49,8 +55,18 @@ final class GuestRegistrationConfirmation extends Notification implements Should
             ? __('game-tables::emails.guest_confirmation.role_player')
             : __('game-tables::emails.guest_confirmation.role_spectator');
 
-        $message = (new MailMessage)
-            ->subject($this->registrationStatusSubject($this->status, $this->tableTitle))
+        $content = $this->editableContent(RegistrationEditableMail::KEY, [
+            'name' => $this->firstName,
+            'site' => $this->siteName(),
+            'table' => $this->tableTitle,
+            'date' => $this->tableDate ?? '',
+            'location' => $this->tableLocation ?? '',
+            'role' => $roleLabel,
+            'status' => $this->registrationStatusLabel($this->status),
+            'table_url' => $tableUrl,
+        ]);
+
+        $message = EditableMailMessage::subject(new MailMessage, $content, $this->registrationStatusSubject($this->status, $this->tableTitle))
             ->greeting(__('game-tables::emails.guest_confirmation.greeting', ['name' => $this->firstName]))
             ->line(__('game-tables::emails.guest_confirmation.intro', ['role' => $roleLabel]))
             ->line($this->registrationStatusLine($this->status, $this->waitingListPosition))
@@ -67,11 +83,24 @@ final class GuestRegistrationConfirmation extends Notification implements Should
             $message->line('**'.__('game-tables::emails.guest_confirmation.table_location').':** '.$this->tableLocation);
         }
 
-        return $message
-            ->action(__('game-tables::emails.guest_confirmation.view_table'), $tableUrl)
-            ->line('')
+        // As on the page: a spot or the waiting list reads it, a pending registration does not yet
+        if (in_array($this->status, [ParticipantStatus::Confirmed, ParticipantStatus::WaitingList], true)) {
+            ParticipantInformationMail::addTo($message, $this->participantInformation($this->tableId));
+        }
+
+        EditableMailMessage::body($message, $content, static fn (MailMessage $mail): MailMessage => $mail);
+
+        $message->action(__('game-tables::emails.guest_confirmation.view_table'), $tableUrl);
+        EditableMailMessage::extraButtons($message, $content);
+
+        $message->line('')
             ->line(__('game-tables::emails.guest_confirmation.cancel_intro'))
-            ->line('['.__('game-tables::emails.guest_confirmation.cancel_button').']('.$cancelUrl.')')
+            ->line('['.__('game-tables::emails.guest_confirmation.cancel_button').']('.$cancelUrl.')');
+
+        // A guest's mail has no closing line of its own: the association's goes before the privacy notice
+        EditableMailMessage::signOff($message, $content, static fn (MailMessage $mail): MailMessage => $mail);
+
+        return $message
             ->line('')
             ->line(__('game-tables::emails.guest_confirmation.gdpr_notice'));
     }

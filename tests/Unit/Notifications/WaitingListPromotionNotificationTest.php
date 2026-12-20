@@ -4,12 +4,16 @@ declare(strict_types=1);
 
 namespace Modules\GameTables\Tests\Unit\Notifications;
 
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Notifications\AnonymousNotifiable;
 use Modules\GameTables\Notifications\WaitingListPromotionNotification;
 use Tests\TestCase;
 
 final class WaitingListPromotionNotificationTest extends TestCase
 {
+    // The mail reads the site's name and the association's content from the settings (game-tables#376)
+    use RefreshDatabase;
+
     protected function setUp(): void
     {
         parent::setUp();

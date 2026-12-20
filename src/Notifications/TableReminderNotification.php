@@ -9,6 +9,8 @@ use App\Application\Mail\Contracts\HasMailSubject;
 use App\Application\Mail\DTOs\MailSubjectDTO;
 use App\Application\SiteNotifications\Contracts\HasSiteNotification;
 use App\Application\SiteNotifications\DTOs\SiteNotificationDTO;
+use App\Notifications\Support\EditableMailMessage;
+use App\Notifications\Support\ParticipantInformationMail;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -16,11 +18,14 @@ use Illuminate\Notifications\Notification;
 use Modules\GameTables\Infrastructure\Mail\GameTablesMailCategories;
 use Modules\GameTables\Infrastructure\Mail\GameTablesMailSubjects;
 use Modules\GameTables\Notifications\Concerns\ShowsOnSite;
+use Modules\GameTables\Notifications\Concerns\UsesEditableContent;
+use Modules\GameTables\Notifications\EditableMails\TableReminderEditableMail;
 
 final class TableReminderNotification extends Notification implements HasMailCategory, HasMailSubject, HasSiteNotification, ShouldQueue
 {
     use Queueable;
     use ShowsOnSite;
+    use UsesEditableContent;
 
     public function __construct(
         private readonly string $participantName,
@@ -55,11 +60,20 @@ final class TableReminderNotification extends Notification implements HasMailCat
 
     public function toMail(object $notifiable): MailMessage
     {
-        $message = (new MailMessage)
-            ->subject(__('game-tables::emails.table_reminder.subject', [
-                'tableTitle' => $this->tableTitle,
-                'date' => $this->tableDate,
-            ]))
+        $tableUrl = route('gametables.show', $this->tableSlug);
+        $content = $this->editableContent(TableReminderEditableMail::KEY, [
+            'name' => $this->participantName,
+            'site' => $this->siteName(),
+            'table' => $this->tableTitle,
+            'date' => $this->tableDate,
+            'location' => $this->tableLocation ?? '',
+            'table_url' => $tableUrl,
+        ]);
+
+        $message = EditableMailMessage::subject(new MailMessage, $content, __('game-tables::emails.table_reminder.subject', [
+            'tableTitle' => $this->tableTitle,
+            'date' => $this->tableDate,
+        ]))
             ->greeting(trim($this->participantName) !== ''
                 ? __('game-tables::emails.table_reminder.greeting', ['name' => $this->participantName])
                 : __('game-tables::emails.table_reminder.greeting_anonymous'))
@@ -72,14 +86,20 @@ final class TableReminderNotification extends Notification implements HasMailCat
             $message->line('**'.__('game-tables::emails.table_reminder.location').':** '.$this->tableLocation);
         }
 
-        $message->action(__('game-tables::emails.table_reminder.view_table'), route('gametables.show', $this->tableSlug));
+        ParticipantInformationMail::addTo($message, $this->participantInformation($this->tableId ?? null));
 
+        EditableMailMessage::body($message, $content, static fn (MailMessage $mail): MailMessage => $mail);
+
+        $message->action(__('game-tables::emails.table_reminder.view_table'), $tableUrl);
+        EditableMailMessage::extraButtons($message, $content);
+
+        // How to give the spot back is data: a guest's line carries a personal link
         $message->line($this->cancellationToken !== null
             ? __('game-tables::emails.table_reminder.cancel_guest', [
                 'url' => route('gametables.cancel-confirmation', ['token' => $this->cancellationToken]),
             ])
             : __('game-tables::emails.table_reminder.cancel'));
 
-        return $message;
+        return EditableMailMessage::signOff($message, $content, static fn (MailMessage $mail): MailMessage => $mail);
     }
 }

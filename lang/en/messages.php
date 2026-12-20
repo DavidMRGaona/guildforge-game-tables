@@ -160,6 +160,9 @@ return [
     |--------------------------------------------------------------------------
     */
     'fields' => [
+        'participant_information' => 'Information for participants',
+        'participant_information_help' => 'What people signing up for this table should know: what to bring, how to get there, a link to the voice channel. Only people with a spot or on the waiting list and the game master see it, on the table page and in their emails. Text with links, no formatting. Whoever created the table on the site and its game masters can also change it from the site, without review.',
+        'campaign_participant_information_help' => 'What the players of the campaign should know: what to bring, how to get there, a link to the voice channel. Only the roster and the direction see it, on the campaign page, on its sessions and in the session emails. Text with links, no formatting. The direction can also change it from the site, without review.',
         'genre' => 'Genre',
         'key' => 'Key',
         'color' => 'Colour',
@@ -1221,5 +1224,12 @@ return [
         'notes' => 'additional notes',
         'frequency' => 'session frequency',
         'schedule_notes' => 'schedule notes',
+    ],
+
+    // «Información para los inscritos» changed from the site (game-tables#376)
+    'participant_information' => [
+        'page_title' => 'Information for participants: :title',
+        'saved' => 'Information for participants saved.',
+        'too_many_changes' => 'You made too many changes in a row. Wait a moment and try again.',
     ],
 ];

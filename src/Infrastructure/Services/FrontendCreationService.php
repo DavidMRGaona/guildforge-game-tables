@@ -479,8 +479,11 @@ final readonly class FrontendCreationService implements FrontendCreationServiceI
             ->pluck('total', 'game_table_id')
             ->all();
 
-        $published = $models->map(static function (GameTableModel $model) use ($managed, $pending, $timezone): MyPublishedTableDTO {
+        $published = $models->map(static function (GameTableModel $model) use ($managed, $pending, $timezone, $directed, $userId): MyPublishedTableDTO {
             $manages = in_array($model->id, $managed, true);
+            // The rule of ParticipantInformationServiceInterface::mayEditTable(), without a query per row
+            $editsInformation = $model->campaign_id === null
+                && (in_array($model->id, $directed, true) || ($model->created_by === $userId && $model->frontend_creation_status !== null));
 
             return new MyPublishedTableDTO(
                 id: $model->id,
@@ -494,6 +497,7 @@ final readonly class FrontendCreationService implements FrontendCreationServiceI
                 pendingRegistrations: $manages ? (int) ($pending[$model->id] ?? 0) : null,
                 campaignTitle: $model->campaign?->title,
                 campaignSlug: $model->campaign?->slug,
+                editsParticipantInformation: $editsInformation,
             );
         })->values()->all();
 

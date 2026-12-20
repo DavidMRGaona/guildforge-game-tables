@@ -316,6 +316,14 @@ function getCampaignLink(campaign: CampaignResponseDTO): string {
                                 :title="campaign.title"
                                 :publishes-without-review="props.publishesWithoutReview"
                             />
+
+                            <!-- Every campaign here is the person's to direct: at any time, never back to review (game-tables#376) -->
+                            <Link
+                                :href="`/campanas/mis-campanas/${campaign.id}/informacion-inscritos`"
+                                :class="secondaryLinkClass"
+                            >
+                                {{ t('gameTables.participantInformation.label') }}
+                            </Link>
                         </div>
                     </div>
                 </div>

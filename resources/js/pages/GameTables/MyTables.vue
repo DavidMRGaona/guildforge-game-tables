@@ -17,6 +17,8 @@ interface GameTableResponseDTO {
     id: string;
     title: string;
     slug: string | null;
+    // The campaign of a session: it uses the campaign's «Información para los inscritos»
+    campaign_id: string | null;
     game_system_name: string;
     starts_at: string | null;
     duration_minutes: number;
@@ -51,6 +53,8 @@ interface PublishedTable {
     pending_registrations: number | null;
     // The campaign of a session; null for a single table
     campaign: { title: string; slug: string | null } | null;
+    // Whether the person may change its «Información para los inscritos»: the server's rule
+    edits_participant_information: boolean;
 }
 
 interface Props {
@@ -285,6 +289,15 @@ function getTableLink(table: GameTableResponseDTO): string {
                                     :title="table.title"
                                     :publishes-without-review="props.publishesWithoutReview"
                                 />
+
+                                <!-- At any time, in review too: only this field, never back to review (game-tables#376) -->
+                                <Link
+                                    v-if="!table.campaign_id"
+                                    :href="`/mesas/mis-mesas/${table.slug ?? table.id}/informacion-inscritos`"
+                                    class="inline-flex items-center justify-center gap-2 rounded-md border border-default px-4 py-2 text-sm font-medium text-base-primary transition-colors hover:bg-muted focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 focus:ring-offset-surface"
+                                >
+                                    {{ t('gameTables.participantInformation.label') }}
+                                </Link>
                             </div>
                         </div>
                     </div>
@@ -364,6 +377,13 @@ function getTableLink(table: GameTableResponseDTO): string {
                                 class="inline-flex items-center justify-center gap-2 rounded-md border border-default px-4 py-2 text-sm font-medium text-base-primary transition-colors hover:bg-muted focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 focus:ring-offset-surface"
                             >
                                 {{ t('gameTables.myTables.manageRegistrations') }}
+                            </Link>
+                            <Link
+                                v-if="table.edits_participant_information"
+                                :href="`/mesas/mis-mesas/${table.slug}/informacion-inscritos`"
+                                class="inline-flex items-center justify-center gap-2 rounded-md border border-default px-4 py-2 text-sm font-medium text-base-primary transition-colors hover:bg-muted focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 focus:ring-offset-surface"
+                            >
+                                {{ t('gameTables.participantInformation.label') }}
                             </Link>
                         </div>
                     </div>

@@ -96,6 +96,27 @@ export interface Participant {
     createdAt: string;
 }
 
+/**
+ * «Información para los inscritos» as its author or direction changes it from the site
+ * (game-tables#376); sent only to them.
+ */
+export interface ParticipantInformationEditor {
+    /** The text as written, null when there is none */
+    text: string | null;
+    /** Code points, a line break counting once */
+    maxLength: number;
+    /** Where the form is sent (PUT) */
+    url: string;
+}
+
+/** The page where the author or direction changes it (game-tables#376) */
+export interface ParticipantInformationPage {
+    record: { kind: 'table' | 'campaign'; title: string };
+    editor: ParticipantInformationEditor;
+    /** The record's page when published, «Mis mesas» or «Mis campañas» otherwise */
+    backUrl: string;
+}
+
 export interface GameTable {
     id: string;
     title: string;

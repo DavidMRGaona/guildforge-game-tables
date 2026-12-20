@@ -5,7 +5,7 @@ summary: Rellena la ficha de una campaña pestaña a pestaña, elige su estado y
 category: activities
 audience: panel
 order: 60
-keywords: [crear campaña, nueva campaña, campana, campaña de rol, ficha de campaña, estado de campaña, reclutando, activa, en pausa, completada, cancelada, acepta nuevos jugadores, quién puede solicitar, máximo de jugadores, plazas, número de sesiones, sesión actual, frecuencia, formato, ubicación, horario, directores, máster, master, DM, GM]
+keywords: [crear campaña, nueva campaña, campana, campaña de rol, ficha de campaña, estado de campaña, reclutando, activa, en pausa, completada, cancelada, acepta nuevos jugadores, quién puede solicitar, máximo de jugadores, plazas, número de sesiones, sesión actual, frecuencia, formato, ubicación, horario, directores, máster, master, DM, GM, información para los inscritos, qué traer, canal de voz]
 related: [game-tables.panel.campaign-roster, game-tables.panel.campaign-sessions, game-tables.panel.moderation, game-tables.panel.overview]
 conditions:
   permissions:
@@ -41,6 +41,7 @@ Los directores de la campaña pasan solos a sus sesiones. Quienes tienen cuenta 
 - **Quién puede solicitar**: **Cualquier cuenta** o **Solo el rol {{association_role}}** (solo quienes tienen el rol {{association_role}}). Decide quién puede pedir entrar en la plantilla desde la web y a quién se puede invitar.
 - **Número de sesiones**: las previstas. Vacío si no está definido.
 - **Sesión actual**: por cuál vais. Usa 0 si aún no ha empezado. No avanza sola: cámbiala tú.
+- **Información para los inscritos**: un texto con enlaces, de hasta 1.000 caracteres, con lo que deben saber quienes juegan (qué traer, el canal de voz). Lo ven solo la plantilla y la dirección, en la página de la campaña y de sus sesiones y en los correos de las sesiones. La dirección también lo cambia desde la web, en cualquier momento y sin revisión.
 
 ## Horario y ubicación
 
