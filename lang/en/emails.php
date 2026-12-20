@@ -40,6 +40,11 @@ return [
         'subject_confirmed' => 'Registration confirmed: :tableTitle',
         'subject_pending' => 'Registration received: :tableTitle',
         'subject_waiting_list' => 'On the waiting list: :tableTitle',
+        // The editable mail's default subject (game-tables#376): with each label it reads as the subjects above
+        'subject' => ':status: :tableTitle',
+        'label_confirmed' => 'Registration confirmed',
+        'label_pending' => 'Registration received',
+        'label_waiting_list' => 'On the waiting list',
         'confirmed' => 'Your spot is confirmed.',
         'pending' => 'Your registration is pending approval by the organizer. We will email you once it has been reviewed.',
         'waiting_list' => 'The table is full. You are number :position on the waiting list and we will let you know if a spot opens up.',
@@ -342,6 +347,70 @@ return [
         'moderation' => [
             'label' => 'Tables and campaigns to review',
             'description' => 'Tables and campaigns proposed on the website that are waiting for moderation.',
+        ],
+    ],
+
+    // The mails to people taking part, editable from the panel (game-tables#376)
+    'editable' => [
+        'registration' => [
+            'label' => 'Table registration',
+            'description' => 'Sent as soon as someone signs up for a table, with an account or as a guest: it tells them whether they have a spot, are on the waiting list or wait for the game master.',
+        ],
+        'participant_confirmed' => [
+            'label' => 'Registration confirmed',
+            'description' => 'Sent when the game master confirms a pending registration.',
+        ],
+        'table_reminder' => [
+            'label' => 'Table reminder',
+            'description' => 'Sent to everyone with a confirmed spot a few hours before the table starts.',
+        ],
+        'campaign_session_scheduled' => [
+            'label' => 'New campaign session',
+            'description' => 'Sent to the campaign roster when a session is scheduled. Your text replaces the hint on how to skip a session.',
+        ],
+        'waiting_list_promotion' => [
+            'label' => 'Spot available',
+            'description' => 'Sent to whoever was on the waiting list when a spot opens up.',
+        ],
+        'table_cancelled' => [
+            'label' => 'Table cancelled',
+            'description' => 'Sent to everyone registered when the table is cancelled.',
+        ],
+        'participant_rejected' => [
+            'label' => 'Registration rejected',
+            'description' => 'Sent when the game master rejects a registration.',
+        ],
+        'placeholders' => [
+            'name' => 'Name of the recipient',
+            'site' => 'Site name',
+            'table' => 'Table title',
+            'date' => 'Table date and time',
+            'location' => 'Table location',
+            'role' => 'Role at the table (player or spectator)',
+            'status' => 'Registration status',
+            'table_url' => 'Link to the table',
+            'campaign' => 'Campaign title',
+            'session' => 'Session title',
+            'session_url' => 'Link to the session',
+            'reason' => 'Reason for the rejection',
+        ],
+        'variants' => [
+            'account_confirmed' => 'With an account, spot confirmed',
+            'account_waiting_list' => 'With an account, on the waiting list',
+            'account_pending' => 'With an account, pending confirmation',
+            'account' => 'With an account',
+            'guest' => 'Guest',
+            'seat' => 'With a spot',
+            'waiting_list' => 'On the waiting list',
+            'promotion_confirmed' => 'Spot confirmed',
+            'promotion_pending' => 'Waiting for the game master',
+        ],
+        'sample' => [
+            'name' => 'Ana',
+            'table' => 'Mystery at the manor',
+            'campaign' => 'Chronicles of the valley',
+            'location' => 'Main room',
+            'reason' => 'The table is already full.',
         ],
     ],
 ];

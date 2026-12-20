@@ -17,6 +17,7 @@ use App\Application\Knowledge\Contracts\KnowledgeCapabilityInterface;
 use App\Application\Legal\DTOs\LegalMailNoticeDTO;
 use App\Application\Legal\Services\LegalMailNoticeRegistryInterface;
 use App\Application\Linking\Contracts\LinkableRecordSourceInterface;
+use App\Application\Mail\Content\Contracts\EditableMailInterface;
 use App\Application\Mail\DTOs\MailCategoryDTO;
 use App\Application\Media\Contracts\MediaUsageSourceInterface;
 use App\Application\Messaging\Contracts\ConversationContextInterface;
@@ -261,6 +262,13 @@ use Modules\GameTables\Listeners\SendRejectionNotification;
 use Modules\GameTables\Listeners\SendRosterMemberAdded;
 use Modules\GameTables\Listeners\SendRosterMemberRemoved;
 use Modules\GameTables\Notifications\CampaignInvitationNotification;
+use Modules\GameTables\Notifications\EditableMails\CampaignSessionScheduledEditableMail;
+use Modules\GameTables\Notifications\EditableMails\ParticipantConfirmedEditableMail;
+use Modules\GameTables\Notifications\EditableMails\ParticipantRejectedEditableMail;
+use Modules\GameTables\Notifications\EditableMails\RegistrationEditableMail;
+use Modules\GameTables\Notifications\EditableMails\TableCancelledEditableMail;
+use Modules\GameTables\Notifications\EditableMails\TableReminderEditableMail;
+use Modules\GameTables\Notifications\EditableMails\WaitingListPromotionEditableMail;
 use Modules\GameTables\Policies\CampaignPolicy;
 use Modules\GameTables\Policies\ContentWarningPolicy;
 use Modules\GameTables\Policies\GameSystemPolicy;
@@ -1730,6 +1738,26 @@ final class GameTablesServiceProvider extends ModuleServiceProvider
     public function registerMailCategories(): array
     {
         return GameTablesMailCategories::definitions();
+    }
+
+    /**
+     * The mails people taking part in a table receive, which the association may adapt from the
+     * panel (game-tables#376). Notices to directors and moderation stay as they are; the campaign
+     * invitation keeps its editable legal notice.
+     *
+     * @return list<class-string<EditableMailInterface>>
+     */
+    public function registerEditableMails(): array
+    {
+        return [
+            RegistrationEditableMail::class,
+            ParticipantConfirmedEditableMail::class,
+            TableReminderEditableMail::class,
+            CampaignSessionScheduledEditableMail::class,
+            WaitingListPromotionEditableMail::class,
+            TableCancelledEditableMail::class,
+            ParticipantRejectedEditableMail::class,
+        ];
     }
 
     /**

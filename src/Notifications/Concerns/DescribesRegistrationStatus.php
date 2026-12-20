@@ -23,6 +23,21 @@ trait DescribesRegistrationStatus
         return __("game-tables::emails.registration_status.{$key}", ['tableTitle' => $tableTitle]);
     }
 
+    /**
+     * The status as a few words («En lista de espera»), for the `{{status}}` placeholder of the
+     * editable mail (game-tables#376).
+     */
+    private function registrationStatusLabel(ParticipantStatus $status): string
+    {
+        $key = match ($status) {
+            ParticipantStatus::Confirmed => 'label_confirmed',
+            ParticipantStatus::WaitingList => 'label_waiting_list',
+            default => 'label_pending',
+        };
+
+        return __("game-tables::emails.registration_status.{$key}");
+    }
+
     private function registrationStatusLine(ParticipantStatus $status, ?int $waitingListPosition): string
     {
         return match ($status) {

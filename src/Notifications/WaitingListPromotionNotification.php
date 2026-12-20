@@ -9,6 +9,7 @@ use App\Application\Mail\Contracts\HasMailSubject;
 use App\Application\Mail\DTOs\MailSubjectDTO;
 use App\Application\SiteNotifications\Contracts\HasSiteNotification;
 use App\Application\SiteNotifications\DTOs\SiteNotificationDTO;
+use App\Notifications\Support\EditableMailMessage;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -16,11 +17,14 @@ use Illuminate\Notifications\Notification;
 use Modules\GameTables\Infrastructure\Mail\GameTablesMailCategories;
 use Modules\GameTables\Infrastructure\Mail\GameTablesMailSubjects;
 use Modules\GameTables\Notifications\Concerns\ShowsOnSite;
+use Modules\GameTables\Notifications\Concerns\UsesEditableContent;
+use Modules\GameTables\Notifications\EditableMails\WaitingListPromotionEditableMail;
 
 final class WaitingListPromotionNotification extends Notification implements HasMailCategory, HasMailSubject, HasSiteNotification, ShouldQueue
 {
     use Queueable;
     use ShowsOnSite;
+    use UsesEditableContent;
 
     public function __construct(
         private readonly string $participantName,
@@ -54,8 +58,17 @@ final class WaitingListPromotionNotification extends Notification implements Has
 
     public function toMail(object $notifiable): MailMessage
     {
-        $message = (new MailMessage)
-            ->subject(__('game-tables::emails.waiting_list_promotion.subject', ['tableTitle' => $this->tableTitle]))
+        $tableUrl = url("/mesas/{$this->tableId}");
+        $content = $this->editableContent(WaitingListPromotionEditableMail::KEY, [
+            'name' => $this->participantName,
+            'site' => $this->siteName(),
+            'table' => $this->tableTitle,
+            'date' => $this->tableDate ?? '',
+            'location' => $this->tableLocation ?? '',
+            'table_url' => $tableUrl,
+        ]);
+
+        $message = EditableMailMessage::subject(new MailMessage, $content, __('game-tables::emails.waiting_list_promotion.subject', ['tableTitle' => $this->tableTitle]))
             ->greeting(__('game-tables::emails.waiting_list_promotion.greeting', ['name' => $this->participantName]))
             ->line(__('game-tables::emails.waiting_list_promotion.intro', ['tableTitle' => $this->tableTitle]));
 
@@ -69,13 +82,17 @@ final class WaitingListPromotionNotification extends Notification implements Has
             $message->line('**'.__('game-tables::emails.waiting_list_promotion.table_location').':** '.$this->tableLocation);
         }
 
-        $tableUrl = url("/mesas/{$this->tableId}");
+        EditableMailMessage::body($message, $content, static fn (MailMessage $mail): MailMessage => $mail);
 
-        return $message
-            ->action(__('game-tables::emails.waiting_list_promotion.view_table'), $tableUrl)
-            ->line('')
+        $message->action(__('game-tables::emails.waiting_list_promotion.view_table'), $tableUrl);
+        EditableMailMessage::extraButtons($message, $content);
+
+        // Whether the spot is already confirmed is data, not a closing line
+        $message->line('')
             ->line($this->confirmed
                 ? __('game-tables::emails.waiting_list_promotion.outro')
                 : __('game-tables::emails.waiting_list_promotion.outro_pending'));
+
+        return EditableMailMessage::signOff($message, $content, static fn (MailMessage $mail): MailMessage => $mail);
     }
 }

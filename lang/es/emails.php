@@ -40,6 +40,11 @@ return [
         'subject_confirmed' => 'Inscripción confirmada: :tableTitle',
         'subject_pending' => 'Inscripción recibida: :tableTitle',
         'subject_waiting_list' => 'En lista de espera: :tableTitle',
+        // The editable mail's default subject (game-tables#376): with each label it reads as the subjects above
+        'subject' => ':status: :tableTitle',
+        'label_confirmed' => 'Inscripción confirmada',
+        'label_pending' => 'Inscripción recibida',
+        'label_waiting_list' => 'En lista de espera',
         'confirmed' => 'Tu plaza está confirmada.',
         'pending' => 'Tu inscripción está pendiente de confirmación por parte del organizador. Te avisaremos por correo cuando se revise.',
         'waiting_list' => 'La mesa está completa. Estás en la posición :position de la lista de espera y te avisaremos si se libera una plaza.',
@@ -364,6 +369,70 @@ return [
         'moderation' => [
             'label' => 'Mesas y campañas por revisar',
             'description' => 'Las mesas y campañas propuestas en la web que esperan moderación.',
+        ],
+    ],
+
+    // The mails to people taking part, editable from the panel (game-tables#376)
+    'editable' => [
+        'registration' => [
+            'label' => 'Inscripción en una mesa',
+            'description' => 'Se envía en cuanto alguien se inscribe en una mesa, con cuenta o como invitado: le dice si tiene plaza, si está en lista de espera o si la dirección tiene que confirmarla.',
+        ],
+        'participant_confirmed' => [
+            'label' => 'Inscripción confirmada',
+            'description' => 'Se envía cuando la dirección de la mesa confirma una inscripción que estaba pendiente.',
+        ],
+        'table_reminder' => [
+            'label' => 'Recordatorio de la mesa',
+            'description' => 'Se envía a quien tiene plaza confirmada unas horas antes de que empiece la mesa.',
+        ],
+        'campaign_session_scheduled' => [
+            'label' => 'Nueva sesión de campaña',
+            'description' => 'Se envía a quien forma parte de la plantilla de una campaña cuando se programa una sesión. Tu texto sustituye al aviso de cómo darse de baja de una sesión.',
+        ],
+        'waiting_list_promotion' => [
+            'label' => 'Plaza disponible',
+            'description' => 'Se envía a quien estaba en lista de espera cuando se libera una plaza.',
+        ],
+        'table_cancelled' => [
+            'label' => 'Mesa cancelada',
+            'description' => 'Se envía a quien estaba inscrito cuando se cancela la mesa.',
+        ],
+        'participant_rejected' => [
+            'label' => 'Inscripción rechazada',
+            'description' => 'Se envía cuando la dirección de la mesa rechaza una inscripción.',
+        ],
+        'placeholders' => [
+            'name' => 'Nombre de quien recibe el correo',
+            'site' => 'Nombre del sitio',
+            'table' => 'Título de la mesa',
+            'date' => 'Fecha y hora de la mesa',
+            'location' => 'Ubicación de la mesa',
+            'role' => 'Papel en la mesa (jugador o espectador)',
+            'status' => 'Estado de la inscripción',
+            'table_url' => 'Enlace a la mesa',
+            'campaign' => 'Título de la campaña',
+            'session' => 'Título de la sesión',
+            'session_url' => 'Enlace a la sesión',
+            'reason' => 'Motivo del rechazo',
+        ],
+        'variants' => [
+            'account_confirmed' => 'Con cuenta, plaza confirmada',
+            'account_waiting_list' => 'Con cuenta, en lista de espera',
+            'account_pending' => 'Con cuenta, pendiente de confirmar',
+            'account' => 'Con cuenta',
+            'guest' => 'Invitado',
+            'seat' => 'Con plaza',
+            'waiting_list' => 'En lista de espera',
+            'promotion_confirmed' => 'Plaza confirmada',
+            'promotion_pending' => 'Pendiente de que la dirección confirme',
+        ],
+        'sample' => [
+            'name' => 'Ana',
+            'table' => 'Misterio en la mansión',
+            'campaign' => 'Crónicas del valle',
+            'location' => 'Sala principal',
+            'reason' => 'La mesa ya está completa.',
         ],
     ],
 ];

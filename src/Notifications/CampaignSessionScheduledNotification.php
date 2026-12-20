@@ -9,6 +9,7 @@ use App\Application\Mail\Contracts\HasMailSubject;
 use App\Application\Mail\DTOs\MailSubjectDTO;
 use App\Application\SiteNotifications\Contracts\HasSiteNotification;
 use App\Application\SiteNotifications\DTOs\SiteNotificationDTO;
+use App\Notifications\Support\EditableMailMessage;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -17,12 +18,15 @@ use Modules\GameTables\Infrastructure\Mail\GameTablesMailCategories;
 use Modules\GameTables\Infrastructure\Mail\GameTablesMailSubjects;
 use Modules\GameTables\Notifications\Concerns\EscapesUserText;
 use Modules\GameTables\Notifications\Concerns\ShowsOnSite;
+use Modules\GameTables\Notifications\Concerns\UsesEditableContent;
+use Modules\GameTables\Notifications\EditableMails\CampaignSessionScheduledEditableMail;
 
 final class CampaignSessionScheduledNotification extends Notification implements HasMailCategory, HasMailSubject, HasSiteNotification, ShouldQueue
 {
     use EscapesUserText;
     use Queueable;
     use ShowsOnSite;
+    use UsesEditableContent;
 
     public function __construct(
         private readonly string $userName,
@@ -61,8 +65,18 @@ final class CampaignSessionScheduledNotification extends Notification implements
 
     public function toMail(object $notifiable): MailMessage
     {
-        $mail = (new MailMessage)
-            ->subject(__('game-tables::emails.campaign_session_scheduled.subject', ['campaignTitle' => $this->campaignTitle, 'date' => $this->tableDate]))
+        $sessionUrl = url("/mesas/{$this->tableId}");
+        $content = $this->editableContent(CampaignSessionScheduledEditableMail::KEY, [
+            'name' => $this->userName,
+            'site' => $this->siteName(),
+            'campaign' => $this->campaignTitle,
+            'session' => $this->tableTitle,
+            'date' => $this->tableDate,
+            'location' => $this->tableLocation ?? '',
+            'session_url' => $sessionUrl,
+        ]);
+
+        $mail = EditableMailMessage::subject(new MailMessage, $content, __('game-tables::emails.campaign_session_scheduled.subject', ['campaignTitle' => $this->campaignTitle, 'date' => $this->tableDate]))
             ->greeting(__('game-tables::emails.campaign_session_scheduled.greeting', ['name' => $this->userName]))
             ->line(__($this->waiting
                 ? 'game-tables::emails.campaign_session_scheduled.intro_waiting'
@@ -75,8 +89,13 @@ final class CampaignSessionScheduledNotification extends Notification implements
             $mail->line($this->plainLabelledLine(__('game-tables::emails.campaign_session_scheduled.table_location'), $this->tableLocation));
         }
 
-        return $mail
-            ->line(__('game-tables::emails.campaign_session_scheduled.absence_hint'))
-            ->action(__('game-tables::emails.campaign_session_scheduled.view_session'), url("/mesas/{$this->tableId}"));
+        // The association's text takes the place of the hint about missing a session
+        EditableMailMessage::body($mail, $content, static fn (MailMessage $mail): MailMessage => $mail
+            ->line(__('game-tables::emails.campaign_session_scheduled.absence_hint')));
+
+        $mail->action(__('game-tables::emails.campaign_session_scheduled.view_session'), $sessionUrl);
+        EditableMailMessage::extraButtons($mail, $content);
+
+        return EditableMailMessage::signOff($mail, $content, static fn (MailMessage $mail): MailMessage => $mail);
     }
 }

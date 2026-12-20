@@ -9,6 +9,7 @@ use App\Application\Mail\Contracts\HasMailSubject;
 use App\Application\Mail\DTOs\MailSubjectDTO;
 use App\Application\SiteNotifications\Contracts\HasSiteNotification;
 use App\Application\SiteNotifications\DTOs\SiteNotificationDTO;
+use App\Notifications\Support\EditableMailMessage;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -18,12 +19,15 @@ use Modules\GameTables\Infrastructure\Mail\GameTablesMailCategories;
 use Modules\GameTables\Infrastructure\Mail\GameTablesMailSubjects;
 use Modules\GameTables\Notifications\Concerns\DescribesRegistrationStatus;
 use Modules\GameTables\Notifications\Concerns\ShowsOnSite;
+use Modules\GameTables\Notifications\Concerns\UsesEditableContent;
+use Modules\GameTables\Notifications\EditableMails\RegistrationEditableMail;
 
 final class RegistrationConfirmation extends Notification implements HasMailCategory, HasMailSubject, HasSiteNotification, ShouldQueue
 {
     use DescribesRegistrationStatus;
     use Queueable;
     use ShowsOnSite;
+    use UsesEditableContent;
 
     public function __construct(
         private readonly string $participantName,
@@ -69,8 +73,18 @@ final class RegistrationConfirmation extends Notification implements HasMailCate
             ? __('game-tables::emails.guest_confirmation.role_player')
             : __('game-tables::emails.guest_confirmation.role_spectator');
 
-        $message = (new MailMessage)
-            ->subject($this->registrationStatusSubject($this->status, $this->tableTitle))
+        $content = $this->editableContent(RegistrationEditableMail::KEY, [
+            'name' => $this->participantName,
+            'site' => $this->siteName(),
+            'table' => $this->tableTitle,
+            'date' => $this->tableDate ?? '',
+            'location' => $this->tableLocation ?? '',
+            'role' => $roleLabel,
+            'status' => $this->registrationStatusLabel($this->status),
+            'table_url' => $tableUrl,
+        ]);
+
+        $message = EditableMailMessage::subject(new MailMessage, $content, $this->registrationStatusSubject($this->status, $this->tableTitle))
             ->greeting(__('game-tables::emails.user_confirmation.greeting', ['name' => $this->participantName]))
             ->line(__('game-tables::emails.user_confirmation.intro', ['role' => $roleLabel]))
             ->line($this->registrationStatusLine($this->status, $this->waitingListPosition))
@@ -86,12 +100,14 @@ final class RegistrationConfirmation extends Notification implements HasMailCate
             $message->line('**'.__('game-tables::emails.user_confirmation.table_location').':** '.$this->tableLocation);
         }
 
+        // The association's text only adds: these mails have no general line of their own
+        EditableMailMessage::body($message, $content, static fn (MailMessage $mail): MailMessage => $mail);
+
         $message->action(__('game-tables::emails.user_confirmation.view_table'), $tableUrl);
+        EditableMailMessage::extraButtons($message, $content);
 
-        if ($this->status === ParticipantStatus::Confirmed) {
-            $message->line(__('game-tables::emails.user_confirmation.outro'));
-        }
-
-        return $message;
+        return EditableMailMessage::signOff($message, $content, fn (MailMessage $mail): MailMessage => $this->status === ParticipantStatus::Confirmed
+            ? $mail->line(__('game-tables::emails.user_confirmation.outro'))
+            : $mail);
     }
 }

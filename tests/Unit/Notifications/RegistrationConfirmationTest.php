@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\GameTables\Tests\Unit\Notifications;
 
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Support\Facades\Route;
@@ -14,6 +15,9 @@ use Tests\TestCase;
 
 final class RegistrationConfirmationTest extends TestCase
 {
+    // The mail reads the site's name and the association's content from the settings (game-tables#376)
+    use RefreshDatabase;
+
     protected function setUp(): void
     {
         parent::setUp();

@@ -5,8 +5,8 @@ summary: Qué decide cada campo de la configuración del módulo de mesas, salvo
 category: activities
 audience: panel
 order: 110
-keywords: [ajustes, configuración, configurar mesas, lista de espera, acceso anticipado, invitados, sin cuenta, confirmar email, plazo, caducar, valores por defecto, duración por defecto, notificaciones, correos, avisos, recordatorio, límites, máximo de jugadores, automatización, estado automático, correos de campaña, plantilla]
-related: [game-tables.panel.web-creation-settings, game-tables.panel.participants, game-tables.panel.campaign-roster, game-tables.panel.table-lifecycle]
+keywords: [ajustes, configuración, configurar mesas, lista de espera, acceso anticipado, invitados, sin cuenta, confirmar email, plazo, caducar, valores por defecto, duración por defecto, notificaciones, correos, avisos, recordatorio, límites, máximo de jugadores, automatización, estado automático, correos de campaña, plantilla, contenido de los correos, texto de los correos, normas de juego, cómo llegar]
+related: [game-tables.panel.web-creation-settings, game-tables.panel.participants, game-tables.panel.campaign-roster, game-tables.panel.table-lifecycle, core.panel.mail-content]
 conditions:
   permissions:
     all: ['gametables:gametables.settings']
@@ -81,7 +81,18 @@ Los de sus inscripciones y los del resultado de sus propuestas le llegan siempre
 
 Los correos de la plantilla de las campañas, uno por interruptor: **Sesión programada (a la plantilla)**, **Solicitud recibida (a la dirección)**, **Solicitud aceptada**, **Solicitud rechazada**, **Añadido a la plantilla**, **Invitación aceptada (a la dirección)**, **Quitado de la plantilla** y **Salida de la plantilla (a la dirección)**. La guía de la plantilla explica quién recibe cada uno. La invitación a una campaña no tiene interruptor. Si el email es de una cuenta, esa persona puede quitarla en **Ajustes de la cuenta** («Novedades de mis campañas») y la sigue viendo allí.
 
-## Límites
+## Texto de los correos
+
+El texto de los correos que recibe quien participa se cambia, si tienes el permiso para editar el contenido de los correos, en **Sistema** → **Configuración** → **Contenido de los correos**: **Inscripción en una mesa**, **Inscripción confirmada**, **Recordatorio de la mesa**, **Nueva sesión de campaña**, **Plaza disponible**, **Mesa cancelada** e **Inscripción rechazada**. Sirve para contar lo que es igual en todas las mesas, como las normas de juego o cómo llegar al local.
+
+- Puedes cambiar el asunto, añadir tu texto después de los datos de la mesa y cambiar la despedida. En **Nueva sesión de campaña**, tu texto sustituye al aviso de cómo darse de baja de una sesión.
+- Salvo en **Mesa cancelada** e **Inscripción rechazada**, puedes añadir hasta dos botones. El botón **Ver mesa** no cambia.
+- El saludo y las líneas con la mesa, la fecha, la ubicación, el estado de la inscripción, el motivo del rechazo y el enlace de un invitado para cancelar siempre salen.
+- Lo que escribes vale para quien tiene cuenta y para los invitados. La vista previa enseña cada versión con datos de ejemplo.
+- Si no cambias un correo, sale como siempre.
+
+Los avisos a la dirección y los de moderación no se pueden cambiar. La invitación a una campaña tiene su propio aviso legal, en **Páginas legales**.
+
 
 - **Límite máximo de jugadores**: el tope del máximo de jugadores de mesas y campañas.
 - **Límite máximo de espectadores** y **Duración máxima (minutos)**: los topes de las mesas.

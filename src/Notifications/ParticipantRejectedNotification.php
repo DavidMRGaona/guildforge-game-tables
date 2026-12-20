@@ -9,6 +9,7 @@ use App\Application\Mail\Contracts\HasMailSubject;
 use App\Application\Mail\DTOs\MailSubjectDTO;
 use App\Application\SiteNotifications\Contracts\HasSiteNotification;
 use App\Application\SiteNotifications\DTOs\SiteNotificationDTO;
+use App\Notifications\Support\EditableMailMessage;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -17,12 +18,15 @@ use Modules\GameTables\Infrastructure\Mail\GameTablesMailCategories;
 use Modules\GameTables\Infrastructure\Mail\GameTablesMailSubjects;
 use Modules\GameTables\Notifications\Concerns\EscapesUserText;
 use Modules\GameTables\Notifications\Concerns\ShowsOnSite;
+use Modules\GameTables\Notifications\Concerns\UsesEditableContent;
+use Modules\GameTables\Notifications\EditableMails\ParticipantRejectedEditableMail;
 
 final class ParticipantRejectedNotification extends Notification implements HasMailCategory, HasMailSubject, HasSiteNotification, ShouldQueue
 {
     use EscapesUserText;
     use Queueable;
     use ShowsOnSite;
+    use UsesEditableContent;
 
     public function __construct(
         private readonly string $participantName,
@@ -56,8 +60,17 @@ final class ParticipantRejectedNotification extends Notification implements HasM
 
     public function toMail(object $notifiable): MailMessage
     {
-        $message = (new MailMessage)
-            ->subject(__('game-tables::emails.rejection.subject', ['tableTitle' => $this->tableTitle]))
+        // Only text: the association changes the subject and the text, never adds buttons
+        $content = $this->editableContent(ParticipantRejectedEditableMail::KEY, [
+            'name' => $this->participantName,
+            'site' => $this->siteName(),
+            'table' => $this->tableTitle,
+            'date' => $this->tableDate ?? '',
+            'location' => $this->tableLocation ?? '',
+            'reason' => $this->reason ?? '',
+        ]);
+
+        $message = EditableMailMessage::subject(new MailMessage, $content, __('game-tables::emails.rejection.subject', ['tableTitle' => $this->tableTitle]))
             ->greeting(__('game-tables::emails.rejection.greeting', ['name' => $this->participantName]))
             ->line(__('game-tables::emails.rejection.intro', ['tableTitle' => $this->tableTitle]));
 
@@ -75,8 +88,10 @@ final class ParticipantRejectedNotification extends Notification implements HasM
             $message->line($this->plainLine(__('game-tables::emails.rejection.reason', ['reason' => $this->reason])));
         }
 
-        return $message
+        EditableMailMessage::body($message, $content, static fn (MailMessage $mail): MailMessage => $mail);
+
+        return EditableMailMessage::signOff($message, $content, static fn (MailMessage $mail): MailMessage => $mail
             ->line('')
-            ->line(__('game-tables::emails.rejection.outro'));
+            ->line(__('game-tables::emails.rejection.outro')));
     }
 }
