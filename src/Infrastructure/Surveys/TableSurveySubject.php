@@ -44,7 +44,7 @@ final readonly class TableSurveySubject
                     displayName: self::guestName($guest),
                     email: (string) $guest->email,
                 ),
-                array_filter($players, $this->isReachableGuest(...)),
+                array_filter($players, self::isReachableGuest(...)),
             )),
         );
     }
@@ -68,16 +68,17 @@ final readonly class TableSurveySubject
 
     /**
      * A guest the survey can reach: no account, and an email they confirmed that is a valid
-     * address (an invalid one would make the whole audience fail).
+     * address (an invalid one would make the whole audience fail). Also the rule for the guests
+     * an event's tables give its participants.
      */
-    private function isReachableGuest(Participant $player): bool
+    public static function isReachableGuest(Participant $player): bool
     {
         return $player->userId === null
             && $player->emailConfirmedAt instanceof \DateTimeImmutable
             && filter_var((string) $player->email, FILTER_VALIDATE_EMAIL) !== false;
     }
 
-    private static function guestName(Participant $guest): string
+    public static function guestName(Participant $guest): string
     {
         $name = trim(($guest->firstName ?? '').' '.($guest->lastName ?? ''));
 
