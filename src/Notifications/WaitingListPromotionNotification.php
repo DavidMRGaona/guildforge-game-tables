@@ -83,7 +83,10 @@ final class WaitingListPromotionNotification extends Notification implements Has
             $message->line('**'.__('game-tables::emails.waiting_list_promotion.table_location').':** '.$this->tableLocation);
         }
 
-        ParticipantInformationMail::addTo($message, $this->participantInformation($this->tableId));
+        // As on the page: a promotion pending the game master is not a spot yet
+        if ($this->confirmed) {
+            ParticipantInformationMail::addTo($message, $this->participantInformation($this->tableId));
+        }
 
         EditableMailMessage::body($message, $content, static fn (MailMessage $mail): MailMessage => $mail);
 

@@ -83,6 +83,20 @@ final class ParticipantInformationMailsTest extends ModuleTestCase
         }
     }
 
+    public function test_a_registration_that_is_not_a_spot_yet_does_not_carry_it(): void
+    {
+        $table = $this->table('Solo para quien tiene plaza');
+        $notifications = [
+            new RegistrationConfirmation('Ana', $table->id, 'Mesa', '15/02/2026 18:00', null, 'player', ParticipantStatus::Pending),
+            new GuestRegistrationConfirmation('Ana', $table->id, 'Mesa', '15/02/2026 18:00', null, 'token', 'player', ParticipantStatus::Pending),
+            new WaitingListPromotionNotification('Ana', $table->id, 'Mesa', '15/02/2026 18:00', null, confirmed: false),
+        ];
+
+        foreach ($notifications as $notification) {
+            $this->assertStringNotContainsString('Solo para quien tiene plaza', (string) $notification->toMail(new AnonymousNotifiable)->render(), $notification::class);
+        }
+    }
+
     public function test_the_text_goes_before_the_association_s_and_after_the_table_s_data(): void
     {
         $table = $this->table('<b>Sala 3</b> *timbre*');

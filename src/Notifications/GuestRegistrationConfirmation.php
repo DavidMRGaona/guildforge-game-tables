@@ -83,7 +83,10 @@ final class GuestRegistrationConfirmation extends Notification implements Should
             $message->line('**'.__('game-tables::emails.guest_confirmation.table_location').':** '.$this->tableLocation);
         }
 
-        ParticipantInformationMail::addTo($message, $this->participantInformation($this->tableId));
+        // As on the page: a spot or the waiting list reads it, a pending registration does not yet
+        if (in_array($this->status, [ParticipantStatus::Confirmed, ParticipantStatus::WaitingList], true)) {
+            ParticipantInformationMail::addTo($message, $this->participantInformation($this->tableId));
+        }
 
         EditableMailMessage::body($message, $content, static fn (MailMessage $mail): MailMessage => $mail);
 

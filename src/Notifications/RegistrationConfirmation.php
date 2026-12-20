@@ -101,7 +101,10 @@ final class RegistrationConfirmation extends Notification implements HasMailCate
             $message->line('**'.__('game-tables::emails.user_confirmation.table_location').':** '.$this->tableLocation);
         }
 
-        ParticipantInformationMail::addTo($message, $this->participantInformation($this->tableId));
+        // As on the page: a spot or the waiting list reads it, a pending registration does not yet
+        if (in_array($this->status, [ParticipantStatus::Confirmed, ParticipantStatus::WaitingList], true)) {
+            ParticipantInformationMail::addTo($message, $this->participantInformation($this->tableId));
+        }
 
         // The association's text only adds: these mails have no general line of their own
         EditableMailMessage::body($message, $content, static fn (MailMessage $mail): MailMessage => $mail);
