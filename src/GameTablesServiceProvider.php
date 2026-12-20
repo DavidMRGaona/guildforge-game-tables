@@ -12,6 +12,7 @@ use App\Application\Calendar\Contracts\CalendarAttendanceSourceInterface;
 use App\Application\Calendar\Contracts\CalendarEntrySourceInterface;
 use App\Application\Cookies\DTOs\DeclaredCookieDTO;
 use App\Application\Cookies\Services\CookieDeclarationRegistryInterface;
+use App\Application\EventParticipants\Contracts\EventParticipantSourceInterface;
 use App\Application\Knowledge\Contracts\KnowledgeCapabilityInterface;
 use App\Application\Legal\DTOs\LegalMailNoticeDTO;
 use App\Application\Legal\Services\LegalMailNoticeRegistryInterface;
@@ -146,6 +147,7 @@ use Modules\GameTables\Infrastructure\Activity\CampaignActivitySource;
 use Modules\GameTables\Infrastructure\Activity\SessionActivitySource;
 use Modules\GameTables\Infrastructure\Calendar\GameTableAttendanceSource;
 use Modules\GameTables\Infrastructure\Calendar\GameTableCalendarSource;
+use Modules\GameTables\Infrastructure\EventParticipants\GameTableEventParticipantSource;
 use Modules\GameTables\Infrastructure\Knowledge\AddsCampaignSessionsCapability;
 use Modules\GameTables\Infrastructure\Knowledge\CreatesAnythingCapability;
 use Modules\GameTables\Infrastructure\Knowledge\CreatesCampaignsCapability;
@@ -1571,6 +1573,18 @@ final class GameTablesServiceProvider extends ModuleServiceProvider
     {
         return [
             GameTableCalendarSource::class,
+        ];
+    }
+
+    /**
+     * Who took part in an event through its tables, for the event's surveys (core ≥ 3.109).
+     *
+     * @return array<class-string<EventParticipantSourceInterface>>
+     */
+    public function registerEventParticipantSources(): array
+    {
+        return [
+            GameTableEventParticipantSource::class,
         ];
     }
 

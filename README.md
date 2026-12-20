@@ -267,6 +267,15 @@ Las mesas sueltas, las sesiones de campaña y las campañas son sujetos encuesta
 - **Fichas**: el director ve **Encuestas de la mesa**, **Encuestas de la sesión** o **Encuestas de la campaña** en cualquier estado (desde ahí prepara la encuesta antes de que termine). Cada persona que la recibió ve **Responder** mientras puede responder y **Resultados** cuando la encuesta los comparte con quien responde.
 - **Encuesta al terminar**: los formularios de mesa y de campaña del panel (pestaña **Publicación**) llevan el campo «Encuesta al terminar» del core, para elegir la plantilla del tipo (por defecto), otra plantilla, una encuesta propia o ninguna. Una mesa con campaña elige como sesión de campaña. Sin el módulo de encuestas no aparece. Los directores eligen lo mismo en la web, desde la página de encuestas de su mesa o campaña.
 
+### Participantes de un evento
+
+El módulo dice quién participó en un evento a través de sus mesas, con el contrato de participantes de evento del core (`EventParticipantSourceInterface`, core ≥ 3.109). Así, lo que lea los participantes de un evento (su encuesta, por ejemplo) llega también a quien jugó o dirigió una mesa sin inscribirse en él.
+
+- Cuentan las mesas del evento que no están canceladas ni en borrador, sueltas o sesiones de campaña.
+- Participan los jugadores confirmados con cuenta, los invitados que confirmaron su correo (con su id de participante como referencia) y quien dirige cada mesa con cuenta: sus directores y, en una sesión, los de la campaña que no estén excluidos de ella. Los directores sin cuenta no cuentan, porque su correo no lo ha confirmado nadie.
+- No participan los espectadores, los pendientes, la lista de espera ni los no presentados.
+- Las encuestas de cada mesa no cambian: siguen llegando solo a sus jugadores.
+
 ## Actividad
 
 Las partidas y las campañas completadas se ofrecen por el contrato de actividad del core (`ActivitySourceInterface`, core#774) a los módulos que construyen sobre ellas, como el de logros. Este módulo no depende de ninguno: sin uno instalado, nada cambia.
