@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\GameTables\Tests\Feature\Http\Controllers;
 
+use App\Application\Impersonation\Services\ImpersonationContextInterface;
 use App\Domain\Text\ParticipantInformation;
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
 use Carbon\CarbonImmutable;
@@ -12,6 +13,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
+use Mockery;
 use Modules\GameTables\Domain\Enums\FrontendCreationStatus;
 use Modules\GameTables\Domain\Enums\GameMasterRole;
 use Modules\GameTables\Domain\Repositories\GameTableRepositoryInterface;
@@ -322,6 +324,85 @@ final class ParticipantInformationTest extends ModuleTestCase
 
         $log->shouldHaveReceived('info')->withArgs(fn (string $message, array $context): bool => $message === 'Participant information changed'
             && $context === ['actor_id' => null, 'game_table_id' => $table->id]);
+    }
+
+    public function test_a_request_without_the_field_never_wipes_the_text(): void
+    {
+        $table = $this->table();
+
+        $this->actingAs($this->author)
+            ->put(route('gametables.participant-information.update', $table->id), [])
+            ->assertSessionHasErrors('participant_information');
+
+        $this->assertSame(self::TEXT, $table->refresh()->participant_information);
+    }
+
+    public function test_the_creator_of_a_table_made_in_the_panel_is_not_its_author_here(): void
+    {
+        $table = $this->table(['frontend_creation_status' => null]);
+
+        $this->actingAs($this->author)->get(route('gametables.participant-information.edit', $table->id))->assertForbidden();
+        $this->actingAs($this->author)
+            ->get("/mesas/{$table->slug}")
+            ->assertInertia(fn (Assert $page) => $page->where('participantInformation', [])->where('participantInformationEditUrl', null));
+        // Its directors still change it
+        $this->actingAs($this->director)->get(route('gametables.participant-information.edit', $table->id))->assertOk();
+    }
+
+    public function test_my_tables_offers_the_link_only_where_the_person_may_change_it(): void
+    {
+        $own = $this->table(['title' => 'Mía', 'created_by' => $this->outsider->id, 'frontend_creation_status' => FrontendCreationStatus::Approved->value]);
+        $panel = $this->table(['title' => 'Del panel', 'created_by' => $this->outsider->id, 'frontend_creation_status' => null]);
+
+        $this->actingAs($this->outsider)
+            ->get(route('gametables.my-tables'))
+            ->assertInertia(function (Assert $page) use ($own, $panel): void {
+                /** @var list<array{id: string, edits_participant_information: bool}> $rows */
+                $rows = $page->toArray()['props']['published'];
+                $flags = array_column($rows, 'edits_participant_information', 'id');
+                ksort($flags);
+                $expected = [$own->id => true, $panel->id => false];
+                ksort($expected);
+
+                $this->assertSame($expected, $flags);
+            });
+    }
+
+    public function test_pages_carrying_the_text_are_never_cached(): void
+    {
+        $table = $this->table();
+        $this->registration($table, $this->player, 'confirmed');
+
+        $this->actingAs($this->author)
+            ->get(route('gametables.participant-information.edit', $table->id))
+            ->assertHeader('Cache-Control', 'no-store, private');
+        $this->actingAs($this->player)
+            ->get("/mesas/{$table->slug}")
+            ->assertHeader('Cache-Control', 'no-store, private');
+
+        $campaign = $this->campaign();
+        $this->actingAs($this->director)
+            ->get("/campanas/{$campaign->slug}")
+            ->assertHeader('Cache-Control', 'no-store, private');
+        $this->actingAs($this->director)
+            ->get(route('campaigns.participant-information.edit', $campaign->id))
+            ->assertHeader('Cache-Control', 'no-store, private');
+
+        // Without the lines, the page keeps the site's usual headers
+        $this->assertStringNotContainsString('no-store', (string) $this->actingAs($this->outsider)->get("/mesas/{$table->slug}")->headers->get('Cache-Control'));
+    }
+
+    public function test_nothing_is_logged_while_impersonating(): void
+    {
+        $table = $this->table();
+        $this->mock(ImpersonationContextInterface::class, static function ($mock): void {
+            $mock->shouldReceive('isActive')->andReturn(true);
+        });
+        $log = Log::spy();
+
+        $table->update(['participant_information' => 'Simulado']);
+
+        $log->shouldNotHaveReceived('info', ['Participant information changed', Mockery::any()]);
     }
 
     public function test_other_saves_of_the_table_keep_the_text(): void

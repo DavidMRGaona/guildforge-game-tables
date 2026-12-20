@@ -18,6 +18,7 @@ use Modules\GameTables\Domain\Events\CampaignJoinRequestAccepted;
 use Modules\GameTables\Domain\Events\CampaignRosterMemberAdded;
 use Modules\GameTables\Domain\Events\CampaignRosterMemberLeft;
 use Modules\GameTables\Domain\Events\CampaignRosterMemberRemoved;
+use Modules\GameTables\Infrastructure\Observers\ParticipantInformationObserver;
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\CampaignModel;
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\GameMasterModel;
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\GameSystemModel;
@@ -186,26 +187,12 @@ final class AnnouncesPublicationChanges
      */
     private static function concernsPublishedRecord(GameTableModel|CampaignModel $record): bool
     {
-        if (self::onlyParticipantInformationChanged($record)) {
+        // «Información para los inscritos» is never part of a publication (game-tables#376)
+        if (ParticipantInformationObserver::onlyItChanged($record)) {
             return false;
         }
 
         return $record->is_published || $record->wasChanged('is_published');
-    }
-
-    /**
-     * «Información para los inscritos» is never part of a publication (game-tables#376): saving
-     * only it announces nothing.
-     */
-    private static function onlyParticipantInformationChanged(GameTableModel|CampaignModel $record): bool
-    {
-        if ($record->wasRecentlyCreated && $record->getChanges() === []) {
-            return false;
-        }
-
-        $changed = array_keys($record->getChanges());
-
-        return $changed !== [] && array_diff($changed, ['participant_information', $record->getUpdatedAtColumn()]) === [];
     }
 
     /**

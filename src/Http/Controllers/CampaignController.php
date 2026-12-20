@@ -9,7 +9,6 @@ use App\Application\Seo\Services\SeoMetadataFactoryInterface;
 use App\Application\Services\SlugRedirectServiceInterface;
 use App\Http\Concerns\BuildsPaginatedResponse;
 use App\Http\Controllers\Controller;
-use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
@@ -24,6 +23,7 @@ use Modules\GameTables\Http\Support\GenreFilter;
 use Modules\GameTables\Http\Support\ParticipantInformationProps;
 use Modules\GameTables\Http\Support\SubjectSurveyLinks;
 use Modules\GameTables\Infrastructure\Surveys\CampaignSurveySubjectSource;
+use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
 final class CampaignController extends Controller
 {
@@ -96,7 +96,7 @@ final class CampaignController extends Controller
         ]);
     }
 
-    public function show(string $identifier): Response|RedirectResponse
+    public function show(string $identifier): SymfonyResponse
     {
         // 1. Try to find by slug directly
         $campaign = $this->queryService->findPublishedBySlug($identifier);
@@ -105,7 +105,9 @@ final class CampaignController extends Controller
             // What the viewer can do with the roster: ask to join, withdraw, leave or manage it
             $joinBox = $this->rosterQuery->joinBox($campaign->id, auth()->id() !== null ? (string) auth()->id() : null);
 
-            return Inertia::render('Campaigns/Show', [
+            $participantInformation = app(ParticipantInformationProps::class)->forCampaign($campaign->id, auth()->id() !== null ? (string) auth()->id() : null);
+
+            $page = Inertia::render('Campaigns/Show', [
                 // The link of the online session only reaches the directors and the roster
                 'campaign' => CampaignResource::forViewer($campaign, in_array($joinBox->state, self::ONLINE_URL_STATES, true))->resolve(),
                 'joinBox' => $joinBox->toArray(),
@@ -116,13 +118,15 @@ final class CampaignController extends Controller
                     ? $this->surveyLinks->for(CampaignSurveySubjectSource::TYPE, $campaign->id, (string) auth()->id())
                     : null,
                 // «Información para los inscritos»: the lines only for its roster and direction (game-tables#376)
-                ...app(ParticipantInformationProps::class)->forCampaign($campaign->id, auth()->id() !== null ? (string) auth()->id() : null),
+                ...$participantInformation,
                 'seo' => $this->seo->forPage(new SeoPageDTO(
                     title: $campaign->title,
                     description: $campaign->description,
                     imagePublicId: $campaign->imagePublicId,
                 ))->toArray(),
             ]);
+
+            return ParticipantInformationProps::keptPrivate($page->toResponse(request()), $participantInformation);
         }
 
         // 2. Check if this is an old slug that redirects to a new one

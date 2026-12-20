@@ -354,7 +354,7 @@ return [
     'editable' => [
         'registration' => [
             'label' => 'Table registration',
-            'description' => 'Sent as soon as someone signs up for a table, with an account or as a guest: it tells them whether they have a spot, are on the waiting list or wait for the game master.',
+            'description' => 'Sent as soon as someone signs up for a table, with an account or as a guest: it tells them whether they have a spot, are on the waiting list or wait for the game master. Today the closing line only reaches people with a spot and an account; a customized one also reaches pending registrations, the waiting list and guests.',
         ],
         'participant_confirmed' => [
             'label' => 'Registration confirmed',

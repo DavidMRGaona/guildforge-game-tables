@@ -20,8 +20,8 @@ interface ParticipantInformationServiceInterface
     public function forCampaign(string $campaignId): ?string;
 
     /**
-     * Who reads it on the table's page: confirmed or waiting registrations, whoever directs or
-     * created the table and, for a session, its campaign's roster and direction. Never visitors.
+     * Who reads it on the table's page: confirmed or waiting registrations, whoever directs it or
+     * created it on the site and, for a session, its campaign's roster and direction. Never visitors.
      */
     public function seesForTable(string $gameTableId, ?string $userId): bool;
 
@@ -31,8 +31,8 @@ interface ParticipantInformationServiceInterface
     public function seesForCampaign(string $campaignId, ?string $userId): bool;
 
     /**
-     * Who changes it from the site, at any time and without review: the author of a single table
-     * and its directors, whoever finds it in «Mis mesas». Never a session's: its campaign's text applies.
+     * Who changes it from the site, at any time and without review: the author who created a single
+     * table on the site and its directors. Never a session's: its campaign's text applies.
      */
     public function mayEditTable(string $gameTableId, string $userId): bool;
 

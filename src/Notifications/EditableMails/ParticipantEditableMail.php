@@ -63,17 +63,19 @@ abstract readonly class ParticipantEditableMail implements EditableMailInterface
     }
 
     /**
-     * Who, the site, and the table: what every one of these mails knows.
+     * Who, the site, and the table: what every one of these mails knows. The name may be empty
+     * (a guest registered without one is greeted without it) and so may the date (notifications
+     * carry it as optional).
      *
      * @return list<MailPlaceholderDTO>
      */
-    protected function tablePlaceholders(bool $nameMayBeEmpty = false): array
+    protected function tablePlaceholders(): array
     {
         return [
-            $this->placeholder('name', mayBeEmpty: $nameMayBeEmpty),
+            $this->placeholder('name', mayBeEmpty: true),
             $this->placeholder('site'),
             $this->placeholder('table'),
-            $this->placeholder('date'),
+            $this->placeholder('date', mayBeEmpty: true),
             $this->placeholder('location', mayBeEmpty: true),
         ];
     }

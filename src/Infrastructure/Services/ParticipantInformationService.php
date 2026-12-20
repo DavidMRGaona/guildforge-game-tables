@@ -60,7 +60,7 @@ final readonly class ParticipantInformationService implements ParticipantInforma
 
         return $table->campaign_id !== null
             ? $this->seesForCampaign($table->campaign_id, $userId)
-            : $table->created_by === $userId;
+            : $this->wroteOnTheSite($table, $userId);
     }
 
     public function seesForCampaign(string $campaignId, ?string $userId): bool
@@ -81,7 +81,7 @@ final readonly class ParticipantInformationService implements ParticipantInforma
             return false;
         }
 
-        return $table->created_by === $userId || $this->tableDirection->isDirector($table->id, $userId);
+        return $this->wroteOnTheSite($table, $userId) || $this->tableDirection->isDirector($table->id, $userId);
     }
 
     public function mayEditCampaign(string $campaignId, string $userId): bool
@@ -106,7 +106,7 @@ final readonly class ParticipantInformationService implements ParticipantInforma
     private function table(string $gameTableId): ?GameTableModel
     {
         return GameTableModel::query()
-            ->select(['id', 'campaign_id', 'created_by', 'participant_information'])
+            ->select(['id', 'campaign_id', 'created_by', 'frontend_creation_status', 'participant_information'])
             ->find($gameTableId);
     }
 
@@ -120,5 +120,14 @@ final readonly class ParticipantInformationService implements ParticipantInforma
             ->where('user_id', $userId)
             ->whereIn('status', [ParticipantStatus::Confirmed->value, ParticipantStatus::WaitingList->value])
             ->exists();
+    }
+
+    /**
+     * The author of a table created on the site, as CampaignDirection counts a campaign's: a table
+     * created in the panel has no author here, only its directors.
+     */
+    private function wroteOnTheSite(GameTableModel $table, string $userId): bool
+    {
+        return $table->created_by === $userId && $table->frontend_creation_status !== null;
     }
 }

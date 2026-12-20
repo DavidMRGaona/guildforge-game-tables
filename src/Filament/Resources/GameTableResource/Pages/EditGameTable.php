@@ -21,6 +21,7 @@ use Modules\GameTables\Domain\Enums\TableStatus;
 use Modules\GameTables\Domain\Exceptions\InvalidStatusTransitionException;
 use Modules\GameTables\Domain\Exceptions\NotEditableException;
 use Modules\GameTables\Domain\Exceptions\SessionBelowRosterException;
+use Modules\GameTables\Filament\Concerns\KeepsParticipantInformationChangedElsewhere;
 use Modules\GameTables\Filament\Resources\GameTableResource;
 use Modules\GameTables\Filament\Support\CampaignSessionType;
 use Modules\GameTables\Filament\Support\DelegatedDirectors;
@@ -33,6 +34,7 @@ use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\GameTableModel
 final class EditGameTable extends EditRecord
 {
     use HasKnowledgeGuideAction;
+    use KeepsParticipantInformationChangedElsewhere;
 
     protected static string $resource = GameTableResource::class;
 
@@ -116,6 +118,12 @@ final class EditGameTable extends EditRecord
     protected function afterFill(): void
     {
         $this->loadedStatus = $this->record->status->value;
+        $this->rememberParticipantInformation();
+    }
+
+    protected function afterSave(): void
+    {
+        $this->rememberParticipantInformation();
     }
 
     /**
@@ -164,7 +172,7 @@ final class EditGameTable extends EditRecord
         $data = CampaignSessionType::guardFormData($data);
 
         // A web-created table is published by approving it, even against a forged payload
-        return PublicationLock::guardFormData($this->getRecord(), $data);
+        return $this->dropUnchangedParticipantInformation(PublicationLock::guardFormData($this->getRecord(), $data));
     }
 
     protected function handleRecordUpdate(Model $record, array $data): Model

@@ -53,6 +53,8 @@ interface PublishedTable {
     pending_registrations: number | null;
     // The campaign of a session; null for a single table
     campaign: { title: string; slug: string | null } | null;
+    // Whether the person may change its «Información para los inscritos»: the server's rule
+    edits_participant_information: boolean;
 }
 
 interface Props {
@@ -377,7 +379,7 @@ function getTableLink(table: GameTableResponseDTO): string {
                                 {{ t('gameTables.myTables.manageRegistrations') }}
                             </Link>
                             <Link
-                                v-if="!table.campaign"
+                                v-if="table.edits_participant_information"
                                 :href="`/mesas/mis-mesas/${table.slug}/informacion-inscritos`"
                                 class="inline-flex items-center justify-center gap-2 rounded-md border border-default px-4 py-2 text-sm font-medium text-base-primary transition-colors hover:bg-muted focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 focus:ring-offset-surface"
                             >

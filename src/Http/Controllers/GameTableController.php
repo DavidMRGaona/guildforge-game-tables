@@ -19,7 +19,6 @@ use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
 use Carbon\CarbonImmutable;
 use DateInterval;
 use DateTimeImmutable;
-use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
@@ -47,6 +46,7 @@ use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\GameTableModel
 use Modules\GameTables\Infrastructure\Services\GuestConfirmationPolicy;
 use Modules\GameTables\Infrastructure\Services\SeatCounter;
 use Modules\GameTables\Infrastructure\Surveys\TableSurveySubject;
+use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
 final class GameTableController extends Controller
 {
@@ -211,7 +211,7 @@ final class GameTableController extends Controller
         ];
     }
 
-    public function show(string $identifier): Response|RedirectResponse
+    public function show(string $identifier): SymfonyResponse
     {
         // 1. Try to find by slug directly
         $table = $this->queryService->findPublishedBySlug($identifier);
@@ -265,7 +265,7 @@ final class GameTableController extends Controller
         ))->toArray();
     }
 
-    private function renderShow(GameTableResponseDTO $table): Response
+    private function renderShow(GameTableResponseDTO $table): SymfonyResponse
     {
         $user = auth()->user();
         $now = CarbonImmutable::now()->toDateTimeImmutable();
@@ -298,7 +298,9 @@ final class GameTableController extends Controller
             ];
         }
 
-        return Inertia::render('GameTables/Show', [
+        $participantInformation = app(ParticipantInformationProps::class)->forTable($table->id, $user !== null ? (string) $user->id : null);
+
+        $page = Inertia::render('GameTables/Show', [
             // Seats counted by the server with the rule it applies on registration
             'table' => GameTableResource::make($table, $this->seatCounter->forTable($table))->resolve(),
             // The site's association member role, named by the early access line
@@ -319,9 +321,11 @@ final class GameTableController extends Controller
             // «Añadir al calendario»: the entry the public calendar shows, through the core
             'calendarLinks' => $this->calendarLinksFor($table->id),
             // «Información para los inscritos»: the lines only for registered people and organizers (game-tables#376)
-            ...app(ParticipantInformationProps::class)->forTable($table->id, $user !== null ? (string) $user->id : null),
+            ...$participantInformation,
             'seo' => $this->tableSeo($table),
         ]);
+
+        return ParticipantInformationProps::keptPrivate($page->toResponse(request()), $participantInformation);
     }
 
     /**

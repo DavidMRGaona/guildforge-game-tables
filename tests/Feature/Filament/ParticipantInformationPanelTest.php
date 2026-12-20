@@ -69,6 +69,35 @@ final class ParticipantInformationPanelTest extends ModuleTestCase
             && $context === ['actor_id' => $this->admin->id, 'game_table_id' => $table->id]);
     }
 
+    public function test_a_change_from_the_site_while_the_form_is_open_is_kept(): void
+    {
+        $table = $this->table(['participant_information' => 'Texto viejo']);
+        $form = Livewire::test(EditGameTable::class, ['record' => $table->getRouteKey()]);
+
+        // The author changes it from the site meanwhile; the panel saves something else
+        GameTableModel::query()->whereKey($table->id)->update(['participant_information' => 'Texto nuevo de la web']);
+        $form->fillForm(['title' => 'Otro título'])->call('save')->assertHasNoFormErrors();
+
+        $table->refresh();
+        $this->assertSame('Texto nuevo de la web', $table->participant_information);
+        $this->assertSame('Otro título', $table->title);
+
+        // Changed in the panel, it is written
+        $form->fillForm(['participant_information' => 'Texto del panel'])->call('save')->assertHasNoFormErrors();
+        $this->assertSame('Texto del panel', $table->refresh()->participant_information);
+    }
+
+    public function test_a_campaign_keeps_a_change_from_the_site_too(): void
+    {
+        $campaign = $this->campaign();
+        $form = Livewire::test(EditCampaign::class, ['record' => $campaign->getRouteKey()]);
+
+        CampaignModel::query()->whereKey($campaign->id)->update(['participant_information' => 'Desde la web']);
+        $form->call('save')->assertHasNoFormErrors();
+
+        $this->assertSame('Desde la web', $campaign->refresh()->participant_information);
+    }
+
     public function test_the_panel_counts_a_line_break_once(): void
     {
         $table = $this->table();

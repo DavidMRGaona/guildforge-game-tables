@@ -6,6 +6,7 @@ namespace Modules\GameTables\Http\Support;
 
 use App\Domain\Text\ParticipantInformation;
 use Modules\GameTables\Application\Services\ParticipantInformationServiceInterface;
+use Symfony\Component\HttpFoundation\Response;
 
 /**
  * «Información para los inscritos» on the pages of a table or campaign (game-tables#376): the lines
@@ -46,5 +47,20 @@ final readonly class ParticipantInformationProps
                 : [],
             'participantInformationEditUrl' => $editor ? route('campaigns.participant-information.edit', $campaignId) : null,
         ];
+    }
+
+    /**
+     * A page carrying the lines is never kept by a shared or browser cache: they may hold contact
+     * or access details meant only for this viewer.
+     *
+     * @param  array{participantInformation: list<list<array{text: string, href: string|null}>>, participantInformationEditUrl: string|null}  $props
+     */
+    public static function keptPrivate(Response $response, array $props): Response
+    {
+        if ($props['participantInformation'] !== []) {
+            $response->headers->set('Cache-Control', 'no-store, private');
+        }
+
+        return $response;
     }
 }

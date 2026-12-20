@@ -23,6 +23,8 @@ final readonly class MyPublishedTableDTO
         // The campaign of a session, to link to it; null for a single table
         public ?string $campaignTitle = null,
         public ?string $campaignSlug = null,
+        // Whether the person may change its «Información para los inscritos» (game-tables#376)
+        public bool $editsParticipantInformation = false,
     ) {}
 
     /**
@@ -44,6 +46,7 @@ final readonly class MyPublishedTableDTO
                 'title' => $this->campaignTitle,
                 'slug' => $this->campaignSlug,
             ],
+            'edits_participant_information' => $this->editsParticipantInformation,
         ];
     }
 }

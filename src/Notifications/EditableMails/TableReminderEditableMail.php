@@ -25,7 +25,7 @@ final readonly class TableReminderEditableMail extends ParticipantEditableMail
 
     public function placeholders(): array
     {
-        return [...$this->tablePlaceholders(nameMayBeEmpty: true), $this->placeholder('table_url', isLink: true)];
+        return [...$this->tablePlaceholders(), $this->placeholder('table_url', isLink: true)];
     }
 
     public function defaultSubject(): string

@@ -505,12 +505,12 @@ final class EditableParticipantMailsTest extends ModuleTestCase
         }
 
         [$names, $links, $empty] = match ($key) {
-            'game-tables.registration' => [['name', 'site', 'table', 'date', 'location', 'role', 'status', 'table_url'], ['table_url'], ['location']],
-            'game-tables.participant_confirmed', 'game-tables.waiting_list_promotion' => [['name', 'site', 'table', 'date', 'location', 'table_url'], ['table_url'], ['location']],
-            'game-tables.table_reminder' => [['name', 'site', 'table', 'date', 'location', 'table_url'], ['table_url'], ['name', 'location']],
+            'game-tables.registration' => [['name', 'site', 'table', 'date', 'location', 'role', 'status', 'table_url'], ['table_url'], ['name', 'date', 'location']],
+            'game-tables.participant_confirmed', 'game-tables.waiting_list_promotion' => [['name', 'site', 'table', 'date', 'location', 'table_url'], ['table_url'], ['name', 'date', 'location']],
+            'game-tables.table_reminder' => [['name', 'site', 'table', 'date', 'location', 'table_url'], ['table_url'], ['name', 'date', 'location']],
             'game-tables.campaign_session_scheduled' => [['name', 'site', 'campaign', 'session', 'date', 'location', 'session_url'], ['session_url'], ['location']],
-            'game-tables.table_cancelled' => [['name', 'site', 'table', 'date', 'location'], [], ['location']],
-            'game-tables.participant_rejected' => [['name', 'site', 'table', 'date', 'location', 'reason'], [], ['location', 'reason']],
+            'game-tables.table_cancelled' => [['name', 'site', 'table', 'date', 'location'], [], ['name', 'date', 'location']],
+            'game-tables.participant_rejected' => [['name', 'site', 'table', 'date', 'location', 'reason'], [], ['name', 'date', 'location', 'reason']],
             default => throw new InvalidArgumentException("Unknown mail {$key}"),
         };
 

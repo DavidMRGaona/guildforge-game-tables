@@ -376,7 +376,7 @@ return [
     'editable' => [
         'registration' => [
             'label' => 'Inscripción en una mesa',
-            'description' => 'Se envía en cuanto alguien se inscribe en una mesa, con cuenta o como invitado: le dice si tiene plaza, si está en lista de espera o si la dirección tiene que confirmarla.',
+            'description' => 'Se envía en cuanto alguien se inscribe en una mesa, con cuenta o como invitado: le dice si tiene plaza, si está en lista de espera o si la dirección tiene que confirmarla. Hoy la despedida solo llega a quien tiene plaza con cuenta; una personalizada llega también a las inscripciones pendientes, a la lista de espera y a los invitados.',
         ],
         'participant_confirmed' => [
             'label' => 'Inscripción confirmada',

@@ -8,6 +8,7 @@ use App\Application\Search\Services\SearchIndexerInterface;
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
 use Illuminate\Database\Eloquent\Builder;
 use Modules\GameTables\Application\Services\GenreCatalogInterface;
+use Modules\GameTables\Infrastructure\Observers\ParticipantInformationObserver;
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\CampaignModel;
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\GameSystemModel;
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\GameTableModel;
@@ -38,7 +39,12 @@ final class RefreshesSearchDocuments
 
     public static function register(): void
     {
+        // «Información para los inscritos» is in no search document (game-tables#376)
         GameTableModel::saved(static function (GameTableModel $table): void {
+            if (ParticipantInformationObserver::onlyItChanged($table)) {
+                return;
+            }
+
             self::indexer()->refresh(GameTableSearchSource::TYPE, $table->id);
         });
         GameTableModel::deleted(static function (GameTableModel $table): void {
@@ -46,6 +52,10 @@ final class RefreshesSearchDocuments
         });
 
         CampaignModel::saved(static function (CampaignModel $campaign): void {
+            if (ParticipantInformationObserver::onlyItChanged($campaign)) {
+                return;
+            }
+
             self::indexer()->refresh(CampaignSearchSource::TYPE, $campaign->id);
         });
         CampaignModel::deleted(static function (CampaignModel $campaign): void {

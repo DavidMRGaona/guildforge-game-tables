@@ -80,7 +80,7 @@ Esta pestaña decide quién se apunta, cuándo y quién confirma las plazas.
 | **Permitir inscripciones durante la partida** | Admite inscripciones desde el inicio hasta el final de la partida, solo con plazas libres: sin lista de espera ni bajas. |
 | **El director gestiona las inscripciones** | Los directores con cuenta ven los inscritos en la web y aprueban o rechazan las solicitudes pendientes desde allí. No sale en las sesiones de campaña. |
 | **Email de notificaciones** | Una dirección más que recibe los avisos de inscripciones y bajas, aparte de los directores. |
-| **Información para los inscritos** | Un texto con enlaces, de hasta 1.000 caracteres, con lo que deben saber quienes se apuntan: qué traer, cómo llegar, el canal de voz. Lo ven solo quienes tienen plaza o están en lista de espera y quien dirige, en la página de la mesa y en sus correos. Quien creó la mesa y quien la dirige también lo cambian desde la web, en cualquier momento y sin revisión. No sale en las sesiones de campaña: usan el de la campaña. |
+| **Información para los inscritos** | Un texto con enlaces, de hasta 1.000 caracteres, con lo que deben saber quienes se apuntan: qué traer, cómo llegar, el canal de voz. Lo ven solo quienes tienen plaza o están en lista de espera y quien dirige, en la página de la mesa y en sus correos. Quien creó la mesa en la web y quien la dirige también lo cambian desde la web, en cualquier momento y sin revisión. No sale en las sesiones de campaña: usan el de la campaña. Si alguien lo cambia desde la web mientras tienes la mesa abierta aquí, al guardar se conserva el suyo salvo que tú también lo hayas cambiado. |
 
 ### Quién aprueba a los jugadores
 

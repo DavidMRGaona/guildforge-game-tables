@@ -15,6 +15,7 @@ use Modules\GameTables\Application\Services\FrontendCreationServiceInterface;
 use Modules\GameTables\Application\Services\GameMasterServiceInterface;
 use Modules\GameTables\Domain\Enums\FrontendCreationStatus;
 use Modules\GameTables\Domain\Exceptions\NotEditableException;
+use Modules\GameTables\Filament\Concerns\KeepsParticipantInformationChangedElsewhere;
 use Modules\GameTables\Filament\Resources\CampaignResource;
 use Modules\GameTables\Filament\Support\PublicationLock;
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\CampaignModel;
@@ -25,6 +26,7 @@ use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\CampaignModel;
 final class EditCampaign extends EditRecord
 {
     use HasKnowledgeGuideAction;
+    use KeepsParticipantInformationChangedElsewhere;
 
     protected static string $resource = CampaignResource::class;
 
@@ -75,7 +77,17 @@ final class EditCampaign extends EditRecord
     protected function mutateFormDataBeforeSave(array $data): array
     {
         // A web-created campaign is published by approving it, even against a forged payload
-        return PublicationLock::guardFormData($this->getRecord(), $data);
+        return $this->dropUnchangedParticipantInformation(PublicationLock::guardFormData($this->getRecord(), $data));
+    }
+
+    protected function afterFill(): void
+    {
+        $this->rememberParticipantInformation();
+    }
+
+    protected function afterSave(): void
+    {
+        $this->rememberParticipantInformation();
     }
 
     /**

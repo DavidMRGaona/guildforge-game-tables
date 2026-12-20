@@ -12,10 +12,10 @@ use App\Http\Rules\ParticipantInformationLength;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
-use Inertia\Response;
 use Modules\GameTables\Application\Services\ParticipantInformationServiceInterface;
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\CampaignModel;
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\GameTableModel;
+use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
 /**
  * «Información para los inscritos» from the site (game-tables#376): the author of a single table or
@@ -30,7 +30,7 @@ final class ParticipantInformationController extends Controller
         private readonly SeoMetadataFactoryInterface $seo,
     ) {}
 
-    public function editTable(Request $request, string $gameTable): Response
+    public function editTable(Request $request, string $gameTable): SymfonyResponse
     {
         $table = $this->editableTable($request, $gameTable);
 
@@ -54,7 +54,7 @@ final class ParticipantInformationController extends Controller
             ->with('success', __('game-tables::messages.participant_information.saved'));
     }
 
-    public function editCampaign(Request $request, string $id): Response
+    public function editCampaign(Request $request, string $id): SymfonyResponse
     {
         $campaign = $this->editableCampaign($request, $id);
 
@@ -100,9 +100,10 @@ final class ParticipantInformationController extends Controller
     /**
      * @param  'table'|'campaign'  $kind
      */
-    private function page(string $title, string $kind, ?string $text, string $url, string $backUrl): Response
+    private function page(string $title, string $kind, ?string $text, string $url, string $backUrl): SymfonyResponse
     {
-        return Inertia::render('GameTables/ParticipantInformation', [
+        // The text may carry contact or access details: never kept by a shared or browser cache
+        $page = Inertia::render('GameTables/ParticipantInformation', [
             'record' => ['kind' => $kind, 'title' => $title],
             'editor' => ['text' => $text, 'maxLength' => ParticipantInformation::MAX_LENGTH, 'url' => $url],
             'backUrl' => $backUrl,
@@ -111,6 +112,11 @@ final class ParticipantInformationController extends Controller
                 noindex: true,
             ))->toArray(),
         ]);
+
+        $response = $page->toResponse(request());
+        $response->headers->set('Cache-Control', 'no-store, private');
+
+        return $response;
     }
 
     /**
@@ -118,7 +124,8 @@ final class ParticipantInformationController extends Controller
      */
     private function validatedText(Request $request): ?string
     {
-        $text = $request->validate(['participant_information' => ParticipantInformationLength::rules()])['participant_information'] ?? null;
+        // Required to be sent, even empty: a request without it never wipes the text
+        $text = $request->validate(['participant_information' => ['present', ...ParticipantInformationLength::rules()]])['participant_information'] ?? null;
 
         return is_string($text) && ! ParticipantInformation::isEmpty($text) ? $text : null;
     }
