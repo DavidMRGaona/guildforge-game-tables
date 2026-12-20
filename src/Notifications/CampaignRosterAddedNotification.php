@@ -9,6 +9,7 @@ use App\Application\Mail\Contracts\HasMailSubject;
 use App\Application\Mail\DTOs\MailSubjectDTO;
 use App\Application\SiteNotifications\Contracts\HasSiteNotification;
 use App\Application\SiteNotifications\DTOs\SiteNotificationDTO;
+use App\Notifications\Support\LiteralMailLine;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -55,10 +56,10 @@ final class CampaignRosterAddedNotification extends Notification implements HasM
 
     public function toMail(object $notifiable): MailMessage
     {
-        $mail = (new MailMessage)
-            ->subject(__('game-tables::emails.campaign_roster_added.subject', ['campaignTitle' => $this->campaignTitle]))
-            ->greeting(__('game-tables::emails.campaign_roster_added.greeting', ['name' => $this->userName]))
-            ->line(__('game-tables::emails.campaign_roster_added.intro', ['campaignTitle' => $this->campaignTitle]));
+        $mail = (new MailMessage)->subject(__('game-tables::emails.campaign_roster_added.subject', ['campaignTitle' => $this->campaignTitle]));
+
+        LiteralMailLine::greeting($mail, 'game-tables::emails.campaign_roster_added.greeting', ['name' => $this->userName])
+            ->line(LiteralMailLine::translated('game-tables::emails.campaign_roster_added.intro', ['campaignTitle' => $this->campaignTitle]));
 
         if ($this->sessions !== []) {
             $mail->line(__('game-tables::emails.campaign_sessions.intro'));

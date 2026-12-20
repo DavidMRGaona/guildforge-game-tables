@@ -10,7 +10,9 @@ use App\Application\Mail\DTOs\MailSubjectDTO;
 use App\Application\SiteNotifications\Contracts\HasSiteNotification;
 use App\Application\SiteNotifications\DTOs\SiteNotificationDTO;
 use App\Notifications\Support\EditableMailMessage;
+use App\Notifications\Support\LiteralMailLine;
 use App\Notifications\Support\ParticipantInformationMail;
+use Closure;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -73,17 +75,24 @@ final class TableReminderNotification extends Notification implements HasMailCat
         $message = EditableMailMessage::subject(new MailMessage, $content, __('game-tables::emails.table_reminder.subject', [
             'tableTitle' => $this->tableTitle,
             'date' => $this->tableDate,
-        ]))
-            ->greeting(trim($this->participantName) !== ''
-                ? __('game-tables::emails.table_reminder.greeting', ['name' => $this->participantName])
-                : __('game-tables::emails.table_reminder.greeting_anonymous'))
-            ->line(__('game-tables::emails.table_reminder.intro', [
-                'tableTitle' => $this->tableTitle,
-                'date' => $this->tableDate,
-            ]));
+        ]));
+
+        if (trim($this->participantName) !== '') {
+            LiteralMailLine::greeting($message, 'game-tables::emails.table_reminder.greeting', ['name' => $this->participantName]);
+        } else {
+            $message->greeting(__('game-tables::emails.table_reminder.greeting_anonymous'));
+        }
+
+        // The date is the module's own text: only the title is literal
+        $tableTitle = $this->tableTitle;
+        $tableDate = $this->tableDate;
+        $message->line(LiteralMailLine::of(static fn (Closure $literal): string => __('game-tables::emails.table_reminder.intro', [
+            'tableTitle' => $literal($tableTitle),
+            'date' => $tableDate,
+        ])));
 
         if ($this->tableLocation !== null && $this->tableLocation !== '') {
-            $message->line('**'.__('game-tables::emails.table_reminder.location').':** '.$this->tableLocation);
+            $message->line(LiteralMailLine::labelled(__('game-tables::emails.table_reminder.location'), $this->tableLocation));
         }
 
         ParticipantInformationMail::addTo($message, $this->participantInformation($this->tableId ?? null));

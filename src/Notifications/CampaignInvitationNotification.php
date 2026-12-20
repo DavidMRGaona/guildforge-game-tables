@@ -11,14 +11,14 @@ use App\Application\Mail\DTOs\MailSubjectDTO;
 use App\Application\SiteNotifications\Contracts\HasSiteNotification;
 use App\Application\SiteNotifications\DTOs\SiteNotificationDTO;
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
+use App\Notifications\Support\LiteralMailLine;
+use Closure;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
-use Illuminate\Support\HtmlString;
 use Modules\GameTables\Infrastructure\Mail\GameTablesMailCategories;
 use Modules\GameTables\Infrastructure\Mail\GameTablesMailSubjects;
-use Modules\GameTables\Notifications\Concerns\EscapesUserText;
 use Modules\GameTables\Notifications\Concerns\ShowsOnSite;
 
 /**
@@ -31,7 +31,6 @@ final class CampaignInvitationNotification extends Notification implements HasMa
 
     public const int EXPIRY_DAYS = 14;
 
-    use EscapesUserText;
     use Queueable;
     use ShowsOnSite;
 
@@ -79,7 +78,7 @@ final class CampaignInvitationNotification extends Notification implements HasMa
         $message = (new MailMessage)
             ->subject(__('game-tables::emails.campaign_invitation.subject', $params))
             ->greeting(__('game-tables::emails.campaign_invitation.greeting'))
-            ->line($this->plainLine(__('game-tables::emails.campaign_invitation.intro', $params)))
+            ->line(LiteralMailLine::translated('game-tables::emails.campaign_invitation.intro', $params))
             ->line(__('game-tables::emails.campaign_invitation.view_campaign', ['url' => route('campaigns.show', $this->campaignSlug)]))
             ->action(
                 __('game-tables::emails.campaign_invitation.view_invitation'),
@@ -93,8 +92,9 @@ final class CampaignInvitationNotification extends Notification implements HasMa
             $message->line($line);
         }
 
+        // The association's legal text, with the names already in it: text, never Markdown
         foreach ($this->legalParagraphs() as $paragraph) {
-            $message->line($this->plainLine($paragraph));
+            $message->line(LiteralMailLine::of(static fn (Closure $literal): string => $literal($paragraph)));
         }
 
         return $message->line(__('game-tables::emails.campaign_invitation.privacy_policy', ['url' => route('legal.show', ['slug' => 'politica-de-privacidad'])]));
@@ -103,28 +103,28 @@ final class CampaignInvitationNotification extends Notification implements HasMa
     /**
      * The controller and its contacts: always the legal entity, never part of the editable text.
      *
-     * @return list<HtmlString>
+     * @return list<string|LiteralMailLine>
      */
     private function controllerLines(): array
     {
         $entity = $this->noticeService()?->entity();
-        $lines = [$this->plainLine((string) __('game-tables::emails.campaign_invitation.privacy_controller', [
+        $lines = [LiteralMailLine::translated('game-tables::emails.campaign_invitation.privacy_controller', [
             'name' => $entity->name ?? (string) config('app.name'),
-        ]))];
+        ])];
 
         if ($entity?->email !== null) {
-            $lines[] = $this->plainLine((string) __('game-tables::emails.campaign_invitation.privacy_contact', ['email' => $entity->email]));
+            $lines[] = LiteralMailLine::translated('game-tables::emails.campaign_invitation.privacy_contact', ['email' => $entity->email]);
         }
 
         if ($entity?->dpoEmail !== null) {
-            $lines[] = $this->plainLine((string) __('game-tables::emails.campaign_invitation.privacy_dpo', ['dpo' => $entity->dpoEmail]));
+            $lines[] = LiteralMailLine::translated('game-tables::emails.campaign_invitation.privacy_dpo', ['dpo' => $entity->dpoEmail]);
         }
 
         return $lines;
     }
 
     /**
-     * The legal paragraphs as plain text, values not yet escaped (plainLine() does it once).
+     * The legal paragraphs as plain text, values not yet escaped (LiteralMailLine does it once).
      *
      * @return list<string>
      */

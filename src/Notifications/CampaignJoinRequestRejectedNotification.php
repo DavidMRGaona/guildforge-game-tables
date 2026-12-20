@@ -9,18 +9,17 @@ use App\Application\Mail\Contracts\HasMailSubject;
 use App\Application\Mail\DTOs\MailSubjectDTO;
 use App\Application\SiteNotifications\Contracts\HasSiteNotification;
 use App\Application\SiteNotifications\DTOs\SiteNotificationDTO;
+use App\Notifications\Support\LiteralMailLine;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 use Modules\GameTables\Infrastructure\Mail\GameTablesMailCategories;
 use Modules\GameTables\Infrastructure\Mail\GameTablesMailSubjects;
-use Modules\GameTables\Notifications\Concerns\EscapesUserText;
 use Modules\GameTables\Notifications\Concerns\ShowsOnSite;
 
 final class CampaignJoinRequestRejectedNotification extends Notification implements HasMailCategory, HasMailSubject, HasSiteNotification, ShouldQueue
 {
-    use EscapesUserText;
     use Queueable;
     use ShowsOnSite;
 
@@ -55,13 +54,13 @@ final class CampaignJoinRequestRejectedNotification extends Notification impleme
 
     public function toMail(object $notifiable): MailMessage
     {
-        $mail = (new MailMessage)
-            ->subject(__('game-tables::emails.campaign_join_request_rejected.subject', ['campaignTitle' => $this->campaignTitle]))
-            ->greeting(__('game-tables::emails.campaign_join_request_rejected.greeting', ['name' => $this->userName]))
-            ->line(__('game-tables::emails.campaign_join_request_rejected.intro', ['campaignTitle' => $this->campaignTitle]));
+        $mail = (new MailMessage)->subject(__('game-tables::emails.campaign_join_request_rejected.subject', ['campaignTitle' => $this->campaignTitle]));
+
+        LiteralMailLine::greeting($mail, 'game-tables::emails.campaign_join_request_rejected.greeting', ['name' => $this->userName])
+            ->line(LiteralMailLine::translated('game-tables::emails.campaign_join_request_rejected.intro', ['campaignTitle' => $this->campaignTitle]));
 
         if ($this->reason !== null && $this->reason !== '') {
-            $mail->line($this->plainLine(__('game-tables::emails.campaign_join_request_rejected.reason', ['reason' => $this->reason])));
+            $mail->line(LiteralMailLine::translated('game-tables::emails.campaign_join_request_rejected.reason', ['reason' => $this->reason]));
         }
 
         return $mail->action(

@@ -10,18 +10,17 @@ use App\Application\Mail\DTOs\MailSubjectDTO;
 use App\Application\SiteNotifications\Contracts\HasSiteNotification;
 use App\Application\SiteNotifications\DTOs\SiteNotificationDTO;
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
+use App\Notifications\Support\LiteralMailLine;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 use Modules\GameTables\Infrastructure\Mail\GameTablesMailCategories;
 use Modules\GameTables\Infrastructure\Mail\GameTablesMailSubjects;
-use Modules\GameTables\Notifications\Concerns\EscapesUserText;
 use Modules\GameTables\Notifications\Concerns\ShowsOnSite;
 
 final class CampaignPlayerLeftNotification extends Notification implements HasMailCategory, HasMailSubject, HasSiteNotification, ShouldQueue
 {
-    use EscapesUserText;
     use Queueable;
     use ShowsOnSite;
 
@@ -60,10 +59,10 @@ final class CampaignPlayerLeftNotification extends Notification implements HasMa
 
     public function toMail(object $notifiable): MailMessage
     {
-        return (new MailMessage)
-            ->subject(__('game-tables::emails.campaign_player_left.subject', ['player' => $this->playerName, 'campaignTitle' => $this->campaignTitle]))
-            ->greeting(__('game-tables::emails.campaign_player_left.greeting', ['name' => $this->userName]))
-            ->line($this->plainLine(__('game-tables::emails.campaign_player_left.intro', ['player' => $this->playerName, 'campaignTitle' => $this->campaignTitle])))
+        $mail = (new MailMessage)->subject(__('game-tables::emails.campaign_player_left.subject', ['player' => $this->playerName, 'campaignTitle' => $this->campaignTitle]));
+
+        return LiteralMailLine::greeting($mail, 'game-tables::emails.campaign_player_left.greeting', ['name' => $this->userName])
+            ->line(LiteralMailLine::translated('game-tables::emails.campaign_player_left.intro', ['player' => $this->playerName, 'campaignTitle' => $this->campaignTitle]))
             ->action(__('game-tables::emails.campaign_player_left.view_roster'), url("/campanas/mis-campanas/{$this->campaignId}/plantilla"));
     }
 }

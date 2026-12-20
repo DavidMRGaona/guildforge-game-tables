@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\GameTables\Notifications;
 
 use App\Notifications\Support\EditableMailMessage;
+use App\Notifications\Support\LiteralMailLine;
 use App\Notifications\Support\ParticipantInformationMail;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -66,21 +67,22 @@ final class GuestRegistrationConfirmation extends Notification implements Should
             'table_url' => $tableUrl,
         ]);
 
-        $message = EditableMailMessage::subject(new MailMessage, $content, $this->registrationStatusSubject($this->status, $this->tableTitle))
-            ->greeting(__('game-tables::emails.guest_confirmation.greeting', ['name' => $this->firstName]))
+        $message = EditableMailMessage::subject(new MailMessage, $content, $this->registrationStatusSubject($this->status, $this->tableTitle));
+
+        LiteralMailLine::greeting($message, 'game-tables::emails.guest_confirmation.greeting', ['name' => $this->firstName])
             ->line(__('game-tables::emails.guest_confirmation.intro', ['role' => $roleLabel]))
             ->line($this->registrationStatusLine($this->status, $this->waitingListPosition))
             ->line(__('game-tables::emails.guest_confirmation.details'));
 
         // Add table details
-        $message->line('**'.__('game-tables::emails.guest_confirmation.table_title').':** '.$this->tableTitle);
+        $message->line(LiteralMailLine::labelled(__('game-tables::emails.guest_confirmation.table_title'), $this->tableTitle));
 
         if ($this->tableDate !== null) {
             $message->line('**'.__('game-tables::emails.guest_confirmation.table_date').':** '.$this->tableDate);
         }
 
         if ($this->tableLocation !== null) {
-            $message->line('**'.__('game-tables::emails.guest_confirmation.table_location').':** '.$this->tableLocation);
+            $message->line(LiteralMailLine::labelled(__('game-tables::emails.guest_confirmation.table_location'), $this->tableLocation));
         }
 
         // As on the page: a spot or the waiting list reads it, a pending registration does not yet

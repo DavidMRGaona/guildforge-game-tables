@@ -10,6 +10,7 @@ use App\Application\Mail\DTOs\MailSubjectDTO;
 use App\Application\SiteNotifications\Contracts\HasSiteNotification;
 use App\Application\SiteNotifications\DTOs\SiteNotificationDTO;
 use App\Notifications\Support\EditableMailMessage;
+use App\Notifications\Support\LiteralMailLine;
 use App\Notifications\Support\ParticipantInformationMail;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -17,14 +18,12 @@ use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 use Modules\GameTables\Infrastructure\Mail\GameTablesMailCategories;
 use Modules\GameTables\Infrastructure\Mail\GameTablesMailSubjects;
-use Modules\GameTables\Notifications\Concerns\EscapesUserText;
 use Modules\GameTables\Notifications\Concerns\ShowsOnSite;
 use Modules\GameTables\Notifications\Concerns\UsesEditableContent;
 use Modules\GameTables\Notifications\EditableMails\CampaignSessionScheduledEditableMail;
 
 final class CampaignSessionScheduledNotification extends Notification implements HasMailCategory, HasMailSubject, HasSiteNotification, ShouldQueue
 {
-    use EscapesUserText;
     use Queueable;
     use ShowsOnSite;
     use UsesEditableContent;
@@ -77,17 +76,18 @@ final class CampaignSessionScheduledNotification extends Notification implements
             'session_url' => $sessionUrl,
         ]);
 
-        $mail = EditableMailMessage::subject(new MailMessage, $content, __('game-tables::emails.campaign_session_scheduled.subject', ['campaignTitle' => $this->campaignTitle, 'date' => $this->tableDate]))
-            ->greeting(__('game-tables::emails.campaign_session_scheduled.greeting', ['name' => $this->userName]))
-            ->line(__($this->waiting
+        $mail = EditableMailMessage::subject(new MailMessage, $content, __('game-tables::emails.campaign_session_scheduled.subject', ['campaignTitle' => $this->campaignTitle, 'date' => $this->tableDate]));
+
+        LiteralMailLine::greeting($mail, 'game-tables::emails.campaign_session_scheduled.greeting', ['name' => $this->userName])
+            ->line(LiteralMailLine::translated($this->waiting
                 ? 'game-tables::emails.campaign_session_scheduled.intro_waiting'
                 : 'game-tables::emails.campaign_session_scheduled.intro', ['campaignTitle' => $this->campaignTitle]))
             // The title and the location are the directors' text: shown literally
-            ->line($this->plainLabelledLine(__('game-tables::emails.campaign_session_scheduled.table_title'), $this->tableTitle))
+            ->line(LiteralMailLine::labelled(__('game-tables::emails.campaign_session_scheduled.table_title'), $this->tableTitle))
             ->line('**'.__('game-tables::emails.campaign_session_scheduled.table_date').':** '.$this->tableDate);
 
         if ($this->tableLocation !== null) {
-            $mail->line($this->plainLabelledLine(__('game-tables::emails.campaign_session_scheduled.table_location'), $this->tableLocation));
+            $mail->line(LiteralMailLine::labelled(__('game-tables::emails.campaign_session_scheduled.table_location'), $this->tableLocation));
         }
 
         // The campaign's text: sessions have none of their own

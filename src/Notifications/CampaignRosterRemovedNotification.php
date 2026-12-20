@@ -9,6 +9,7 @@ use App\Application\Mail\Contracts\HasMailSubject;
 use App\Application\Mail\DTOs\MailSubjectDTO;
 use App\Application\SiteNotifications\Contracts\HasSiteNotification;
 use App\Application\SiteNotifications\DTOs\SiteNotificationDTO;
+use App\Notifications\Support\LiteralMailLine;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -51,10 +52,10 @@ final class CampaignRosterRemovedNotification extends Notification implements Ha
 
     public function toMail(object $notifiable): MailMessage
     {
-        return (new MailMessage)
-            ->subject(__('game-tables::emails.campaign_roster_removed.subject', ['campaignTitle' => $this->campaignTitle]))
-            ->greeting(__('game-tables::emails.campaign_roster_removed.greeting', ['name' => $this->userName]))
-            ->line(__('game-tables::emails.campaign_roster_removed.intro', ['campaignTitle' => $this->campaignTitle]))
+        $mail = (new MailMessage)->subject(__('game-tables::emails.campaign_roster_removed.subject', ['campaignTitle' => $this->campaignTitle]));
+
+        return LiteralMailLine::greeting($mail, 'game-tables::emails.campaign_roster_removed.greeting', ['name' => $this->userName])
+            ->line(LiteralMailLine::translated('game-tables::emails.campaign_roster_removed.intro', ['campaignTitle' => $this->campaignTitle]))
             ->action(__('game-tables::emails.campaign_roster_removed.view_campaign'), route('campaigns.show', $this->campaignSlug));
     }
 }

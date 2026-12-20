@@ -9,6 +9,7 @@ use App\Application\Mail\Contracts\HasMailSubject;
 use App\Application\Mail\DTOs\MailSubjectDTO;
 use App\Application\SiteNotifications\Contracts\HasSiteNotification;
 use App\Application\SiteNotifications\DTOs\SiteNotificationDTO;
+use App\Notifications\Support\LiteralMailLine;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -53,13 +54,13 @@ final class CampaignModerationApprovedNotification extends Notification implemen
 
     public function toMail(object $notifiable): MailMessage
     {
-        $message = (new MailMessage)
-            ->subject(__('game-tables::emails.campaign_moderation_approved.subject', ['campaignTitle' => $this->campaignTitle]))
-            ->greeting(__('game-tables::emails.campaign_moderation_approved.greeting', ['name' => $this->userName]))
-            ->line(__('game-tables::emails.campaign_moderation_approved.intro', ['campaignTitle' => $this->campaignTitle]));
+        $message = (new MailMessage)->subject(__('game-tables::emails.campaign_moderation_approved.subject', ['campaignTitle' => $this->campaignTitle]));
+
+        LiteralMailLine::greeting($message, 'game-tables::emails.campaign_moderation_approved.greeting', ['name' => $this->userName])
+            ->line(LiteralMailLine::translated('game-tables::emails.campaign_moderation_approved.intro', ['campaignTitle' => $this->campaignTitle]));
 
         if ($this->notes !== null && $this->notes !== '') {
-            $message->line('**'.__('game-tables::emails.campaign_moderation_approved.notes_label').':** '.$this->notes);
+            $message->line(LiteralMailLine::labelled(__('game-tables::emails.campaign_moderation_approved.notes_label'), $this->notes));
         }
 
         return $message

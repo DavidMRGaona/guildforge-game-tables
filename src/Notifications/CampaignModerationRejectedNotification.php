@@ -10,6 +10,7 @@ use App\Application\Mail\DTOs\MailSubjectDTO;
 use App\Application\SiteNotifications\Contracts\HasSiteNotification;
 use App\Application\SiteNotifications\DTOs\SiteNotificationDTO;
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
+use App\Notifications\Support\LiteralMailLine;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -54,11 +55,11 @@ final class CampaignModerationRejectedNotification extends Notification implemen
 
     public function toMail(object $notifiable): MailMessage
     {
-        return (new MailMessage)
-            ->subject(__('game-tables::emails.campaign_moderation_rejected.subject', ['campaignTitle' => $this->campaignTitle]))
-            ->greeting(__('game-tables::emails.campaign_moderation_rejected.greeting', ['name' => $this->userName]))
-            ->line(__('game-tables::emails.campaign_moderation_rejected.intro', ['campaignTitle' => $this->campaignTitle]))
-            ->line('**'.__('game-tables::emails.campaign_moderation_rejected.reason_label').':** '.$this->reason)
+        $mail = (new MailMessage)->subject(__('game-tables::emails.campaign_moderation_rejected.subject', ['campaignTitle' => $this->campaignTitle]));
+
+        return LiteralMailLine::greeting($mail, 'game-tables::emails.campaign_moderation_rejected.greeting', ['name' => $this->userName])
+            ->line(LiteralMailLine::translated('game-tables::emails.campaign_moderation_rejected.intro', ['campaignTitle' => $this->campaignTitle]))
+            ->line(LiteralMailLine::labelled(__('game-tables::emails.campaign_moderation_rejected.reason_label'), $this->reason))
             ->action(__('game-tables::emails.campaign_moderation_rejected.edit_campaign'), route('campaigns.frontend-edit', $this->campaignId))
             ->line(__('game-tables::emails.campaign_moderation_rejected.outro'));
     }

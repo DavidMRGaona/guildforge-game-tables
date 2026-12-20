@@ -10,6 +10,7 @@ use App\Application\Mail\DTOs\MailSubjectDTO;
 use App\Application\SiteNotifications\Contracts\HasSiteNotification;
 use App\Application\SiteNotifications\DTOs\SiteNotificationDTO;
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
+use App\Notifications\Support\LiteralMailLine;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -62,12 +63,12 @@ final class ModerationRejectedNotification extends Notification implements HasMa
         $key = $slug !== '' ? $slug : $this->tableId;
         $editUrl = url("/mesas/mis-mesas/{$key}/editar");
 
-        return (new MailMessage)
-            ->subject(__('game-tables::emails.moderation_rejected.subject', ['tableTitle' => $this->tableTitle]))
-            ->greeting(__('game-tables::emails.moderation_rejected.greeting', ['name' => $this->userName]))
-            ->line(__('game-tables::emails.moderation_rejected.intro', ['tableTitle' => $this->tableTitle]))
-            ->line('**'.__('game-tables::emails.moderation_rejected.table_title').':** '.$this->tableTitle)
-            ->line('**'.__('game-tables::emails.moderation_rejected.reason_label').':** '.$this->reason)
+        $mail = (new MailMessage)->subject(__('game-tables::emails.moderation_rejected.subject', ['tableTitle' => $this->tableTitle]));
+
+        return LiteralMailLine::greeting($mail, 'game-tables::emails.moderation_rejected.greeting', ['name' => $this->userName])
+            ->line(LiteralMailLine::translated('game-tables::emails.moderation_rejected.intro', ['tableTitle' => $this->tableTitle]))
+            ->line(LiteralMailLine::labelled(__('game-tables::emails.moderation_rejected.table_title'), $this->tableTitle))
+            ->line(LiteralMailLine::labelled(__('game-tables::emails.moderation_rejected.reason_label'), $this->reason))
             ->action(__('game-tables::emails.moderation_rejected.edit_table'), $editUrl)
             ->line('')
             ->line(__('game-tables::emails.moderation_rejected.outro'));

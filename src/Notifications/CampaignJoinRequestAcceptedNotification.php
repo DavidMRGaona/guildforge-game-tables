@@ -9,6 +9,7 @@ use App\Application\Mail\Contracts\HasMailSubject;
 use App\Application\Mail\DTOs\MailSubjectDTO;
 use App\Application\SiteNotifications\Contracts\HasSiteNotification;
 use App\Application\SiteNotifications\DTOs\SiteNotificationDTO;
+use App\Notifications\Support\LiteralMailLine;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -55,10 +56,10 @@ final class CampaignJoinRequestAcceptedNotification extends Notification impleme
 
     public function toMail(object $notifiable): MailMessage
     {
-        $mail = (new MailMessage)
-            ->subject(__('game-tables::emails.campaign_join_request_accepted.subject', ['campaignTitle' => $this->campaignTitle]))
-            ->greeting(__('game-tables::emails.campaign_join_request_accepted.greeting', ['name' => $this->userName]))
-            ->line(__('game-tables::emails.campaign_join_request_accepted.intro', ['campaignTitle' => $this->campaignTitle]));
+        $mail = (new MailMessage)->subject(__('game-tables::emails.campaign_join_request_accepted.subject', ['campaignTitle' => $this->campaignTitle]));
+
+        LiteralMailLine::greeting($mail, 'game-tables::emails.campaign_join_request_accepted.greeting', ['name' => $this->userName])
+            ->line(LiteralMailLine::translated('game-tables::emails.campaign_join_request_accepted.intro', ['campaignTitle' => $this->campaignTitle]));
 
         if ($this->sessions !== []) {
             $mail->line(__('game-tables::emails.campaign_sessions.intro'));

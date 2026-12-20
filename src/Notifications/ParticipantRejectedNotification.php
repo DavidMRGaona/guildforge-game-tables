@@ -10,20 +10,19 @@ use App\Application\Mail\DTOs\MailSubjectDTO;
 use App\Application\SiteNotifications\Contracts\HasSiteNotification;
 use App\Application\SiteNotifications\DTOs\SiteNotificationDTO;
 use App\Notifications\Support\EditableMailMessage;
+use App\Notifications\Support\LiteralMailLine;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 use Modules\GameTables\Infrastructure\Mail\GameTablesMailCategories;
 use Modules\GameTables\Infrastructure\Mail\GameTablesMailSubjects;
-use Modules\GameTables\Notifications\Concerns\EscapesUserText;
 use Modules\GameTables\Notifications\Concerns\ShowsOnSite;
 use Modules\GameTables\Notifications\Concerns\UsesEditableContent;
 use Modules\GameTables\Notifications\EditableMails\ParticipantRejectedEditableMail;
 
 final class ParticipantRejectedNotification extends Notification implements HasMailCategory, HasMailSubject, HasSiteNotification, ShouldQueue
 {
-    use EscapesUserText;
     use Queueable;
     use ShowsOnSite;
     use UsesEditableContent;
@@ -70,22 +69,23 @@ final class ParticipantRejectedNotification extends Notification implements HasM
             'reason' => $this->reason ?? '',
         ]);
 
-        $message = EditableMailMessage::subject(new MailMessage, $content, __('game-tables::emails.rejection.subject', ['tableTitle' => $this->tableTitle]))
-            ->greeting(__('game-tables::emails.rejection.greeting', ['name' => $this->participantName]))
-            ->line(__('game-tables::emails.rejection.intro', ['tableTitle' => $this->tableTitle]));
+        $message = EditableMailMessage::subject(new MailMessage, $content, __('game-tables::emails.rejection.subject', ['tableTitle' => $this->tableTitle]));
 
-        $message->line('**'.__('game-tables::emails.rejection.table_title').':** '.$this->tableTitle);
+        LiteralMailLine::greeting($message, 'game-tables::emails.rejection.greeting', ['name' => $this->participantName])
+            ->line(LiteralMailLine::translated('game-tables::emails.rejection.intro', ['tableTitle' => $this->tableTitle]));
+
+        $message->line(LiteralMailLine::labelled(__('game-tables::emails.rejection.table_title'), $this->tableTitle));
 
         if ($this->tableDate !== null) {
             $message->line('**'.__('game-tables::emails.rejection.table_date').':** '.$this->tableDate);
         }
 
         if ($this->tableLocation !== null) {
-            $message->line('**'.__('game-tables::emails.rejection.table_location').':** '.$this->tableLocation);
+            $message->line(LiteralMailLine::labelled(__('game-tables::emails.rejection.table_location'), $this->tableLocation));
         }
 
         if ($this->reason !== null && $this->reason !== '') {
-            $message->line($this->plainLine(__('game-tables::emails.rejection.reason', ['reason' => $this->reason])));
+            $message->line(LiteralMailLine::translated('game-tables::emails.rejection.reason', ['reason' => $this->reason]));
         }
 
         EditableMailMessage::body($message, $content, static fn (MailMessage $mail): MailMessage => $mail);

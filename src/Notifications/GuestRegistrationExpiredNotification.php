@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\GameTables\Notifications;
 
+use App\Notifications\Support\LiteralMailLine;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -32,10 +33,10 @@ final class GuestRegistrationExpiredNotification extends Notification implements
 
     public function toMail(object $notifiable): MailMessage
     {
-        return (new MailMessage)
-            ->subject(__('game-tables::emails.guest_registration_expired.subject', ['tableTitle' => $this->tableTitle]))
-            ->greeting(__('game-tables::emails.guest_registration_expired.greeting', ['name' => $this->firstName]))
-            ->line(__('game-tables::emails.guest_registration_expired.intro', ['tableTitle' => $this->tableTitle]))
+        $mail = (new MailMessage)->subject(__('game-tables::emails.guest_registration_expired.subject', ['tableTitle' => $this->tableTitle]));
+
+        return LiteralMailLine::greeting($mail, 'game-tables::emails.guest_registration_expired.greeting', ['name' => $this->firstName])
+            ->line(LiteralMailLine::translated('game-tables::emails.guest_registration_expired.intro', ['tableTitle' => $this->tableTitle]))
             ->line(__('game-tables::emails.guest_registration_expired.retry'))
             ->action(__('game-tables::emails.guest_registration_expired.button'), $this->tableUrl);
     }

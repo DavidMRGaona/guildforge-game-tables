@@ -10,6 +10,7 @@ use App\Application\Mail\DTOs\MailSubjectDTO;
 use App\Application\SiteNotifications\Contracts\HasSiteNotification;
 use App\Application\SiteNotifications\DTOs\SiteNotificationDTO;
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
+use App\Notifications\Support\LiteralMailLine;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -64,19 +65,19 @@ final class ParticipantCancelledNotification extends Notification implements Has
         $message = (new MailMessage)
             ->subject(__('game-tables::emails.cancellation.subject', ['tableTitle' => $this->tableTitle]))
             ->greeting(__('game-tables::emails.cancellation.greeting'))
-            ->line(__('game-tables::emails.cancellation.intro', [
+            ->line(LiteralMailLine::translated('game-tables::emails.cancellation.intro', [
                 'name' => $this->participantName,
                 'tableTitle' => $this->tableTitle,
             ]));
 
-        $message->line('**'.__('game-tables::emails.cancellation.table_title').':** '.$this->tableTitle);
+        $message->line(LiteralMailLine::labelled(__('game-tables::emails.cancellation.table_title'), $this->tableTitle));
 
         if ($this->tableDate !== null) {
             $message->line('**'.__('game-tables::emails.cancellation.table_date').':** '.$this->tableDate);
         }
 
         if ($this->tableLocation !== null) {
-            $message->line('**'.__('game-tables::emails.cancellation.table_location').':** '.$this->tableLocation);
+            $message->line(LiteralMailLine::labelled(__('game-tables::emails.cancellation.table_location'), $this->tableLocation));
         }
 
         $tableUrl = url("/mesas/{$this->tableId}");

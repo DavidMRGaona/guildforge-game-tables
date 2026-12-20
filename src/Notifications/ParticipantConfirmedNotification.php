@@ -10,6 +10,7 @@ use App\Application\Mail\DTOs\MailSubjectDTO;
 use App\Application\SiteNotifications\Contracts\HasSiteNotification;
 use App\Application\SiteNotifications\DTOs\SiteNotificationDTO;
 use App\Notifications\Support\EditableMailMessage;
+use App\Notifications\Support\LiteralMailLine;
 use App\Notifications\Support\ParticipantInformationMail;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -67,18 +68,19 @@ final class ParticipantConfirmedNotification extends Notification implements Has
             'table_url' => $tableUrl,
         ]);
 
-        $message = EditableMailMessage::subject(new MailMessage, $content, __('game-tables::emails.confirmation.subject', ['tableTitle' => $this->tableTitle]))
-            ->greeting(__('game-tables::emails.confirmation.greeting', ['name' => $this->participantName]))
-            ->line(__('game-tables::emails.confirmation.intro', ['tableTitle' => $this->tableTitle]));
+        $message = EditableMailMessage::subject(new MailMessage, $content, __('game-tables::emails.confirmation.subject', ['tableTitle' => $this->tableTitle]));
 
-        $message->line('**'.__('game-tables::emails.confirmation.table_title').':** '.$this->tableTitle);
+        LiteralMailLine::greeting($message, 'game-tables::emails.confirmation.greeting', ['name' => $this->participantName])
+            ->line(LiteralMailLine::translated('game-tables::emails.confirmation.intro', ['tableTitle' => $this->tableTitle]));
+
+        $message->line(LiteralMailLine::labelled(__('game-tables::emails.confirmation.table_title'), $this->tableTitle));
 
         if ($this->tableDate !== null) {
             $message->line('**'.__('game-tables::emails.confirmation.table_date').':** '.$this->tableDate);
         }
 
         if ($this->tableLocation !== null) {
-            $message->line('**'.__('game-tables::emails.confirmation.table_location').':** '.$this->tableLocation);
+            $message->line(LiteralMailLine::labelled(__('game-tables::emails.confirmation.table_location'), $this->tableLocation));
         }
 
         ParticipantInformationMail::addTo($message, $this->participantInformation($this->tableId));

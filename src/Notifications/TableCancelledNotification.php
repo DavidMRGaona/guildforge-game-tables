@@ -10,6 +10,7 @@ use App\Application\Mail\DTOs\MailSubjectDTO;
 use App\Application\SiteNotifications\Contracts\HasSiteNotification;
 use App\Application\SiteNotifications\DTOs\SiteNotificationDTO;
 use App\Notifications\Support\EditableMailMessage;
+use App\Notifications\Support\LiteralMailLine;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -66,16 +67,17 @@ final class TableCancelledNotification extends Notification implements HasMailCa
             'location' => $this->tableLocation ?? '',
         ]);
 
-        $message = EditableMailMessage::subject(new MailMessage, $content, __('game-tables::emails.table_cancelled.subject', ['tableTitle' => $this->tableTitle]))
-            ->greeting(__('game-tables::emails.table_cancelled.greeting', ['name' => $this->participantName]))
-            ->line(__('game-tables::emails.table_cancelled.intro', ['tableTitle' => $this->tableTitle]))
+        $message = EditableMailMessage::subject(new MailMessage, $content, __('game-tables::emails.table_cancelled.subject', ['tableTitle' => $this->tableTitle]));
+
+        LiteralMailLine::greeting($message, 'game-tables::emails.table_cancelled.greeting', ['name' => $this->participantName])
+            ->line(LiteralMailLine::translated('game-tables::emails.table_cancelled.intro', ['tableTitle' => $this->tableTitle]))
             ->line(__('game-tables::emails.table_cancelled.details'));
 
-        $message->line('**'.__('game-tables::emails.table_cancelled.table_title').':** '.$this->tableTitle);
+        $message->line(LiteralMailLine::labelled(__('game-tables::emails.table_cancelled.table_title'), $this->tableTitle));
         $message->line('**'.__('game-tables::emails.table_cancelled.table_date').':** '.$this->tableDate);
 
         if ($this->tableLocation !== null) {
-            $message->line('**'.__('game-tables::emails.table_cancelled.table_location').':** '.$this->tableLocation);
+            $message->line(LiteralMailLine::labelled(__('game-tables::emails.table_cancelled.table_location'), $this->tableLocation));
         }
 
         EditableMailMessage::body($message, $content, static fn (MailMessage $mail): MailMessage => $mail);

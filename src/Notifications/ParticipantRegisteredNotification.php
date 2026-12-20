@@ -10,6 +10,8 @@ use App\Application\Mail\DTOs\MailSubjectDTO;
 use App\Application\SiteNotifications\Contracts\HasSiteNotification;
 use App\Application\SiteNotifications\DTOs\SiteNotificationDTO;
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
+use App\Notifications\Support\LiteralMailLine;
+use Closure;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -72,23 +74,27 @@ final class ParticipantRegisteredNotification extends Notification implements Ha
             ? __('game-tables::emails.guest_confirmation.role_player')
             : __('game-tables::emails.guest_confirmation.role_spectator');
 
+        // The role is the module's own text: only the name and the title are literal
+        $participantName = $this->participantName;
+        $tableTitle = $this->tableTitle;
+
         $message = (new MailMessage)
             ->subject(__('game-tables::emails.registration.subject', ['tableTitle' => $this->tableTitle]))
             ->greeting(__('game-tables::emails.registration.greeting'))
-            ->line(__('game-tables::emails.registration.intro', [
-                'name' => $this->participantName,
+            ->line(LiteralMailLine::of(static fn (Closure $literal): string => __('game-tables::emails.registration.intro', [
+                'name' => $literal($participantName),
                 'role' => $roleLabel,
-                'tableTitle' => $this->tableTitle,
-            ]));
+                'tableTitle' => $literal($tableTitle),
+            ])));
 
-        $message->line('**'.__('game-tables::emails.registration.table_title').':** '.$this->tableTitle);
+        $message->line(LiteralMailLine::labelled(__('game-tables::emails.registration.table_title'), $this->tableTitle));
 
         if ($this->tableDate !== null) {
             $message->line('**'.__('game-tables::emails.registration.table_date').':** '.$this->tableDate);
         }
 
         if ($this->tableLocation !== null) {
-            $message->line('**'.__('game-tables::emails.registration.table_location').':** '.$this->tableLocation);
+            $message->line(LiteralMailLine::labelled(__('game-tables::emails.registration.table_location'), $this->tableLocation));
         }
 
         if ($this->manageUrl !== null) {
