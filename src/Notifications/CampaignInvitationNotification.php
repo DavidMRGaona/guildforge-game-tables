@@ -8,6 +8,7 @@ use App\Application\Legal\Services\LegalMailNoticeServiceInterface;
 use App\Application\Mail\Contracts\HasMailCategory;
 use App\Application\Mail\Contracts\HasMailSubject;
 use App\Application\Mail\DTOs\MailSubjectDTO;
+use App\Application\Services\SiteBrandingServiceInterface;
 use App\Application\SiteNotifications\Contracts\HasSiteNotification;
 use App\Application\SiteNotifications\DTOs\SiteNotificationDTO;
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
@@ -109,7 +110,7 @@ final class CampaignInvitationNotification extends Notification implements HasMa
     {
         $entity = $this->noticeService()?->entity();
         $lines = [LiteralMailLine::translated('game-tables::emails.campaign_invitation.privacy_controller', [
-            'name' => $entity->name ?? (string) config('app.name'),
+            'name' => $entity->name ?? $this->siteName(),
         ])];
 
         if ($entity?->email !== null) {
@@ -134,7 +135,7 @@ final class CampaignInvitationNotification extends Notification implements HasMa
         $replacements = [
             ':inviter' => $this->inviterName,
             ':campaign' => $this->campaignTitle,
-            ':site' => $service?->entity()->name ?? (string) config('app.name'),
+            ':site' => $service?->entity()->name ?? $this->siteName(),
             ':days' => (string) self::EXPIRY_DAYS,
         ];
 
@@ -152,6 +153,14 @@ final class CampaignInvitationNotification extends Notification implements HasMa
         }
 
         return $paragraphs;
+    }
+
+    /**
+     * The association's name as the site shows it, never the installation's APP_NAME.
+     */
+    private function siteName(): string
+    {
+        return app(SiteBrandingServiceInterface::class)->siteName();
     }
 
     /**
