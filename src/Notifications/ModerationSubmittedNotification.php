@@ -10,6 +10,7 @@ use App\Application\Mail\DTOs\MailSubjectDTO;
 use App\Application\SiteNotifications\Contracts\HasSiteNotification;
 use App\Application\SiteNotifications\DTOs\SiteNotificationDTO;
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
+use App\Notifications\Support\LiteralMailLine;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -71,8 +72,8 @@ final class ModerationSubmittedNotification extends Notification implements HasM
             ->subject(__('game-tables::emails.moderation_submitted.subject', ['tableTitle' => $this->tableTitle]))
             ->greeting(__('game-tables::emails.moderation_submitted.greeting'))
             ->line(__('game-tables::emails.moderation_submitted.intro'))
-            ->line('**'.__('game-tables::emails.moderation_submitted.table_title').':** '.$this->tableTitle)
-            ->line('**'.__('game-tables::emails.moderation_submitted.created_by').':** '.$this->creatorName)
+            ->line(LiteralMailLine::labelled(__('game-tables::emails.moderation_submitted.table_title'), $this->tableTitle))
+            ->line(LiteralMailLine::labelled(__('game-tables::emails.moderation_submitted.created_by'), $this->creatorName))
             ->action(__('game-tables::emails.moderation_submitted.review_table'), $reviewUrl)
             ->line('')
             ->line(__('game-tables::emails.moderation_submitted.outro'));

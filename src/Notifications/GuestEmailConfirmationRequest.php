@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\GameTables\Notifications;
 
+use App\Notifications\Support\LiteralMailLine;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -35,10 +36,10 @@ final class GuestEmailConfirmationRequest extends Notification implements Should
 
     public function toMail(object $notifiable): MailMessage
     {
-        $message = (new MailMessage)
-            ->subject(__('game-tables::emails.guest_email_confirmation.subject', ['tableTitle' => $this->tableTitle]))
-            ->greeting(__('game-tables::emails.guest_email_confirmation.greeting', ['name' => $this->firstName]))
-            ->line(__('game-tables::emails.guest_email_confirmation.intro', ['tableTitle' => $this->tableTitle]));
+        $message = (new MailMessage)->subject(__('game-tables::emails.guest_email_confirmation.subject', ['tableTitle' => $this->tableTitle]));
+
+        LiteralMailLine::greeting($message, 'game-tables::emails.guest_email_confirmation.greeting', ['name' => $this->firstName])
+            ->line(LiteralMailLine::translated('game-tables::emails.guest_email_confirmation.intro', ['tableTitle' => $this->tableTitle]));
 
         if ($this->tableDate !== null) {
             $message->line('**'.__('game-tables::emails.guest_confirmation.table_date').':** '.$this->tableDate);

@@ -8,7 +8,6 @@ use App\Application\SiteNotifications\Contracts\HasSiteNotification;
 use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
-use Illuminate\Support\HtmlString;
 use Modules\GameTables\Notifications\CampaignJoinRequestAcceptedNotification;
 use Modules\GameTables\Notifications\CampaignJoinRequestReceivedNotification;
 use Modules\GameTables\Notifications\CampaignJoinRequestRejectedNotification;
@@ -47,7 +46,7 @@ final class CampaignRosterNotificationsTest extends ModuleTestCase
      */
     private function lines(MailMessage $mail): array
     {
-        return array_values(array_map(static fn (mixed $line): string => $line instanceof HtmlString ? html_entity_decode(strip_tags((string) $line)) : (string) $line, [...$mail->introLines, ...$mail->outroLines]));
+        return array_values(array_map(strval(...), [...$mail->introLines, ...$mail->outroLines]));
     }
 
     private function scheduled(bool $waiting = false): CampaignSessionScheduledNotification
@@ -71,9 +70,9 @@ final class CampaignRosterNotificationsTest extends ModuleTestCase
         $this->assertSame('¡Hola, John Doe!', $mail->greeting);
         $lines = $this->lines($mail);
         $this->assertContains('Se ha programado una nueva sesión de la campaña «Campaña de prueba» y ya tienes tu plaza.', $lines);
-        $this->assertContains('Mesa: Sesión 2', $lines);
+        $this->assertContains('**Mesa:** Sesión 2', $lines);
         $this->assertContains('**Fecha:** 08/11/2026 18:00', $lines);
-        $this->assertContains('Ubicación: Sala de juegos', $lines);
+        $this->assertContains('**Ubicación:** Sala de juegos', $lines);
         $this->assertContains('Si no puedes ir a una sesión, date de baja desde su ficha: seguirás en la campaña.', $lines);
         $this->assertSame('Ver sesión', $mail->actionText);
         $this->assertSame(url('/mesas/table-1'), $mail->actionUrl);
@@ -92,7 +91,7 @@ final class CampaignRosterNotificationsTest extends ModuleTestCase
     {
         $mail = $this->mail(new CampaignSessionScheduledNotification('John Doe', 'Campaña de prueba', 'table-1', 'Sesión 2', '08/11/2026 18:00', null, false));
 
-        $this->assertNotContains('Ubicación: Sala de juegos', $this->lines($mail));
+        $this->assertNotContains('**Ubicación:** Sala de juegos', $this->lines($mail));
         foreach ($this->lines($mail) as $line) {
             $this->assertStringNotContainsString('Ubicación', $line);
         }
@@ -266,9 +265,9 @@ final class CampaignRosterNotificationsTest extends ModuleTestCase
         $this->assertSame('¡Hola, John Doe!', $mail->greeting);
         $lines = $this->lines($mail);
         $this->assertContains('Hemos anotado que no vas a ir a esta sesión de la campaña «Campaña de prueba». Sigues en la campaña y en las demás sesiones.', $lines);
-        $this->assertContains('Mesa: Sesión 2', $lines);
+        $this->assertContains('**Mesa:** Sesión 2', $lines);
         $this->assertContains('**Fecha:** 08/11/2026 18:00', $lines);
-        $this->assertContains('Ubicación: Sala de juegos', $lines);
+        $this->assertContains('**Ubicación:** Sala de juegos', $lines);
         $this->assertContains('Si al final puedes ir, vuelve a apuntarte desde la página de la sesión con «Volver a apuntarme» mientras queden plazas libres y las inscripciones sigan abiertas.', $lines);
         $this->assertSame('Ver sesión', $mail->actionText);
         $this->assertSame(url('/mesas/table-1'), $mail->actionUrl);

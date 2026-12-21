@@ -160,6 +160,64 @@ final class EditableParticipantMailsTest extends ModuleTestCase
         $this->assertSame($this->text($before), $this->text($sent));
     }
 
+    /**
+     * Everyday punctuation in what people write (a hyphen, a full stop, brackets) is escaped in the
+     * HTML part and left as it is in the plain text part: both read exactly as before (game-tables#381).
+     */
+    #[DataProvider('unchangedMails')]
+    public function test_everyday_punctuation_reads_as_before(string $mail): void
+    {
+        [$notification, $before] = $this->sentAndBefore($mail, [
+            'name' => 'Ana-María (Bea)',
+            'title' => 'La cripta, parte 2.',
+            'location' => 'Sala 1.2 #3, planta -1!',
+            'campaign' => 'Crónicas del norte (II).',
+            'reason' => 'Ya está completa (lo siento).',
+        ]);
+
+        $sent = $notification->toMail(new AnonymousNotifiable);
+
+        $this->assertSame($before->subject, $sent->subject);
+        $this->assertSame((string) $before->render(), (string) $sent->render());
+        $this->assertSame($this->text($before), $this->text($sent));
+    }
+
+    /**
+     * The session's title and location and the rejection's reason were HTML blocks; as Markdown lines
+     * with their value literal, the HTML part is exactly the same (game-tables#381).
+     */
+    public function test_lines_once_written_as_html_read_the_same(): void
+    {
+        $html = static fn (string $label, string $value): HtmlString => new HtmlString('<p><strong>'.e(__($label)).':</strong> '.e($value).'</p>');
+        $sessionBefore = (new MailMessage)
+            ->subject(__('game-tables::emails.campaign_session_scheduled.subject', ['campaignTitle' => 'Crónicas del norte', 'date' => self::DATE]))
+            ->greeting(__('game-tables::emails.campaign_session_scheduled.greeting', ['name' => self::NAME]))
+            ->line(__('game-tables::emails.campaign_session_scheduled.intro', ['campaignTitle' => 'Crónicas del norte']))
+            ->line($html('game-tables::emails.campaign_session_scheduled.table_title', self::TITLE))
+            ->line('**'.__('game-tables::emails.campaign_session_scheduled.table_date').':** '.self::DATE)
+            ->line($html('game-tables::emails.campaign_session_scheduled.table_location', self::LOCATION))
+            ->line(__('game-tables::emails.campaign_session_scheduled.absence_hint'))
+            ->action(__('game-tables::emails.campaign_session_scheduled.view_session'), url('/mesas/'.self::TABLE_ID));
+        $session = $this->sessionMail(waiting: false)->toMail(new AnonymousNotifiable);
+
+        $this->assertSame((string) $sessionBefore->render(), (string) $session->render());
+        // In plain text their labels now read like the date's, the line between them
+        $title = __('game-tables::emails.campaign_session_scheduled.table_title');
+        $location = __('game-tables::emails.campaign_session_scheduled.table_location');
+        $this->assertSame(
+            str_replace(["{$title}: ", "{$location}: "], ["**{$title}:** ", "**{$location}:** "], $this->text($sessionBefore)),
+            $this->text($session),
+        );
+
+        [, $rejectedBefore] = $this->sentAndBefore('rejected');
+        $rejectedBefore->introLines[array_search(__('game-tables::emails.rejection.reason', ['reason' => 'Ya está completa']), $rejectedBefore->introLines, true)]
+            = new HtmlString('<p>'.e(__('game-tables::emails.rejection.reason', ['reason' => 'Ya está completa'])).'</p>');
+        $rejected = $this->rejected('Ya está completa')->toMail(new AnonymousNotifiable);
+
+        $this->assertSame((string) $rejectedBefore->render(), (string) $rejected->render());
+        $this->assertSame($this->text($rejectedBefore), $this->text($rejected));
+    }
+
     public function test_customized_subject_body_buttons_and_sign_off_keep_the_data_lines(): void
     {
         $this->save(ParticipantConfirmedEditableMail::class, new MailContentDocument(
@@ -520,31 +578,42 @@ final class EditableParticipantMailsTest extends ModuleTestCase
     }
 
     /**
-     * The notification as sent now and the mail as it was written before it became editable.
+     * The notification as sent now and the mail as it was written before it became editable, with
+     * the values as they are in the fixed lines.
      *
+     * @param  array{name?: string, title?: string, location?: string, campaign?: string, reason?: string}  $values
      * @return array{RegistrationConfirmation|GuestRegistrationConfirmation|ParticipantConfirmedNotification|TableReminderNotification|CampaignSessionScheduledNotification|WaitingListPromotionNotification|TableCancelledNotification|ParticipantRejectedNotification, MailMessage}
      */
-    private function sentAndBefore(string $mail): array
+    private function sentAndBefore(string $mail, array $values = []): array
     {
+        $v = $values + [
+            'name' => self::NAME,
+            'title' => self::TITLE,
+            'location' => self::LOCATION,
+            'campaign' => 'Crónicas del norte',
+            'reason' => 'Ya está completa',
+        ];
+        $name = $v['name'];
+        $title = $v['title'];
+        $location = $v['location'];
+        $campaign = $v['campaign'];
         $tableUrl = url('/mesas/'.self::TABLE_ID);
         $cancelUrl = route('gametables.cancel-confirmation', ['token' => self::TOKEN]);
-        $statusSubject = static fn (string $key): string => __("game-tables::emails.registration_status.subject_{$key}", ['tableTitle' => self::TITLE]);
-        $details = static function (MailMessage $message, string $prefix, ?string $date = self::DATE, ?string $location = self::LOCATION): MailMessage {
-            $message->line('**'.__("{$prefix}.table_title").':** '.self::TITLE);
-            if ($date !== null) {
-                $message->line('**'.__("{$prefix}.table_date").':** '.$date);
-            }
-            if ($location !== null) {
+        $statusSubject = static fn (string $key): string => __("game-tables::emails.registration_status.subject_{$key}", ['tableTitle' => $title]);
+        $details = static function (MailMessage $message, string $prefix, bool $bare = false) use ($title, $location): MailMessage {
+            $message->line('**'.__("{$prefix}.table_title").':** '.$title);
+            if (! $bare) {
+                $message->line('**'.__("{$prefix}.table_date").':** '.self::DATE);
                 $message->line('**'.__("{$prefix}.table_location").':** '.$location);
             }
 
             return $message;
         };
 
-        $registration = static function (string $status, string $line, bool $confirmed) use ($statusSubject, $details, $tableUrl): MailMessage {
+        $registration = static function (string $status, string $line, bool $confirmed) use ($statusSubject, $details, $tableUrl, $name): MailMessage {
             $message = (new MailMessage)
                 ->subject($statusSubject($status))
-                ->greeting(__('game-tables::emails.user_confirmation.greeting', ['name' => self::NAME]))
+                ->greeting(__('game-tables::emails.user_confirmation.greeting', ['name' => $name]))
                 ->line(__('game-tables::emails.user_confirmation.intro', ['role' => __('game-tables::emails.guest_confirmation.role_player')]))
                 ->line($line)
                 ->line(__('game-tables::emails.user_confirmation.details'));
@@ -557,10 +626,10 @@ final class EditableParticipantMailsTest extends ModuleTestCase
             return $message;
         };
 
-        $guest = static function (string $status, string $line) use ($statusSubject, $details, $tableUrl, $cancelUrl): MailMessage {
+        $guest = static function (string $status, string $line) use ($statusSubject, $details, $tableUrl, $cancelUrl, $name): MailMessage {
             $message = (new MailMessage)
                 ->subject($statusSubject($status))
-                ->greeting(__('game-tables::emails.guest_confirmation.greeting', ['name' => self::NAME]))
+                ->greeting(__('game-tables::emails.guest_confirmation.greeting', ['name' => $name]))
                 ->line(__('game-tables::emails.guest_confirmation.intro', ['role' => __('game-tables::emails.guest_confirmation.role_spectator')]))
                 ->line($line)
                 ->line(__('game-tables::emails.guest_confirmation.details'));
@@ -575,12 +644,12 @@ final class EditableParticipantMailsTest extends ModuleTestCase
                 ->line(__('game-tables::emails.guest_confirmation.gdpr_notice'));
         };
 
-        $confirmed = static function (?string $date, ?string $location) use ($details, $tableUrl): MailMessage {
+        $confirmed = static function (bool $bare) use ($details, $tableUrl, $name, $title): MailMessage {
             $message = (new MailMessage)
-                ->subject(__('game-tables::emails.confirmation.subject', ['tableTitle' => self::TITLE]))
-                ->greeting(__('game-tables::emails.confirmation.greeting', ['name' => self::NAME]))
-                ->line(__('game-tables::emails.confirmation.intro', ['tableTitle' => self::TITLE]));
-            $details($message, 'game-tables::emails.confirmation', $date, $location);
+                ->subject(__('game-tables::emails.confirmation.subject', ['tableTitle' => $title]))
+                ->greeting(__('game-tables::emails.confirmation.greeting', ['name' => $name]))
+                ->line(__('game-tables::emails.confirmation.intro', ['tableTitle' => $title]));
+            $details($message, 'game-tables::emails.confirmation', $bare);
 
             return $message
                 ->action(__('game-tables::emails.confirmation.view_table'), $tableUrl)
@@ -588,14 +657,14 @@ final class EditableParticipantMailsTest extends ModuleTestCase
                 ->line(__('game-tables::emails.confirmation.outro'));
         };
 
-        $reminder = static function (bool $guest) use ($cancelUrl): MailMessage {
+        $reminder = static function (bool $guest) use ($cancelUrl, $name, $title, $location): MailMessage {
             $message = (new MailMessage)
-                ->subject(__('game-tables::emails.table_reminder.subject', ['tableTitle' => self::TITLE, 'date' => self::DATE]))
+                ->subject(__('game-tables::emails.table_reminder.subject', ['tableTitle' => $title, 'date' => self::DATE]))
                 ->greeting($guest
                     ? __('game-tables::emails.table_reminder.greeting_anonymous')
-                    : __('game-tables::emails.table_reminder.greeting', ['name' => self::NAME]))
-                ->line(__('game-tables::emails.table_reminder.intro', ['tableTitle' => self::TITLE, 'date' => self::DATE]))
-                ->line('**'.__('game-tables::emails.table_reminder.location').':** '.self::LOCATION)
+                    : __('game-tables::emails.table_reminder.greeting', ['name' => $name]))
+                ->line(__('game-tables::emails.table_reminder.intro', ['tableTitle' => $title, 'date' => self::DATE]))
+                ->line('**'.__('game-tables::emails.table_reminder.location').':** '.$location)
                 ->action(__('game-tables::emails.table_reminder.view_table'), route('gametables.show', 'la-cripta-olvidada'));
 
             return $message->line($guest
@@ -604,22 +673,22 @@ final class EditableParticipantMailsTest extends ModuleTestCase
         };
 
         $session = static fn (bool $waiting): MailMessage => (new MailMessage)
-            ->subject(__('game-tables::emails.campaign_session_scheduled.subject', ['campaignTitle' => 'Crónicas del norte', 'date' => self::DATE]))
-            ->greeting(__('game-tables::emails.campaign_session_scheduled.greeting', ['name' => self::NAME]))
+            ->subject(__('game-tables::emails.campaign_session_scheduled.subject', ['campaignTitle' => $campaign, 'date' => self::DATE]))
+            ->greeting(__('game-tables::emails.campaign_session_scheduled.greeting', ['name' => $name]))
             ->line(__($waiting
                 ? 'game-tables::emails.campaign_session_scheduled.intro_waiting'
-                : 'game-tables::emails.campaign_session_scheduled.intro', ['campaignTitle' => 'Crónicas del norte']))
-            ->line(new HtmlString('<p><strong>'.e(__('game-tables::emails.campaign_session_scheduled.table_title')).':</strong> '.e(self::TITLE).'</p>'))
+                : 'game-tables::emails.campaign_session_scheduled.intro', ['campaignTitle' => $campaign]))
+            ->line('**'.__('game-tables::emails.campaign_session_scheduled.table_title').':** '.$title)
             ->line('**'.__('game-tables::emails.campaign_session_scheduled.table_date').':** '.self::DATE)
-            ->line(new HtmlString('<p><strong>'.e(__('game-tables::emails.campaign_session_scheduled.table_location')).':</strong> '.e(self::LOCATION).'</p>'))
+            ->line('**'.__('game-tables::emails.campaign_session_scheduled.table_location').':** '.$location)
             ->line(__('game-tables::emails.campaign_session_scheduled.absence_hint'))
             ->action(__('game-tables::emails.campaign_session_scheduled.view_session'), $tableUrl);
 
-        $promotion = static function (bool $confirmed) use ($details, $tableUrl): MailMessage {
+        $promotion = static function (bool $confirmed) use ($details, $tableUrl, $name, $title): MailMessage {
             $message = (new MailMessage)
-                ->subject(__('game-tables::emails.waiting_list_promotion.subject', ['tableTitle' => self::TITLE]))
-                ->greeting(__('game-tables::emails.waiting_list_promotion.greeting', ['name' => self::NAME]))
-                ->line(__('game-tables::emails.waiting_list_promotion.intro', ['tableTitle' => self::TITLE]));
+                ->subject(__('game-tables::emails.waiting_list_promotion.subject', ['tableTitle' => $title]))
+                ->greeting(__('game-tables::emails.waiting_list_promotion.greeting', ['name' => $name]))
+                ->line(__('game-tables::emails.waiting_list_promotion.intro', ['tableTitle' => $title]));
             $details($message, 'game-tables::emails.waiting_list_promotion');
 
             return $message
@@ -630,59 +699,65 @@ final class EditableParticipantMailsTest extends ModuleTestCase
                     : __('game-tables::emails.waiting_list_promotion.outro_pending'));
         };
 
-        $cancelled = static function () use ($details): MailMessage {
+        $cancelled = static function () use ($details, $name, $title): MailMessage {
             $message = (new MailMessage)
-                ->subject(__('game-tables::emails.table_cancelled.subject', ['tableTitle' => self::TITLE]))
-                ->greeting(__('game-tables::emails.table_cancelled.greeting', ['name' => self::NAME]))
-                ->line(__('game-tables::emails.table_cancelled.intro', ['tableTitle' => self::TITLE]))
+                ->subject(__('game-tables::emails.table_cancelled.subject', ['tableTitle' => $title]))
+                ->greeting(__('game-tables::emails.table_cancelled.greeting', ['name' => $name]))
+                ->line(__('game-tables::emails.table_cancelled.intro', ['tableTitle' => $title]))
                 ->line(__('game-tables::emails.table_cancelled.details'));
             $details($message, 'game-tables::emails.table_cancelled');
 
             return $message->line(__('game-tables::emails.table_cancelled.outro'));
         };
 
-        $rejected = static function (?string $reason) use ($details): MailMessage {
+        $rejected = static function (?string $reason) use ($details, $name, $title): MailMessage {
             $message = (new MailMessage)
-                ->subject(__('game-tables::emails.rejection.subject', ['tableTitle' => self::TITLE]))
-                ->greeting(__('game-tables::emails.rejection.greeting', ['name' => self::NAME]))
-                ->line(__('game-tables::emails.rejection.intro', ['tableTitle' => self::TITLE]));
+                ->subject(__('game-tables::emails.rejection.subject', ['tableTitle' => $title]))
+                ->greeting(__('game-tables::emails.rejection.greeting', ['name' => $name]))
+                ->line(__('game-tables::emails.rejection.intro', ['tableTitle' => $title]));
             $details($message, 'game-tables::emails.rejection');
             if ($reason !== null) {
-                $message->line(new HtmlString('<p>'.e(__('game-tables::emails.rejection.reason', ['reason' => $reason])).'</p>'));
+                $message->line(__('game-tables::emails.rejection.reason', ['reason' => $reason]));
             }
 
             return $message->line('')->line(__('game-tables::emails.rejection.outro'));
         };
 
         return match ($mail) {
-            'registration-confirmed' => [$this->registration(ParticipantStatus::Confirmed), $registration('confirmed', __('game-tables::emails.registration_status.confirmed'), true)],
-            'registration-waiting' => [$this->registration(ParticipantStatus::WaitingList), $registration('waiting_list', __('game-tables::emails.registration_status.waiting_list', ['position' => '3']), false)],
-            'registration-pending' => [$this->registration(ParticipantStatus::Pending), $registration('pending', __('game-tables::emails.registration_status.pending'), false)],
-            'guest-confirmed' => [$this->guestRegistration(ParticipantStatus::Confirmed), $guest('confirmed', __('game-tables::emails.registration_status.confirmed'))],
-            'guest-pending' => [$this->guestRegistration(ParticipantStatus::Pending), $guest('pending', __('game-tables::emails.registration_status.pending'))],
-            'participant-confirmed' => [$this->participantConfirmed(), $confirmed(self::DATE, self::LOCATION)],
-            'participant-confirmed-bare' => [new ParticipantConfirmedNotification(self::NAME, self::TABLE_ID, self::TITLE, null, null), $confirmed(null, null)],
-            'reminder' => [$this->reminder(guest: false), $reminder(false)],
-            'reminder-guest' => [$this->reminder(guest: true), $reminder(true)],
-            'session' => [$this->sessionMail(waiting: false), $session(false)],
-            'session-waiting' => [$this->sessionMail(waiting: true), $session(true)],
-            'promotion' => [new WaitingListPromotionNotification(self::NAME, self::TABLE_ID, self::TITLE, self::DATE, self::LOCATION), $promotion(true)],
-            'promotion-pending' => [new WaitingListPromotionNotification(self::NAME, self::TABLE_ID, self::TITLE, self::DATE, self::LOCATION, confirmed: false), $promotion(false)],
-            'cancelled' => [$this->cancelled(), $cancelled()],
-            'rejected' => [$this->rejected('Ya está completa'), $rejected('Ya está completa')],
-            'rejected-no-reason' => [$this->rejected(null), $rejected(null)],
+            'registration-confirmed' => [$this->registration(ParticipantStatus::Confirmed, $v), $registration('confirmed', __('game-tables::emails.registration_status.confirmed'), true)],
+            'registration-waiting' => [$this->registration(ParticipantStatus::WaitingList, $v), $registration('waiting_list', __('game-tables::emails.registration_status.waiting_list', ['position' => '3']), false)],
+            'registration-pending' => [$this->registration(ParticipantStatus::Pending, $v), $registration('pending', __('game-tables::emails.registration_status.pending'), false)],
+            'guest-confirmed' => [$this->guestRegistration(ParticipantStatus::Confirmed, $v), $guest('confirmed', __('game-tables::emails.registration_status.confirmed'))],
+            'guest-pending' => [$this->guestRegistration(ParticipantStatus::Pending, $v), $guest('pending', __('game-tables::emails.registration_status.pending'))],
+            'participant-confirmed' => [new ParticipantConfirmedNotification($name, self::TABLE_ID, $title, self::DATE, $location), $confirmed(false)],
+            'participant-confirmed-bare' => [new ParticipantConfirmedNotification($name, self::TABLE_ID, $title, null, null), $confirmed(true)],
+            'reminder' => [$this->reminder(false, $v), $reminder(false)],
+            'reminder-guest' => [$this->reminder(true, $v), $reminder(true)],
+            'session' => [$this->sessionMail(false, $v), $session(false)],
+            'session-waiting' => [$this->sessionMail(true, $v), $session(true)],
+            'promotion' => [new WaitingListPromotionNotification($name, self::TABLE_ID, $title, self::DATE, $location), $promotion(true)],
+            'promotion-pending' => [new WaitingListPromotionNotification($name, self::TABLE_ID, $title, self::DATE, $location, confirmed: false), $promotion(false)],
+            'cancelled' => [new TableCancelledNotification($name, $title, self::DATE, $location, self::TABLE_ID), $cancelled()],
+            'rejected' => [new ParticipantRejectedNotification($name, $title, self::DATE, $location, $v['reason'], self::TABLE_ID), $rejected($v['reason'])],
+            'rejected-no-reason' => [new ParticipantRejectedNotification($name, $title, self::DATE, $location, null, self::TABLE_ID), $rejected(null)],
             default => throw new InvalidArgumentException("Unknown mail {$mail}"),
         };
     }
 
-    private function registration(ParticipantStatus $status): RegistrationConfirmation
+    /**
+     * @param  array{name: string, title: string, location: string}  $v
+     */
+    private function registration(ParticipantStatus $status, array $v = ['name' => self::NAME, 'title' => self::TITLE, 'location' => self::LOCATION]): RegistrationConfirmation
     {
-        return new RegistrationConfirmation(self::NAME, self::TABLE_ID, self::TITLE, self::DATE, self::LOCATION, 'player', $status, $status === ParticipantStatus::WaitingList ? 3 : null);
+        return new RegistrationConfirmation($v['name'], self::TABLE_ID, $v['title'], self::DATE, $v['location'], 'player', $status, $status === ParticipantStatus::WaitingList ? 3 : null);
     }
 
-    private function guestRegistration(ParticipantStatus $status): GuestRegistrationConfirmation
+    /**
+     * @param  array{name: string, title: string, location: string}  $v
+     */
+    private function guestRegistration(ParticipantStatus $status, array $v = ['name' => self::NAME, 'title' => self::TITLE, 'location' => self::LOCATION]): GuestRegistrationConfirmation
     {
-        return new GuestRegistrationConfirmation(self::NAME, self::TABLE_ID, self::TITLE, self::DATE, self::LOCATION, self::TOKEN, 'spectator', $status);
+        return new GuestRegistrationConfirmation($v['name'], self::TABLE_ID, $v['title'], self::DATE, $v['location'], self::TOKEN, 'spectator', $status);
     }
 
     private function participantConfirmed(): ParticipantConfirmedNotification
@@ -690,22 +765,28 @@ final class EditableParticipantMailsTest extends ModuleTestCase
         return new ParticipantConfirmedNotification(self::NAME, self::TABLE_ID, self::TITLE, self::DATE, self::LOCATION);
     }
 
-    private function reminder(bool $guest): TableReminderNotification
+    /**
+     * @param  array{name: string, title: string, location: string}  $v
+     */
+    private function reminder(bool $guest, array $v = ['name' => self::NAME, 'title' => self::TITLE, 'location' => self::LOCATION]): TableReminderNotification
     {
         return new TableReminderNotification(
-            participantName: $guest ? '' : self::NAME,
-            tableTitle: self::TITLE,
+            participantName: $guest ? '' : $v['name'],
+            tableTitle: $v['title'],
             tableSlug: 'la-cripta-olvidada',
             tableDate: self::DATE,
-            tableLocation: self::LOCATION,
+            tableLocation: $v['location'],
             cancellationToken: $guest ? self::TOKEN : null,
             tableId: self::TABLE_ID,
         );
     }
 
-    private function sessionMail(bool $waiting): CampaignSessionScheduledNotification
+    /**
+     * @param  array{name: string, title: string, location: string, campaign: string}  $v
+     */
+    private function sessionMail(bool $waiting, array $v = ['name' => self::NAME, 'title' => self::TITLE, 'location' => self::LOCATION, 'campaign' => 'Crónicas del norte']): CampaignSessionScheduledNotification
     {
-        return new CampaignSessionScheduledNotification(self::NAME, 'Crónicas del norte', self::TABLE_ID, self::TITLE, self::DATE, self::LOCATION, $waiting, self::CAMPAIGN_ID);
+        return new CampaignSessionScheduledNotification($v['name'], $v['campaign'], self::TABLE_ID, $v['title'], self::DATE, $v['location'], $waiting, self::CAMPAIGN_ID);
     }
 
     private function cancelled(): TableCancelledNotification

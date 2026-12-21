@@ -10,6 +10,7 @@ use App\Application\Mail\DTOs\MailSubjectDTO;
 use App\Application\SiteNotifications\Contracts\HasSiteNotification;
 use App\Application\SiteNotifications\DTOs\SiteNotificationDTO;
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
+use App\Notifications\Support\LiteralMailLine;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -73,7 +74,7 @@ final class WaitingListPromotionGmNotification extends Notification implements H
         $message = (new MailMessage)
             ->subject(__('game-tables::emails.waiting_list_promotion_gm.subject', ['tableTitle' => $this->tableTitle]))
             ->greeting(__('game-tables::emails.waiting_list_promotion_gm.greeting'))
-            ->line(__('game-tables::emails.waiting_list_promotion_gm.intro', [
+            ->line(LiteralMailLine::translated('game-tables::emails.waiting_list_promotion_gm.intro', [
                 'name' => $this->participantName,
                 'tableTitle' => $this->tableTitle,
             ]));
@@ -86,14 +87,14 @@ final class WaitingListPromotionGmNotification extends Notification implements H
                 : 'game-tables::emails.waiting_list_promotion_gm.pending'));
         }
 
-        $message->line('**'.__('game-tables::emails.waiting_list_promotion_gm.table_title').':** '.$this->tableTitle);
+        $message->line(LiteralMailLine::labelled(__('game-tables::emails.waiting_list_promotion_gm.table_title'), $this->tableTitle));
 
         if ($this->tableDate !== null) {
             $message->line('**'.__('game-tables::emails.waiting_list_promotion_gm.table_date').':** '.$this->tableDate);
         }
 
         if ($this->tableLocation !== null) {
-            $message->line('**'.__('game-tables::emails.waiting_list_promotion_gm.table_location').':** '.$this->tableLocation);
+            $message->line(LiteralMailLine::labelled(__('game-tables::emails.waiting_list_promotion_gm.table_location'), $this->tableLocation));
         }
 
         if ($manageUrl !== null) {

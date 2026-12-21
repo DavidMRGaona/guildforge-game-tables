@@ -9,6 +9,7 @@ use App\Application\Mail\Contracts\HasMailSubject;
 use App\Application\Mail\DTOs\MailSubjectDTO;
 use App\Application\SiteNotifications\Contracts\HasSiteNotification;
 use App\Application\SiteNotifications\DTOs\SiteNotificationDTO;
+use App\Notifications\Support\LiteralMailLine;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -54,20 +55,20 @@ final class CancellationConfirmation extends Notification implements HasMailCate
     {
         $tableUrl = url("/mesas/{$this->tableId}");
 
-        $message = (new MailMessage)
-            ->subject(__('game-tables::emails.cancellation_confirmation.subject', ['tableTitle' => $this->tableTitle]))
-            ->greeting(__('game-tables::emails.cancellation_confirmation.greeting', ['name' => $this->participantName]))
+        $message = (new MailMessage)->subject(__('game-tables::emails.cancellation_confirmation.subject', ['tableTitle' => $this->tableTitle]));
+
+        LiteralMailLine::greeting($message, 'game-tables::emails.cancellation_confirmation.greeting', ['name' => $this->participantName])
             ->line(__('game-tables::emails.cancellation_confirmation.intro'))
             ->line(__('game-tables::emails.cancellation_confirmation.details'));
 
-        $message->line('**'.__('game-tables::emails.cancellation_confirmation.table_title').':** '.$this->tableTitle);
+        $message->line(LiteralMailLine::labelled(__('game-tables::emails.cancellation_confirmation.table_title'), $this->tableTitle));
 
         if ($this->tableDate !== null) {
             $message->line('**'.__('game-tables::emails.cancellation_confirmation.table_date').':** '.$this->tableDate);
         }
 
         if ($this->tableLocation !== null) {
-            $message->line('**'.__('game-tables::emails.cancellation_confirmation.table_location').':** '.$this->tableLocation);
+            $message->line(LiteralMailLine::labelled(__('game-tables::emails.cancellation_confirmation.table_location'), $this->tableLocation));
         }
 
         return $message

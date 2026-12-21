@@ -9,6 +9,7 @@ use App\Application\Mail\Contracts\HasMailSubject;
 use App\Application\Mail\DTOs\MailSubjectDTO;
 use App\Application\SiteNotifications\Contracts\HasSiteNotification;
 use App\Application\SiteNotifications\DTOs\SiteNotificationDTO;
+use App\Notifications\Support\LiteralMailLine;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -59,20 +60,20 @@ final class OrganizationCancellationNotification extends Notification implements
     {
         $tableUrl = url("/mesas/{$this->tableId}");
 
-        $message = (new MailMessage)
-            ->subject(__('game-tables::emails.organization_cancellation.subject', ['tableTitle' => $this->tableTitle]))
-            ->greeting(__('game-tables::emails.organization_cancellation.greeting', ['name' => $this->participantName]))
-            ->line(__('game-tables::emails.organization_cancellation.intro', ['tableTitle' => $this->tableTitle]))
+        $message = (new MailMessage)->subject(__('game-tables::emails.organization_cancellation.subject', ['tableTitle' => $this->tableTitle]));
+
+        LiteralMailLine::greeting($message, 'game-tables::emails.organization_cancellation.greeting', ['name' => $this->participantName])
+            ->line(LiteralMailLine::translated('game-tables::emails.organization_cancellation.intro', ['tableTitle' => $this->tableTitle]))
             ->line(__('game-tables::emails.organization_cancellation.details'));
 
-        $message->line('**'.__('game-tables::emails.organization_cancellation.table_title').':** '.$this->tableTitle);
+        $message->line(LiteralMailLine::labelled(__('game-tables::emails.organization_cancellation.table_title'), $this->tableTitle));
 
         if ($this->tableDate !== null) {
             $message->line('**'.__('game-tables::emails.organization_cancellation.table_date').':** '.$this->tableDate);
         }
 
         if ($this->tableLocation !== null) {
-            $message->line('**'.__('game-tables::emails.organization_cancellation.table_location').':** '.$this->tableLocation);
+            $message->line(LiteralMailLine::labelled(__('game-tables::emails.organization_cancellation.table_location'), $this->tableLocation));
         }
 
         $message

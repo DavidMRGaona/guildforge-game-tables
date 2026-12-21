@@ -10,6 +10,7 @@ use App\Application\Mail\DTOs\MailSubjectDTO;
 use App\Application\SiteNotifications\Contracts\HasSiteNotification;
 use App\Application\SiteNotifications\DTOs\SiteNotificationDTO;
 use App\Notifications\Support\EditableMailMessage;
+use App\Notifications\Support\LiteralMailLine;
 use App\Notifications\Support\ParticipantInformationMail;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -85,20 +86,21 @@ final class RegistrationConfirmation extends Notification implements HasMailCate
             'table_url' => $tableUrl,
         ]);
 
-        $message = EditableMailMessage::subject(new MailMessage, $content, $this->registrationStatusSubject($this->status, $this->tableTitle))
-            ->greeting(__('game-tables::emails.user_confirmation.greeting', ['name' => $this->participantName]))
+        $message = EditableMailMessage::subject(new MailMessage, $content, $this->registrationStatusSubject($this->status, $this->tableTitle));
+
+        LiteralMailLine::greeting($message, 'game-tables::emails.user_confirmation.greeting', ['name' => $this->participantName])
             ->line(__('game-tables::emails.user_confirmation.intro', ['role' => $roleLabel]))
             ->line($this->registrationStatusLine($this->status, $this->waitingListPosition))
             ->line(__('game-tables::emails.user_confirmation.details'));
 
-        $message->line('**'.__('game-tables::emails.user_confirmation.table_title').':** '.$this->tableTitle);
+        $message->line(LiteralMailLine::labelled(__('game-tables::emails.user_confirmation.table_title'), $this->tableTitle));
 
         if ($this->tableDate !== null) {
             $message->line('**'.__('game-tables::emails.user_confirmation.table_date').':** '.$this->tableDate);
         }
 
         if ($this->tableLocation !== null) {
-            $message->line('**'.__('game-tables::emails.user_confirmation.table_location').':** '.$this->tableLocation);
+            $message->line(LiteralMailLine::labelled(__('game-tables::emails.user_confirmation.table_location'), $this->tableLocation));
         }
 
         // As on the page: a spot or the waiting list reads it, a pending registration does not yet

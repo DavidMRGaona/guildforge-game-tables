@@ -9,6 +9,7 @@ use App\Application\Mail\Contracts\HasMailSubject;
 use App\Application\Mail\DTOs\MailSubjectDTO;
 use App\Application\SiteNotifications\Contracts\HasSiteNotification;
 use App\Application\SiteNotifications\DTOs\SiteNotificationDTO;
+use App\Notifications\Support\LiteralMailLine;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -53,14 +54,14 @@ final class ModerationApprovedNotification extends Notification implements HasMa
     {
         $tableUrl = url("/mesas/{$this->tableId}");
 
-        $message = (new MailMessage)
-            ->subject(__('game-tables::emails.moderation_approved.subject', ['tableTitle' => $this->tableTitle]))
-            ->greeting(__('game-tables::emails.moderation_approved.greeting', ['name' => $this->userName]))
-            ->line(__('game-tables::emails.moderation_approved.intro', ['tableTitle' => $this->tableTitle]))
-            ->line('**'.__('game-tables::emails.moderation_approved.table_title').':** '.$this->tableTitle);
+        $message = (new MailMessage)->subject(__('game-tables::emails.moderation_approved.subject', ['tableTitle' => $this->tableTitle]));
+
+        LiteralMailLine::greeting($message, 'game-tables::emails.moderation_approved.greeting', ['name' => $this->userName])
+            ->line(LiteralMailLine::translated('game-tables::emails.moderation_approved.intro', ['tableTitle' => $this->tableTitle]))
+            ->line(LiteralMailLine::labelled(__('game-tables::emails.moderation_approved.table_title'), $this->tableTitle));
 
         if ($this->notes !== null && $this->notes !== '') {
-            $message->line('**'.__('game-tables::emails.moderation_approved.notes_label').':** '.$this->notes);
+            $message->line(LiteralMailLine::labelled(__('game-tables::emails.moderation_approved.notes_label'), $this->notes));
         }
 
         return $message

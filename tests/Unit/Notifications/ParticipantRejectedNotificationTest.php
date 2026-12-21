@@ -26,15 +26,18 @@ final class ParticipantRejectedNotificationTest extends TestCase
 
     public function test_the_reason_is_a_line_with_its_text_escaped(): void
     {
-        $lines = $this->lines(new ParticipantRejectedNotification(
+        $notification = new ParticipantRejectedNotification(
             participantName: 'John Doe',
             tableTitle: 'Test Table',
             tableDate: null,
             tableLocation: null,
             reason: 'Sin plazas <b>para novatos</b>',
-        ));
+        );
+        $html = (string) $notification->toMail(new AnonymousNotifiable)->render();
 
-        $this->assertContains('<p>Motivo: Sin plazas &lt;b&gt;para novatos&lt;/b&gt;</p>', $lines);
+        $this->assertContains('Motivo: Sin plazas <b>para novatos</b>', $this->lines($notification));
+        $this->assertStringContainsString('Motivo: Sin plazas &lt;b&gt;para novatos&lt;/b&gt;', $html);
+        $this->assertStringNotContainsString('<b>para', $html);
     }
 
     public function test_without_a_reason_there_is_no_reason_line(): void

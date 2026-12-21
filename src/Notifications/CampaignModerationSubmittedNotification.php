@@ -10,6 +10,7 @@ use App\Application\Mail\DTOs\MailSubjectDTO;
 use App\Application\SiteNotifications\Contracts\HasSiteNotification;
 use App\Application\SiteNotifications\DTOs\SiteNotificationDTO;
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
+use App\Notifications\Support\LiteralMailLine;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -70,8 +71,8 @@ final class CampaignModerationSubmittedNotification extends Notification impleme
             ->subject(__('game-tables::emails.campaign_moderation_submitted.subject', ['campaignTitle' => $this->campaignTitle]))
             ->greeting(__('game-tables::emails.campaign_moderation_submitted.greeting'))
             ->line(__('game-tables::emails.campaign_moderation_submitted.intro'))
-            ->line('**'.__('game-tables::emails.campaign_moderation_submitted.campaign_title').':** '.$this->campaignTitle)
-            ->line('**'.__('game-tables::emails.campaign_moderation_submitted.created_by').':** '.$this->creatorName)
+            ->line(LiteralMailLine::labelled(__('game-tables::emails.campaign_moderation_submitted.campaign_title'), $this->campaignTitle))
+            ->line(LiteralMailLine::labelled(__('game-tables::emails.campaign_moderation_submitted.created_by'), $this->creatorName))
             ->action(__('game-tables::emails.campaign_moderation_submitted.review_campaign'), $reviewUrl)
             ->line('')
             ->line(__('game-tables::emails.campaign_moderation_submitted.outro'));

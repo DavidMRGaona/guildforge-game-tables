@@ -8,7 +8,9 @@ use App\Application\Legal\Services\LegalMailNoticeServiceInterface;
 use App\Application\Services\SettingsServiceInterface;
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
 use DateTimeImmutable;
+use Illuminate\Mail\Markdown;
 use Illuminate\Notifications\AnonymousNotifiable;
+use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 use Modules\GameTables\Domain\Entities\CampaignInvitation;
@@ -145,12 +147,16 @@ final class CampaignInvitationMailsTest extends ModuleTestCase
         });
     }
 
+    /** The HTML part, as the person's mail program gets it */
     private function invitationText(): string
     {
-        $mail = (new CampaignInvitationNotification('John <b>Doe</b>', 'Campaña de prueba', 'campana-de-prueba', self::TOKEN, '04/11/2026'))
-            ->toMail(new AnonymousNotifiable);
+        return (string) $this->invitationMail()->render();
+    }
 
-        return implode("\n", array_map(strval(...), $mail->introLines))."\n".implode("\n", array_map(strval(...), $mail->outroLines));
+    private function invitationMail(): MailMessage
+    {
+        return (new CampaignInvitationNotification('John <b>Doe</b>', 'Campaña de prueba', 'campana-de-prueba', self::TOKEN, '04/11/2026'))
+            ->toMail(new AnonymousNotifiable);
     }
 
     private function requireLegalNotices(): void
@@ -214,6 +220,11 @@ final class CampaignInvitationMailsTest extends ModuleTestCase
         $this->assertStringContainsString('De John &lt;b&gt;Doe&lt;/b&gt;', $text);
         $this->assertStringNotContainsString('<b>Doe', $text);
         $this->assertStringNotContainsString('&amp;lt;', $text);
+
+        // The plain text part says it as it was written
+        $mail = $this->invitationMail();
+        $plain = (string) $this->app->make(Markdown::class)->renderText((string) $mail->markdown, $mail->data());
+        $this->assertStringContainsString('De John <b>Doe</b>', $plain);
     }
 
     public function test_the_email_keeps_the_default_lines_without_the_core_service(): void
