@@ -84,6 +84,7 @@ return [
 
     'calendar' => [
         'source_label' => 'Partidas',
+        'children' => '1 partida|:count partidas',
         'meta' => [
             'game_system' => 'Sistema de juego',
             'game_master' => 'Director de juego',

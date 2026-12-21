@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\GameTables\Tests\Unit\Infrastructure\Calendar;
 
 use App\Application\Calendar\DTOs\CalendarEntryDTO;
+use App\Application\Calendar\DTOs\CalendarEntryReferenceDTO;
 use App\Domain\Calendar\Enums\CalendarSourceColor;
 use DateTimeImmutable;
 use Modules\GameTables\Application\DTOs\GameTableListDTO;
@@ -303,6 +304,53 @@ final class GameTableCalendarSourceTest extends TestCase
         );
 
         $this->assertTrue($entries[0]->details['isFull']);
+    }
+
+    // A table of an event hangs from that event in the calendar (#387)
+    public function test_an_entry_of_a_table_with_an_event_hangs_from_that_event(): void
+    {
+        $queryService = $this->createStub(GameTableQueryServiceInterface::class);
+        $queryService->method('getUpcomingTables')->willReturn([$this->makeListDTO(['eventId' => 'event-1'])]);
+
+        $entry = (new GameTableCalendarSource($queryService))->findByDateRange(
+            new DateTimeImmutable('2026-09-01'),
+            new DateTimeImmutable('2026-09-30'),
+        )[0];
+
+        $this->assertInstanceOf(CalendarEntryReferenceDTO::class, $entry->parent);
+        $this->assertSame('event', $entry->parent->sourceType);
+        $this->assertSame('event-1', $entry->parent->id);
+    }
+
+    public function test_a_looked_up_entry_of_a_table_with_an_event_hangs_from_that_event(): void
+    {
+        $queryService = $this->createStub(GameTableQueryServiceInterface::class);
+        $queryService->method('findPubliclyListed')->willReturn($this->makeListDTO(['eventId' => 'event-1']));
+
+        $entry = (new GameTableCalendarSource($queryService))->findEntry('table-1');
+
+        $this->assertInstanceOf(CalendarEntryDTO::class, $entry);
+        $this->assertSame('event-1', $entry->parent?->id);
+    }
+
+    public function test_an_entry_of_a_table_without_an_event_hangs_from_nothing(): void
+    {
+        $queryService = $this->createStub(GameTableQueryServiceInterface::class);
+        $queryService->method('getUpcomingTables')->willReturn([$this->makeListDTO(['eventId' => null])]);
+
+        $entry = (new GameTableCalendarSource($queryService))->findByDateRange(
+            new DateTimeImmutable('2026-09-01'),
+            new DateTimeImmutable('2026-09-30'),
+        )[0];
+
+        $this->assertNull($entry->parent);
+    }
+
+    public function test_children_icon_is_the_dice(): void
+    {
+        $source = new GameTableCalendarSource($this->createStub(GameTableQueryServiceInterface::class));
+
+        $this->assertSame('dice', $source->childrenIcon());
     }
 
     /**

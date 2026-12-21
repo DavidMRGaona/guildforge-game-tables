@@ -77,6 +77,7 @@ return [
 
     'calendar' => [
         'source_label' => 'Game tables',
+        'children' => '1 game|:count games',
         'meta' => [
             'game_system' => 'Game system',
             'game_master' => 'Game master',

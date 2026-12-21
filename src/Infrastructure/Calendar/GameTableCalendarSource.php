@@ -6,14 +6,16 @@ namespace Modules\GameTables\Infrastructure\Calendar;
 
 use App\Application\Calendar\Contracts\CalendarEntryLookupInterface;
 use App\Application\Calendar\Contracts\CalendarEntrySourceInterface;
+use App\Application\Calendar\Contracts\NamesCalendarChildren;
 use App\Application\Calendar\DTOs\CalendarEntryDTO;
+use App\Application\Calendar\DTOs\CalendarEntryReferenceDTO;
 use App\Domain\Calendar\Enums\CalendarSourceColor;
 use DateInterval;
 use DateTimeImmutable;
 use Modules\GameTables\Application\DTOs\GameTableListDTO;
 use Modules\GameTables\Application\Services\GameTableQueryServiceInterface;
 
-final readonly class GameTableCalendarSource implements CalendarEntryLookupInterface, CalendarEntrySourceInterface
+final readonly class GameTableCalendarSource implements CalendarEntryLookupInterface, CalendarEntrySourceInterface, NamesCalendarChildren
 {
     public function __construct(
         private GameTableQueryServiceInterface $gameTableQueryService,
@@ -32,6 +34,16 @@ final readonly class GameTableCalendarSource implements CalendarEntryLookupInter
     public function color(): CalendarSourceColor
     {
         return CalendarSourceColor::Accent;
+    }
+
+    public function childrenLabel(int $count): string
+    {
+        return trans_choice('game-tables::messages.calendar.children', $count, ['count' => $count]);
+    }
+
+    public function childrenIcon(): string
+    {
+        return 'dice';
     }
 
     /**
@@ -91,6 +103,7 @@ final readonly class GameTableCalendarSource implements CalendarEntryLookupInter
                 'imagePublicId' => $table->imagePublicId,
                 'meta' => $this->meta($table),
             ],
+            parent: $table->eventId !== null ? new CalendarEntryReferenceDTO('event', $table->eventId) : null,
         );
     }
 
