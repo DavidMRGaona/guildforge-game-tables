@@ -238,6 +238,18 @@ final class CampaignInvitationMailsTest extends ModuleTestCase
         $this->assertStringContainsString('Origen: tu email nos lo ha facilitado John &lt;b&gt;Doe&lt;/b&gt;.', $text);
     }
 
+    public function test_without_the_core_service_the_site_is_the_association_name(): void
+    {
+        $this->requireLegalNotices();
+        unset($this->app[LegalMailNoticeServiceInterface::class]);
+        app(SettingsServiceInterface::class)->set('guild_name', 'Asociación del sitio');
+
+        $text = $this->invitationText();
+
+        $this->assertStringContainsString('Responsable: Asociación del sitio', $text);
+        $this->assertStringNotContainsString('Gremio de prueba', $text);
+    }
+
     public function test_a_resend_in_the_meantime_skips_the_stale_email(): void
     {
         $repository = app(CampaignInvitationRepositoryInterface::class);
