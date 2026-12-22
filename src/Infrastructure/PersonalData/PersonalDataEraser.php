@@ -1,0 +1,96 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\GameTables\Infrastructure\PersonalData;
+
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Carbon;
+use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\GameMasterModel;
+use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\ParticipantModel;
+use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\ParticipantStatusLogModel;
+
+/**
+ * Takes the person out of registrations, their history and directors' records, leaving the rows:
+ * seats, statuses, places in the waiting list and who directs what do not change. The one place
+ * that does it, for an erasure somebody asked for and for the guests' retention period alike.
+ *
+ * Query updates on purpose: nothing listens to these columns, and the rows stop naming anybody even
+ * if a listener would fail.
+ */
+final readonly class PersonalDataEraser
+{
+    /**
+     * Registrations of an account: they stay tied to it, since the core makes it anonymous.
+     */
+    public function eraseRegistrationsOf(string $userId): void
+    {
+        ParticipantModel::query()->where('user_id', $userId)->update($this->blank(ParticipantModel::personalColumns()));
+        ParticipantStatusLogModel::query()->where('participant_user_id', $userId)->update(['reason' => null]);
+    }
+
+    /**
+     * @param  Builder<ParticipantModel>  $guests  registrations without an account
+     */
+    public function eraseGuests(Builder $guests): int
+    {
+        // Read first: the update takes away what the query finds them by
+        $ids = (clone $guests)->whereNull('user_id')->pluck('id');
+        $erased = 0;
+
+        foreach ($ids->chunk(500) as $chunk) {
+            $this->eraseHistory(ParticipantStatusLogModel::query()->whereIn('participant_id', $chunk->all()));
+            $erased += ParticipantModel::query()
+                ->whereKey($chunk->all())
+                ->update(['first_name' => $this->guestName(), ...$this->blank(ParticipantModel::personalColumns(), except: 'first_name')]);
+        }
+
+        return $erased;
+    }
+
+    /**
+     * @param  Builder<ParticipantStatusLogModel>  $history  of guests; rows of accounts are left alone
+     */
+    public function eraseHistory(Builder $history): int
+    {
+        return $history->whereNull('participant_user_id')
+            ->whereNotNull('guest_name')
+            ->where(fn (Builder $named): Builder => $named->where('guest_name', '<>', $this->guestName())->orWhereNotNull('reason'))
+            ->update(['guest_name' => $this->guestName(), 'reason' => null]);
+    }
+
+    /**
+     * @param  Builder<GameMasterModel>  $directors  with no account
+     */
+    public function eraseExternalDirectors(Builder $directors): int
+    {
+        // Never without a name: a form drops the directors that have neither an account nor a name
+        return $directors->whereNull('user_id')
+            ->update(['first_name' => $this->guestName(), ...$this->blank(GameMasterModel::personalColumns(), except: 'first_name')]);
+    }
+
+    public function eraseDirectorRecordsOf(string $userId): void
+    {
+        GameMasterModel::query()->where('user_id', $userId)->update($this->blank(GameMasterModel::personalColumns()));
+    }
+
+    /**
+     * What stands where a name was. Stored, so every page, list and search shows it without knowing.
+     */
+    public function guestName(): string
+    {
+        return __('game-tables::personal_data.guest');
+    }
+
+    /**
+     * @param  list<string>  $columns
+     * @return array<string, Carbon|null>
+     */
+    private function blank(array $columns, ?string $except = null): array
+    {
+        return [
+            ...array_fill_keys(array_values(array_diff($columns, [$except])), null),
+            'anonymized_at' => Carbon::now(),
+        ];
+    }
+}

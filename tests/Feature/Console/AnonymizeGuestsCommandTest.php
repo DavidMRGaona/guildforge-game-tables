@@ -1,0 +1,367 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\GameTables\Tests\Feature\Console;
+
+use App\Application\Privacy\Services\RetentionPolicyInterface;
+use App\Domain\Privacy\Enums\RetentionPeriodKey;
+use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
+use Carbon\CarbonImmutable;
+use Illuminate\Console\Scheduling\Event as ScheduledTask;
+use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Contracts\Console\Kernel;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Modules\GameTables\Application\Services\GameTableServiceInterface;
+use Modules\GameTables\Console\Commands\AnonymizeGuestsCommand;
+use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\CampaignModel;
+use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\GameMasterModel;
+use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\GameTableModel;
+use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\ParticipantModel;
+use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\ParticipantStatusLogModel;
+use Modules\GameTables\Tests\Support\BuildsTablesAndCampaigns;
+use Tests\Support\Modules\ModuleTestCase;
+use Tests\Support\Privacy\FakeRetentionPolicy;
+
+/**
+ * Guests and external directors lose their names once what they took part in is past the retention
+ * period: 90 days in these tests, counted from noon of the 1st of December 2026.
+ */
+final class AnonymizeGuestsCommandTest extends ModuleTestCase
+{
+    use BuildsTablesAndCampaigns;
+
+    protected ?string $moduleName = 'game-tables';
+
+    protected bool $autoEnableModule = true;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        // The module is booted after the console application exists
+        $this->app->make(Kernel::class)->registerCommand($this->app->make(AnonymizeGuestsCommand::class));
+        config()->set('modules.settings.game-tables', []);
+        $this->travelTo(CarbonImmutable::parse('2026-12-01 12:00:00'));
+        $this->policy(FakeRetentionPolicy::defaults());
+    }
+
+    public function test_the_guests_of_a_table_past_the_period_lose_their_data_and_keep_their_seat(): void
+    {
+        $table = $this->tableEndedDaysAgo(91);
+        $guest = $this->guest($table);
+        $member = $this->makeParticipant($table, ['user_id' => UserModel::factory()->create()->id, 'notes' => 'Llevo pizza']);
+
+        $this->artisan('game-tables:anonymize-guests')
+            ->expectsOutput('Anonymized 1 guest registration(s) and 0 external director(s), failed 0.')
+            ->assertSuccessful();
+
+        $guest->refresh();
+        $this->assertSame('Invitado/a', $guest->display_name);
+        foreach (['last_name', 'email', 'phone', 'notes', 'cancellation_token', 'fingerprint'] as $column) {
+            $this->assertNull($guest->getAttribute($column), $column);
+        }
+        $this->assertSame('confirmed', $guest->status->value);
+        $this->assertSame(['Invitado/a'], ParticipantStatusLogModel::query()->where('participant_id', $guest->id)->pluck('guest_name')->all());
+        $this->assertSame('Llevo pizza', $member->refresh()->notes, 'An account keeps its registrations while it exists.');
+        $this->assertNull($member->anonymized_at);
+    }
+
+    public function test_a_table_within_the_period_is_left_alone(): void
+    {
+        $guest = $this->guest($this->tableEndedDaysAgo(89));
+
+        $this->artisan('game-tables:anonymize-guests')->assertSuccessful();
+
+        $this->assertSame('Ana', $guest->refresh()->first_name);
+    }
+
+    public function test_the_period_counts_from_the_end_of_the_table_not_from_its_start(): void
+    {
+        // Ninety days since it started, less than ninety since it ended
+        $guest = $this->guest($this->makeTable(['starts_at' => now()->subDays(90)->subHour(), 'duration_minutes' => 240, 'status' => 'completed']));
+
+        $this->artisan('game-tables:anonymize-guests')->assertSuccessful();
+
+        $this->assertSame('Ana', $guest->refresh()->first_name);
+    }
+
+    public function test_a_table_nobody_marked_as_completed_has_ended_all_the_same(): void
+    {
+        $guest = $this->guest($this->tableEndedDaysAgo(91, ['status' => 'scheduled']));
+
+        $this->artisan('game-tables:anonymize-guests')->assertSuccessful();
+
+        $this->assertSame('Invitado/a', $guest->refresh()->first_name);
+    }
+
+    public function test_a_cancelled_table_counts_from_its_cancellation(): void
+    {
+        $this->travelTo(CarbonImmutable::parse('2026-08-01 12:00:00'));
+        $table = $this->makeTable(['starts_at' => CarbonImmutable::parse('2026-12-20 18:00:00')]);
+        $guest = $this->guest($table);
+        $this->app->make(GameTableServiceInterface::class)->cancel($table->id);
+        $this->assertSame('2026-08-01 12:00:00', $table->refresh()->cancelled_at?->format('Y-m-d H:i:s'));
+
+        $this->travelTo(CarbonImmutable::parse('2026-10-30 11:00:00'));
+        // Something else saved on it does not put the period off
+        GameTableModel::query()->findOrFail($table->id)->update(['location' => 'Sala 2']);
+        $this->artisan('game-tables:anonymize-guests')->assertSuccessful();
+        $this->assertSame('Ana', $guest->refresh()->first_name);
+
+        $this->travelTo(CarbonImmutable::parse('2026-10-31 12:00:00'));
+        $this->artisan('game-tables:anonymize-guests')->assertSuccessful();
+        $this->assertSame('Invitado/a', $guest->refresh()->first_name);
+    }
+
+    public function test_a_table_cancelled_before_the_moment_was_kept_counts_from_its_last_change_or_its_end(): void
+    {
+        $future = $this->guest($this->oldCancelledTable(['starts_at' => now()->addMonth()], updatedDaysAgo: 91));
+        $recent = $this->guest($this->oldCancelledTable(['starts_at' => now()->addMonth()], updatedDaysAgo: 10));
+        // Edited yesterday, but its time was over long ago
+        $edited = $this->guest($this->oldCancelledTable(['starts_at' => now()->subDays(200)], updatedDaysAgo: 1));
+
+        $this->artisan('game-tables:anonymize-guests')->assertSuccessful();
+
+        $this->assertSame('Invitado/a', $future->refresh()->first_name);
+        $this->assertSame('Ana', $recent->refresh()->first_name);
+        $this->assertSame('Invitado/a', $edited->refresh()->first_name);
+    }
+
+    public function test_the_history_of_a_registration_staff_deleted_loses_the_name_too(): void
+    {
+        $guest = $this->guest($this->tableEndedDaysAgo(91));
+        ParticipantStatusLogModel::query()->update(['reason' => 'Ana no puede venir']);
+        ParticipantModel::query()->whereKey($guest->id)->delete();
+
+        $this->artisan('game-tables:anonymize-guests')->assertSuccessful();
+
+        $this->assertDatabaseHas('gametables_participant_status_log', ['participant_id' => null, 'guest_name' => 'Invitado/a', 'reason' => null]);
+        $this->assertDatabaseMissing('gametables_participant_status_log', ['guest_name' => 'Ana García']);
+    }
+
+    public function test_an_external_director_waits_until_everything_they_direct_is_over(): void
+    {
+        $director = $this->externalDirector();
+        $this->directTable($director, $this->tableEndedDaysAgo(200));
+        $last = $this->tableEndedDaysAgo(50);
+        $this->directTable($director, $last);
+
+        $this->artisan('game-tables:anonymize-guests')->assertSuccessful();
+        $this->assertSame('Ana', $director->refresh()->first_name);
+
+        $this->travelTo(now()->addDays(41));
+        $this->artisan('game-tables:anonymize-guests')
+            ->expectsOutput('Anonymized 0 guest registration(s) and 1 external director(s), failed 0.')
+            ->assertSuccessful();
+
+        $director->refresh();
+        $this->assertSame('Invitado/a', $director->display_name);
+        $this->assertNull($director->email);
+        $this->assertNull($director->phone);
+        $this->assertNull($director->notes);
+        $this->assertTrue($last->localGameMasters()->whereKey($director->id)->exists());
+    }
+
+    public function test_the_director_of_a_campaign_nobody_closed_is_left_alone(): void
+    {
+        $director = $this->externalDirector();
+        $campaign = $this->makeCampaign(['status' => 'on_hold']);
+        $this->directCampaign($director, $campaign);
+        $this->tableEndedDaysAgo(400, ['campaign_id' => $campaign->id]);
+
+        $this->artisan('game-tables:anonymize-guests')->assertSuccessful();
+
+        $this->assertSame('Ana', $director->refresh()->first_name);
+    }
+
+    public function test_the_guests_of_a_session_go_even_if_its_campaign_is_still_open(): void
+    {
+        $guest = $this->guest($this->tableEndedDaysAgo(91, ['campaign_id' => $this->makeCampaign()->id]));
+
+        $this->artisan('game-tables:anonymize-guests')->assertSuccessful();
+
+        $this->assertSame('Invitado/a', $guest->refresh()->first_name);
+    }
+
+    public function test_a_campaign_counts_from_when_it_was_closed_and_from_its_last_session(): void
+    {
+        $this->travelTo(CarbonImmutable::parse('2026-08-01 12:00:00'));
+        $director = $this->externalDirector();
+        $campaign = $this->makeCampaign();
+        $this->directCampaign($director, $campaign);
+        $this->makeTable(['campaign_id' => $campaign->id, 'starts_at' => CarbonImmutable::parse('2026-08-20 18:00:00')]);
+        $campaign->update(['status' => 'completed']);
+        $this->assertNotNull($campaign->refresh()->ended_at);
+
+        $this->travelTo(CarbonImmutable::parse('2026-11-10 12:00:00'));
+        $this->artisan('game-tables:anonymize-guests')->assertSuccessful();
+        $this->assertSame('Ana', $director->refresh()->first_name, 'Its last session is within the period.');
+
+        $this->travelTo(CarbonImmutable::parse('2026-11-19 12:00:00'));
+        $this->artisan('game-tables:anonymize-guests')->assertSuccessful();
+        $this->assertSame('Invitado/a', $director->refresh()->first_name);
+    }
+
+    public function test_a_campaign_reopened_forgets_when_it_was_closed(): void
+    {
+        $campaign = $this->makeCampaign(['status' => 'completed']);
+        $this->assertNotNull($campaign->refresh()->ended_at);
+
+        CampaignModel::query()->findOrFail($campaign->id)->update(['status' => 'active']);
+
+        $this->assertNull($campaign->refresh()->ended_at);
+    }
+
+    public function test_an_external_director_left_on_nothing_counts_from_the_last_change(): void
+    {
+        $old = $this->externalDirector();
+        GameMasterModel::query()->whereKey($old->id)->toBase()->update(['updated_at' => now()->subDays(91)]);
+        $recent = $this->externalDirector();
+
+        $this->artisan('game-tables:anonymize-guests')->assertSuccessful();
+
+        $this->assertSame('Invitado/a', $old->refresh()->first_name);
+        $this->assertSame('Ana', $recent->refresh()->first_name);
+    }
+
+    public function test_the_director_record_of_an_account_is_left_alone(): void
+    {
+        $director = $this->externalDirector(['user_id' => UserModel::factory()->create()->id]);
+        $this->directTable($director, $this->tableEndedDaysAgo(400));
+
+        $this->artisan('game-tables:anonymize-guests')->assertSuccessful();
+
+        $this->assertSame('Ana', $director->refresh()->first_name);
+    }
+
+    public function test_the_period_chosen_by_the_site_applies(): void
+    {
+        $this->policy(FakeRetentionPolicy::defaults()->with(RetentionPeriodKey::GuestAnonymization, 30));
+        $guest = $this->guest($this->tableEndedDaysAgo(31));
+
+        $this->artisan('game-tables:anonymize-guests')->assertSuccessful();
+
+        $this->assertSame('Invitado/a', $guest->refresh()->first_name);
+    }
+
+    public function test_nothing_is_touched_with_the_period_switched_off(): void
+    {
+        $this->policy(FakeRetentionPolicy::defaults()->disabled(RetentionPeriodKey::GuestAnonymization));
+        $table = $this->tableEndedDaysAgo(2000);
+        $guest = $this->guest($table);
+        $director = $this->externalDirector();
+        $this->directTable($director, $table);
+
+        $this->artisan('game-tables:anonymize-guests')->assertSuccessful();
+
+        $this->assertSame('Ana', $guest->refresh()->first_name);
+        $this->assertSame('Ana', $director->refresh()->first_name);
+    }
+
+    public function test_nothing_is_touched_when_the_period_cannot_be_read(): void
+    {
+        $this->policy(FakeRetentionPolicy::defaults()->failing());
+        $guest = $this->guest($this->tableEndedDaysAgo(2000));
+
+        $this->artisan('game-tables:anonymize-guests')->assertFailed();
+
+        $this->assertSame('Ana', $guest->refresh()->first_name);
+    }
+
+    public function test_running_again_changes_nothing(): void
+    {
+        $guest = $this->guest($this->tableEndedDaysAgo(91));
+        $this->artisan('game-tables:anonymize-guests')->assertSuccessful();
+        $before = $guest->refresh()->getAttributes();
+
+        $this->travelTo(now()->addDay());
+        $this->artisan('game-tables:anonymize-guests')
+            ->expectsOutput('Anonymized 0 guest registration(s) and 0 external director(s), failed 0.')
+            ->assertSuccessful();
+
+        $this->assertSame($before, $guest->refresh()->getAttributes());
+    }
+
+    public function test_a_table_that_fails_does_not_stop_the_rest_and_nobody_is_named_in_the_log(): void
+    {
+        Log::spy();
+        $broken = $this->guest($this->tableEndedDaysAgo(100));
+        $fine = $this->guest($this->tableEndedDaysAgo(100));
+        DB::listen(static function ($query) use ($broken): void {
+            if (str_starts_with($query->sql, 'update') && in_array($broken->id, $query->bindings, true)) {
+                throw new \RuntimeException('Failed for Ana García');
+            }
+        });
+
+        $this->artisan('game-tables:anonymize-guests')
+            ->expectsOutput('Anonymized 1 guest registration(s) and 0 external director(s), failed 1.')
+            ->assertSuccessful();
+
+        $this->assertSame('Ana', $broken->refresh()->first_name);
+        $this->assertSame('Invitado/a', $fine->refresh()->first_name);
+        Log::shouldHaveReceived('error')->once()->withArgs(static fn (string $message, array $context): bool => ! str_contains($message.json_encode($context), 'Ana'));
+    }
+
+    public function test_it_runs_every_day(): void
+    {
+        $task = collect($this->app->make(Schedule::class)->events())
+            ->first(static fn (ScheduledTask $event): bool => str_contains((string) $event->command, 'game-tables:anonymize-guests'));
+
+        $this->assertInstanceOf(ScheduledTask::class, $task);
+        $this->assertSame('0 0 * * *', $task->expression);
+    }
+
+    private function policy(FakeRetentionPolicy $policy): void
+    {
+        $this->app->instance(RetentionPolicyInterface::class, $policy);
+    }
+
+    /**
+     * @param  array<string, mixed>  $overrides
+     */
+    private function tableEndedDaysAgo(int $days, array $overrides = []): GameTableModel
+    {
+        return $this->makeTable(['starts_at' => now()->subDays($days)->subMinutes(240), 'duration_minutes' => 240, 'status' => 'completed', ...$overrides]);
+    }
+
+    /**
+     * @param  array<string, mixed>  $overrides
+     */
+    private function oldCancelledTable(array $overrides, int $updatedDaysAgo): GameTableModel
+    {
+        $table = $this->makeTable(['status' => 'cancelled', ...$overrides]);
+        GameTableModel::query()->whereKey($table->id)->toBase()->update(['cancelled_at' => null, 'updated_at' => now()->subDays($updatedDaysAgo)]);
+
+        return $table->refresh();
+    }
+
+    private function guest(GameTableModel $table): ParticipantModel
+    {
+        return $this->makeParticipant($table, [
+            'first_name' => 'Ana',
+            'last_name' => 'García',
+            'email' => 'ana@example.test',
+            'phone' => '600 000 000',
+            'notes' => 'Llego tarde',
+            'cancellation_token' => hash('sha256', $table->id),
+            'fingerprint' => hash('sha256', 'device'),
+        ]);
+    }
+
+    /**
+     * @param  array<string, mixed>  $overrides
+     */
+    private function externalDirector(array $overrides = []): GameMasterModel
+    {
+        return $this->makeDirector([
+            'first_name' => 'Ana',
+            'last_name' => 'García',
+            'email' => 'ana@example.test',
+            'phone' => '600 000 000',
+            'notes' => 'Trae su pantalla',
+            ...$overrides,
+        ]);
+    }
+}

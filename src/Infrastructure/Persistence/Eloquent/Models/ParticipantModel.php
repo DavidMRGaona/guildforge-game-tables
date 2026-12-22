@@ -15,6 +15,7 @@ use Modules\GameTables\Domain\Enums\GuestConfirmationMode;
 use Modules\GameTables\Domain\Enums\ParticipantCancellationReason;
 use Modules\GameTables\Domain\Enums\ParticipantRole;
 use Modules\GameTables\Domain\Enums\ParticipantStatus;
+use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\Concerns\StaysAnonymized;
 use Modules\GameTables\Infrastructure\Services\AccountPublicName;
 
 /**
@@ -41,6 +42,7 @@ use Modules\GameTables\Infrastructure\Services\AccountPublicName;
  * @property string|null $fingerprint
  * @property bool $from_roster
  * @property ParticipantCancellationReason|null $cancellation_reason
+ * @property Carbon|null $anonymized_at
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property-read UserModel|null $user
@@ -49,6 +51,7 @@ use Modules\GameTables\Infrastructure\Services\AccountPublicName;
 final class ParticipantModel extends Model
 {
     use HasUuids;
+    use StaysAnonymized;
     use StoresInstantsInStorageTimezone;
 
     protected $table = 'gametables_participants';
@@ -104,7 +107,14 @@ final class ParticipantModel extends Model
             'reminder_sent_at' => 'datetime',
             'from_roster' => 'boolean',
             'cancellation_reason' => ParticipantCancellationReason::class,
+            'anonymized_at' => 'datetime',
         ];
+    }
+
+    public static function personalColumns(): array
+    {
+        // The tokens are in the person's mails and the fingerprint is their device's
+        return ['first_name', 'last_name', 'email', 'phone', 'notes', 'cancellation_token', 'confirmation_token', 'fingerprint'];
     }
 
     /**

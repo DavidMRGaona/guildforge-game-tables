@@ -62,6 +62,7 @@ final class EditCampaign extends EditRecord
                 'notify_by_email' => $gm->notify_by_email,
                 'is_name_public' => $gm->is_name_public,
                 'notes' => $gm->notes,
+                'is_anonymized' => $gm->isAnonymized(),
             ];
         }
 

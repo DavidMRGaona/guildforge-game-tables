@@ -73,6 +73,7 @@ use Modules\GameTables\Domain\Enums\Tone;
  * @property string|null $image_public_id
  * @property FrontendCreationStatus|null $frontend_creation_status
  * @property string|null $moderation_notes
+ * @property Carbon|null $cancelled_at
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
@@ -172,8 +173,19 @@ final class GameTableModel extends Model
             'delegates_registrations' => 'boolean',
             'is_published' => 'boolean',
             'published_at' => 'datetime',
+            'cancelled_at' => 'datetime',
             'frontend_creation_status' => FrontendCreationStatus::class,
         ];
+    }
+
+    protected static function booted(): void
+    {
+        // Whatever saves the status, the moment of the cancellation stays with it
+        self::saving(static function (self $table): void {
+            if ($table->isDirty('status')) {
+                $table->cancelled_at = $table->status === TableStatus::Cancelled ? Carbon::now() : null;
+            }
+        });
     }
 
     /**

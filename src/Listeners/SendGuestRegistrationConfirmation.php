@@ -20,6 +20,11 @@ final readonly class SendGuestRegistrationConfirmation
 
     public function handle(GuestRegistered $event): void
     {
+        // A guest added without an address, or whose data was erased
+        if ($event->email === '') {
+            return;
+        }
+
         $gameTable = $this->gameTableRepository->find(new GameTableId($event->gameTableId));
 
         if (! $gameTable instanceof GameTable) {

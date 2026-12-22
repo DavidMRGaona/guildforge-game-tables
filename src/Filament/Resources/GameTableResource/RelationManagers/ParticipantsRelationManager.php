@@ -358,6 +358,21 @@ final class ParticipantsRelationManager extends RelationManager
         return ! $this->isReadOnly() && $this->canManageParticipants();
     }
 
+    private function refuseToEditAnonymized(ParticipantModel $record, EditAction $action): void
+    {
+        if (! ParticipantModel::query()->whereKey($record->getKey())->whereNotNull('anonymized_at')->exists()) {
+            return;
+        }
+
+        Notification::make()
+            ->title(__('game-tables::personal_data.panel.participant_not_editable'))
+            ->body(__('game-tables::personal_data.panel.participant_not_editable_body'))
+            ->warning()
+            ->send();
+
+        $action->cancel();
+    }
+
     private function notifySeatsFull(TableFullException $exception): void
     {
         Notification::make()
@@ -624,6 +639,10 @@ final class ParticipantsRelationManager extends RelationManager
                         }),
 
                     EditAction::make()
+                        // Everything it edits is personal data, and an erased person never comes back:
+                        // asked when it opens and again when saved, for a form that was already open
+                        ->beforeFormFilled(fn (ParticipantModel $record, EditAction $action) => $this->refuseToEditAnonymized($record, $action))
+                        ->before(fn (ParticipantModel $record, EditAction $action) => $this->refuseToEditAnonymized($record, $action))
                         ->mutateDataUsing(function (array $data): array {
                             // One guest per email and table, whatever the case it is typed in (as on registration)
                             if (isset($data['email']) && is_string($data['email'])) {

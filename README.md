@@ -169,7 +169,7 @@ Cada mesa suelta tiene en el panel la casilla **El director gestiona las inscrip
 
 #### Historial de inscripciones
 
-La pestaña **Historial de inscripciones** de la mesa en el panel (solo para la organización, no para los directores) registra cada cambio de estado: quién lo hizo (una cuenta, el propio inscrito o el sistema, como en las promociones desde la lista de espera y las caducidades), cuándo y con qué motivo. Los nombres se leen en el momento de mostrarlos, así que una cuenta anonimizada aparece como anonimizada; los de los invitados se conservan tal cual. El comando `game-tables:prune-participant-status-log`, programado a diario, borra el historial 12 meses después del inicio de la mesa.
+La pestaña **Historial de inscripciones** de la mesa en el panel (solo para la organización, no para los directores) registra cada cambio de estado: quién lo hizo (una cuenta, el propio inscrito o el sistema, como en las promociones desde la lista de espera y las caducidades), cuándo y con qué motivo. Los nombres se leen en el momento de mostrarlos, así que una cuenta anonimizada aparece como anonimizada; los de los invitados se conservan hasta que pasa su plazo de conservación (ver [Datos personales](#datos-personales)). El comando `game-tables:prune-participant-status-log`, programado a diario, borra el historial 12 meses después del inicio de la mesa.
 
 ### Cambio de estado automático
 
@@ -661,6 +661,28 @@ El módulo registra sus permisos con el prefijo `gametables:` (por ejemplo `game
 
 El módulo no propone ningún permiso a `editor`, que es el rol de contenido: se conceden en **Roles** a los roles de función que cree la asociación (por ejemplo, gestión de partidas); habilitar el módulo no asigna ninguno. Los administradores tienen acceso completo. La dirección de una campaña gestiona su plantilla desde la web sin ningún permiso del panel. Los autores gestionan sus propias mesas y campañas desde «Mis mesas» y «Mis campañas»; solo pueden editarlas, enviarlas a revisión o borrarlas mientras no estén publicadas y estén en borrador o rechazadas.
 
+## Datos personales
+
+El módulo cumple el contrato de datos personales del core (`docs/modules/personal-data.md`, core ≥ 3.117) con cinco fuentes en `src/Infrastructure/PersonalData/Sources`:
+
+| Fuente | Qué guarda | Al borrar |
+|---|---|---|
+| `game-tables.participants` | Inscripciones (`gametables_participants`) y su historial (`gametables_participant_status_log`) | Se conservan la plaza, el estado y el puesto en la lista. Los invitados pasan a «Invitado/a» |
+| `game-tables.directors` | Fichas de dirección (`gametables_game_masters`) | La ficha sigue en sus mesas y campañas, sin datos. Los externos pasan a «Invitado/a» |
+| `game-tables.campaigns` | Plantillas y solicitudes para unirse | Se vacían el mensaje y el motivo |
+| `game-tables.invitations` | Invitaciones recibidas y enviadas | Las recibidas se borran, las enviadas pierden el nombre. El registro de envíos (HMAC) sigue 30 días |
+| `game-tables.creations` | Mesas y campañas creadas, notas de revisión y email de avisos | Se vacían las notas y el email. Lo publicado se queda |
+
+Una cuenta se busca por su id y, si su email está verificado, también por él. Un email sin cuenta solo alcanza sus filas de invitado. Nada de lo exportado nombra a otras personas ni dice que un director oculta su nombre.
+
+**Plazo de conservación.** `game-tables:anonymize-guests`, a diario, borra los datos de invitados y directores externos cuando pasa el plazo «Anonimizar a los invitados tras la actividad» de la página **Privacidad** del core. Con el plazo desactivado, o si no se puede leer, no toca nada. El plazo cuenta así (`ActivityEnd`):
+
+- **Mesa o sesión**: desde el final de su horario (inicio más duración), diga lo que diga su estado, o desde su cancelación (`cancelled_at`) si fue antes.
+- **Campaña**: desde que se completa o se cancela (`ended_at`), o desde el final de su última sesión si es posterior. Una campaña que nadie ha cerrado no ha terminado.
+- **Director externo**: desde el final de todo lo que dirige.
+
+**No vuelven.** Una fila con `anonymized_at` no admite datos personales, la guarde quien la guarde (`StaysAnonymized`): ni un formulario que ya estaba abierto ni la sincronización de directores traen de vuelta a la persona.
+
 ## Comandos
 
 ```bash
@@ -670,6 +692,7 @@ php artisan gametables:generate-slugs --force    # regenera también los existen
 php artisan game-tables:update-statuses          # inicia y completa las mesas según su hora (programado cada cinco minutos)
 php artisan game-tables:expire-guest-registrations  # caduca invitados sin confirmar y borra huellas de mesas terminadas (programado cada cinco minutos)
 php artisan game-tables:prune-campaign-invitations  # borra las invitaciones caducadas o de campañas que ya no están abiertas y los registros de envíos de más de 30 días (programado a diario)
+php artisan game-tables:anonymize-guests         # borra los datos de invitados y directores externos pasado su plazo de conservación (programado a diario)
 php artisan game-tables:prune-participant-status-log  # borra el historial de inscripciones 12 meses después del inicio de la mesa (programado a diario)
 ```
 
