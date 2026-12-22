@@ -18,7 +18,7 @@ Un evento puede reunir varias mesas: una jornada de rol, unas jornadas abiertas 
 1. En el menú lateral, abre **Contenido** y elige **Eventos**.
 2. Entra en el evento.
 3. Baja hasta la pestaña **Configuración de mesas**.
-4. Al terminar, pulsa **Guardar configuración**. Sale el aviso «Configuración guardada».
+4. Al terminar, pulsa **Guardar configuración**. Sale el aviso "Configuración guardada".
 
 La pestaña aparece si puedes ver las mesas o cambiar la configuración del módulo de mesas. Para cambiarla necesitas el permiso de esa configuración: sin él, ves los campos bloqueados y no aparece el botón **Guardar configuración**.
 
@@ -35,7 +35,7 @@ En **Modo de programación**:
 - **Horario libre**: cada mesa elige su hora dentro del evento.
 - **Por turnos**: cada mesa elige uno de los turnos que definas.
 
-Con **Por turnos**, añade cada turno en **Turnos** con su **Nombre del turno** (por ejemplo «Mañana»), su **Hora de inicio**, su **Hora de fin** y, si quieres, un **Máximo de mesas**. Cuando un turno llega a su máximo, la web lo da por completo y no deja crear más mesas en él. Si el evento dura varios días, elige también el **Día** de cada turno (el primero, si no eliges otro); en un evento de un solo día, los turnos van en ese día. Si la **Hora de fin** no es posterior a la **Hora de inicio**, el turno acaba al día siguiente: por ejemplo, de 22:00 a 02:00.
+Con **Por turnos**, añade cada turno en **Turnos** con su **Nombre del turno** (por ejemplo "Mañana"), su **Hora de inicio**, su **Hora de fin** y, si quieres, un **Máximo de mesas**. Cuando un turno llega a su máximo, la web lo da por completo y no deja crear más mesas en él. Si el evento dura varios días, elige también el **Día** de cada turno (el primero, si no eliges otro). En un evento de un solo día, los turnos van en ese día. Si la **Hora de fin** no es posterior a la **Hora de inicio**, el turno acaba al día siguiente: por ejemplo, de 22:00 a 02:00.
 
 ## Ubicación
 
@@ -79,6 +79,6 @@ Por ejemplo: con apertura el día 10 y 3 días de ventaja, la junta puede crear 
 
 - La web no muestra **Crear partida** en el evento: comprueba que **Habilitar mesas para este evento** está activado y guardado, y que el evento está publicado y aún no ha terminado.
 - Alguien no puede crear aunque el evento está abierto: no cumple la regla (la general o la del evento), o aún no ha llegado su fecha.
-- **«El horario «…» ya no admite más mesas»**: ese turno llegó a su **Máximo de mesas**. Súbelo o añade otro turno.
+- **El horario "…" ya no admite más mesas**: ese turno llegó a su **Máximo de mesas**. Súbelo o añade otro turno.
 
 [[action:filament.admin.resources.events.index|Ver los eventos]]

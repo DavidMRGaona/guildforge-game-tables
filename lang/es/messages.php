@@ -146,10 +146,10 @@ return [
     */
     'publication_lock' => [
         'heading' => 'No se puede publicar todavía',
-        'table_not_submitted' => 'Esta mesa se creó desde la web y su autor aún no la ha enviado a revisión. Se publicará cuando la envíe desde «Mis mesas» y se apruebe; hasta entonces nadie puede publicarla desde el panel, tenga el rol que tenga.',
-        'table_returned' => 'Esta mesa se devolvió a su autor para que la corrija. Se publicará cuando la vuelva a enviar desde «Mis mesas» y se apruebe; hasta entonces nadie puede publicarla desde el panel, tenga el rol que tenga.',
-        'campaign_not_submitted' => 'Esta campaña se creó desde la web y su autor aún no la ha enviado a revisión. Se publicará cuando la envíe desde «Mis campañas» y se apruebe; hasta entonces nadie puede publicarla desde el panel, tenga el rol que tenga.',
-        'campaign_returned' => 'Esta campaña se devolvió a su autor para que la corrija. Se publicará cuando la vuelva a enviar desde «Mis campañas» y se apruebe; hasta entonces nadie puede publicarla desde el panel, tenga el rol que tenga.',
+        'table_not_submitted' => 'Esta mesa se creó desde la web y su autor aún no la ha enviado a revisión. Se publicará cuando la envíe desde "Mis mesas" y se apruebe. Hasta entonces nadie puede publicarla desde el panel, tenga el rol que tenga.',
+        'table_returned' => 'Esta mesa se devolvió a su autor para que la corrija. Se publicará cuando la vuelva a enviar desde "Mis mesas" y se apruebe. Hasta entonces nadie puede publicarla desde el panel, tenga el rol que tenga.',
+        'campaign_not_submitted' => 'Esta campaña se creó desde la web y su autor aún no la ha enviado a revisión. Se publicará cuando la envíe desde "Mis campañas" y se apruebe. Hasta entonces nadie puede publicarla desde el panel, tenga el rol que tenga.',
+        'campaign_returned' => 'Esta campaña se devolvió a su autor para que la corrija. Se publicará cuando la vuelva a enviar desde "Mis campañas" y se apruebe. Hasta entonces nadie puede publicarla desde el panel, tenga el rol que tenga.',
     ],
 
     /*
@@ -236,7 +236,7 @@ return [
         'registration_closes_at_help' => 'Como muy tarde, el inicio de la mesa (o su final, si admite inscripciones durante la partida). Las bajas de los participantes se cierran siempre al inicio.',
         'auto_confirm' => 'Confirmar automáticamente',
         'accepts_registrations_in_progress' => 'Permitir inscripciones durante la partida',
-        'accepts_registrations_in_progress_help' => 'Admite inscripciones desde el inicio hasta el final de la partida, aunque no se haya pulsado «Iniciar», solo con plazas libres: sin lista de espera ni bajas',
+        'accepts_registrations_in_progress_help' => 'Admite inscripciones desde el inicio hasta el final de la partida, aunque no se haya pulsado "Iniciar", solo con plazas libres: sin lista de espera ni bajas',
         'delegates_registrations' => 'El director gestiona las inscripciones',
         'delegates_registrations_help' => 'Los directores con cuenta podrán ver los inscritos y aprobar o rechazar las solicitudes pendientes desde la web. La administración conserva todos sus permisos.',
         'notification_email' => 'Email de notificaciones',
@@ -245,7 +245,7 @@ return [
         'is_published_help' => 'Controla la visibilidad pública de la mesa. Las inscripciones se abren automáticamente según las fechas configuradas.',
         'is_published_campaign_help' => 'Controla la visibilidad pública de la campaña.',
         'is_published_not_submitted' => 'El autor aún no la ha enviado a revisión.',
-        'is_published_pending_review' => 'Está pendiente de revisión: apruébala o recházala con «Aprobar» o «Rechazar».',
+        'is_published_pending_review' => 'Está pendiente de revisión: apruébala o recházala con "Aprobar" o "Rechazar".',
         'is_published_returned' => 'Se devolvió a su autor y aún no la ha vuelto a enviar a revisión.',
         'published_at' => 'Fecha de publicación',
         'notes' => 'Notas',
@@ -287,12 +287,12 @@ return [
         'gm_role' => 'Rol',
         'custom_title' => 'Título personalizado',
         'custom_title_placeholder' => 'Ej: Dungeon Master, Narrador...',
-        'custom_title_help' => 'Si lo dejas vacío, el director principal usa el título del sistema de juego y el co-director, «Co-director»',
+        'custom_title_help' => 'Si lo dejas vacío, el director principal usa el título del sistema de juego y el co-director, "Co-director"',
         'notify_by_email' => 'Notificar por email',
         'is_name_public' => 'Nombre visible públicamente',
         'game_master_title' => 'Título del director de juego',
         'game_master_title_help' => 'Lo que se muestra del director principal de sus mesas y campañas cuando no tiene un título propio. Ej: Dungeon Master, Keeper, Narrador, Árbitro...',
-        'publisher_is_active_help' => 'Solo las editoriales activas se ofrecen al elegir la editorial de un sistema de juego; los sistemas que ya la tienen la conservan',
+        'publisher_is_active_help' => 'Solo las editoriales activas se ofrecen al elegir la editorial de un sistema de juego. Los sistemas que ya la tienen la conservan',
 
         // Participant type fields
         'participant_type' => 'Tipo',
@@ -549,9 +549,9 @@ return [
             'membership_enabled' => 'Acceso anticipado para el rol :role',
             'membership_enabled_help' => 'Quienes tienen el rol de socio elegido en la configuración del sitio pueden inscribirse antes de la apertura, según los días de acceso anticipado de cada mesa. No depende del módulo de gestión de socios',
             'waiting_list_enabled' => 'Lista de espera',
-            'waiting_list_enabled_help' => 'Con las plazas de jugador completas, los jugadores pueden apuntarse a la lista de espera. Cada plaza liberada pasa automáticamente al primero de la lista hasta el inicio de la partida (o hasta el cierre de inscripciones, si es anterior); después, la promoción automática se detiene y el director puede promover a mano. En las mesas con confirmación manual los pendientes ocupan plaza y el promovido queda pendiente de que el director lo confirme. Los espectadores no tienen lista de espera',
+            'waiting_list_enabled_help' => 'Con las plazas de jugador completas, los jugadores pueden apuntarse a la lista de espera. Cada plaza liberada pasa automáticamente al primero de la lista hasta el inicio de la partida (o hasta el cierre de inscripciones, si es anterior). Después, la promoción automática se detiene y el director puede promover a mano. En las mesas con confirmación manual los pendientes ocupan plaza y el promovido queda pendiente de que el director lo confirme. Los espectadores no tienen lista de espera',
             'auto_status_enabled' => 'Actualizar el estado de las mesas automáticamente',
-            'auto_status_enabled_help' => 'Cada cinco minutos, las mesas programadas o completas pasan a «En progreso» a su hora de inicio y las mesas en progreso pasan a «Completada» al terminar (inicio más duración). No se envían correos. Los borradores y las mesas canceladas no cambian. Desactivado, el estado solo cambia con las acciones Iniciar y Completar del panel',
+            'auto_status_enabled_help' => 'Cada cinco minutos, las mesas programadas o completas pasan a "En progreso" a su hora de inicio y las mesas en progreso pasan a "Completada" al terminar (inicio más duración). No se envían correos. Los borradores y las mesas canceladas no cambian. Desactivado, el estado solo cambia con las acciones Iniciar y Completar del panel',
             'early_access_days' => 'Días de acceso anticipado',
             'early_access_days_help' => 'Valor inicial de los días de ventaja del rol :role en cada mesa nueva',
             'default_duration' => 'Duración por defecto (minutos)',
@@ -586,7 +586,7 @@ return [
             'guest_accounts_mode' => 'Email con cuenta registrada',
             'guest_rate_per_minute' => 'Inscripciones de invitado por minuto y conexión',
             'guest_rate_per_hour' => 'Inscripciones de invitado por hora y conexión',
-            'duplicate_window_hours' => 'Ventana de «Posible duplicado» (horas)',
+            'duplicate_window_hours' => 'Ventana de "Posible duplicado" (horas)',
             // Frontend creation fields
             'frontend_creation_enabled' => 'Habilitar creación desde web',
             'frontend_creation_enabled_help' => 'Permite que los usuarios creen mesas desde el frontend público',
@@ -600,7 +600,7 @@ return [
             'publication_mode' => 'Modo de publicación',
             'publication_mode_help' => 'Cómo se publican las mesas creadas por usuarios',
             'auto_publish_roles' => 'Roles que publican sin revisión',
-            'auto_publish_roles_help' => 'Lo que crea en la web quien tiene alguno de estos roles se publica al enviarlo; lo de los demás pasa por revisión.',
+            'auto_publish_roles_help' => 'Lo que crea en la web quien tiene alguno de estos roles se publica al enviarlo. Lo de los demás pasa por revisión.',
             'auto_publish_permissions' => 'Permisos que publican sin revisión',
             'auto_publish_permissions_help' => 'También se publica sin revisión lo que crea quien tiene alguno de estos permisos.',
         ],
@@ -681,8 +681,8 @@ return [
         'unpublish' => 'Despublicar',
         'start' => 'Iniciar',
         'start_confirmation_title' => '¿Iniciar esta mesa?',
-        'start_confirmation_description' => 'La mesa pasará a «En progreso». Después solo se podrá completar o cancelar.',
-        'start_confirmation_check' => 'Entiendo que la mesa no podrá volver a «Programada»',
+        'start_confirmation_description' => 'La mesa pasará a "En progreso". Después solo se podrá completar o cancelar.',
+        'start_confirmation_check' => 'Entiendo que la mesa no podrá volver a "Programada"',
         'start_confirm' => 'Sí, iniciar mesa',
         'complete' => 'Completar',
         'complete_confirmation_title' => '¿Completar esta mesa?',
@@ -726,7 +726,7 @@ return [
         'campaign_approve_confirmation' => '¿Aprobar esta campaña?',
         'campaign_approve_description' => 'La campaña será publicada y visible para todos los usuarios.',
         'campaign_reject_confirmation' => '¿Rechazar esta campaña?',
-        'campaign_reject_description' => 'La campaña no se publicará; su creador verá el motivo en sus campañas.',
+        'campaign_reject_description' => 'La campaña no se publicará. Su creador verá el motivo en sus campañas.',
         'campaign_rejection_reason_placeholder' => 'Explica por qué se rechaza esta campaña...',
     ],
 
@@ -842,8 +842,8 @@ return [
         'guest_email_already_confirmed' => 'Tu inscripción ya estaba confirmada.',
         'guest_email_confirmed_pending' => 'Has confirmado tu email. Tu inscripción está pendiente de aprobación por la organización: te avisaremos por correo.',
         'guest_email_confirmed_waiting_list' => 'Has confirmado tu email. Estás en la lista de espera (puesto :position): si se libera una plaza, te avisaremos por correo.',
-        'registration_linked' => 'Ya tenías una inscripción como invitado; ahora está en tu cuenta.',
-        'registration_linked_waiting_list' => 'Ya tenías una inscripción como invitado; ahora está en tu cuenta. Estás en la lista de espera (posición :position).',
+        'registration_linked' => 'Ya tenías una inscripción como invitado y ahora está en tu cuenta.',
+        'registration_linked_waiting_list' => 'Ya tenías una inscripción como invitado y ahora está en tu cuenta. Estás en la lista de espera (posición :position).',
         'guest_confirmation_pending' => 'Ya tienes una inscripción pendiente: revisa tu correo.',
         'guest_confirmation_sent' => 'Te hemos enviado un email para confirmar la inscripción. Confírmala antes del :deadline o la plaza se liberará.',
         'guest_confirmation_sent_waiting_list' => 'Te hemos enviado un email para confirmar la inscripción. Confírmala antes del :deadline para conservar tu puesto :position en la lista de espera.',
@@ -869,7 +869,7 @@ return [
         'tables' => '1 mesa|:count mesas',
         'campaigns' => '1 campaña|:count campañas',
         'and' => ':first y :second',
-        'in_use' => 'Lo usan :usage, así que no se puede borrar. Desactívalo para que deje de ofrecerse en las mesas y campañas nuevas; las que ya lo usan no cambian.',
+        'in_use' => 'Lo usan :usage, así que no se puede borrar. Desactívalo para que deje de ofrecerse en las mesas y campañas nuevas. Las que ya lo usan no cambian.',
         'in_use_inactive' => 'Lo usan :usage, así que no se puede borrar. Ya está desactivado: no se ofrece en las mesas y campañas nuevas.',
         'deactivate' => 'Desactivar',
         'deactivated' => 'Sistema de juego desactivado',
@@ -885,7 +885,7 @@ return [
     'genres' => [
         'key_help_create' => 'La guardan las mesas y campañas, y no se puede cambiar después. Se propone a partir del nombre: minúsculas sin acentos, números y guiones bajos, empezando por una letra.',
         'key_help_edit' => 'Las mesas y campañas guardan esta clave, así que no se puede cambiar.',
-        'active_help' => 'Un género desactivado deja de ofrecerse en los formularios; las mesas y campañas que ya lo tienen lo conservan.',
+        'active_help' => 'Un género desactivado deja de ofrecerse en los formularios. Las mesas y campañas que ya lo tienen lo conservan.',
         'name_taken' => 'Ya hay un género con ese nombre.',
         'colors' => [
             'primary' => 'Color principal',
@@ -901,7 +901,7 @@ return [
         'tables' => '1 mesa|:count mesas',
         'campaigns' => '1 campaña|:count campañas',
         'and' => ':first y :second',
-        'in_use' => 'Lo tienen :usage, así que no se puede borrar. Desactívalo para que deje de ofrecerse en los formularios; las que ya lo tienen lo conservan.',
+        'in_use' => 'Lo tienen :usage, así que no se puede borrar. Desactívalo para que deje de ofrecerse en los formularios. Las que ya lo tienen lo conservan.',
         'in_use_inactive' => 'Lo tienen :usage, así que no se puede borrar. Ya está desactivado: no se ofrece en los formularios.',
         'deactivate' => 'Desactivar',
         'deactivated' => 'Género desactivado',
@@ -943,7 +943,7 @@ return [
         'title_min' => 'El título debe tener al menos 5 caracteres',
         'starts_at_future' => 'La fecha de inicio debe ser posterior a ahora',
         'starts_at_not_a_slot' => 'Elige uno de los horarios del evento',
-        'time_slot_full' => 'El horario «:slot» ya no admite más mesas',
+        'time_slot_full' => 'El horario ":slot" ya no admite más mesas',
         'min_players_lte_max' => 'El mínimo de jugadores no puede ser mayor que el máximo',
         'max_players_gte_min' => 'El máximo de jugadores debe ser mayor o igual al mínimo',
         'language_required' => 'El idioma es obligatorio',
@@ -989,7 +989,7 @@ return [
             'resend' => 'Reenviar',
             'cancel' => 'Cancelar',
             'cancel_description' => 'La invitación dejará de ser válida.',
-            'more_than_seats' => 'Hay más invitaciones pendientes que plazas libres; entrará quien acepte primero.',
+            'more_than_seats' => 'Hay más invitaciones pendientes que plazas libres. Entrará quien acepte primero.',
         ],
         'join_requests' => [
             'title' => 'Solicitudes',
@@ -1026,7 +1026,7 @@ return [
             'bulk_delete' => [
                 'deleted' => '{1} Se ha borrado 1 inscripción|[2,*] Se han borrado :count inscripciones',
                 'none_deleted' => 'No se ha borrado ninguna inscripción',
-                'skipped' => '{1} 1 inscripción no se ha borrado: solo se pueden borrar las canceladas, rechazadas o caducadas; antes hay que cancelarla con «Cancelar inscripción».|[2,*] :count inscripciones no se han borrado: solo se pueden borrar las canceladas, rechazadas o caducadas; antes hay que cancelarlas con «Cancelar inscripción».',
+                'skipped' => '{1} 1 inscripción no se ha borrado: solo se pueden borrar las canceladas, rechazadas o caducadas. Antes hay que cancelarla con "Cancelar inscripción".|[2,*] :count inscripciones no se han borrado: solo se pueden borrar las canceladas, rechazadas o caducadas. Antes hay que cancelarlas con "Cancelar inscripción".',
                 'failed' => '{1} 1 inscripción no se ha podido borrar por un error.|[2,*] :count inscripciones no se han podido borrar por un error.',
             ],
         ],
@@ -1129,8 +1129,8 @@ return [
 
     'join_conversation' => [
         'label' => 'Solicitud a una campaña',
-        'title_requester' => 'Tu solicitud a «:title»',
-        'title_direction' => 'Solicitud de :name a «:title»',
+        'title_requester' => 'Tu solicitud a ":title"',
+        'title_direction' => 'Solicitud de :name a ":title"',
         'someone' => 'Una persona',
         'direction' => 'La dirección de la campaña',
         'closed' => [
@@ -1197,7 +1197,7 @@ return [
     // The «Gestionar inscritos» page of a table's directors (errors.not_pending is the general one)
     'registrations' => [
         'errors' => [
-            'awaiting_email' => 'Esta persona aún no ha confirmado su email; podrás aprobarla cuando lo haga.',
+            'awaiting_email' => 'Esta persona aún no ha confirmado su email. Podrás aprobarla cuando lo haga.',
             'too_many_actions' => 'Has hecho demasiados cambios seguidos. Espera un minuto y vuelve a intentarlo.',
             'table_closed' => 'Esta partida ya ha terminado o se ha cancelado.',
         ],

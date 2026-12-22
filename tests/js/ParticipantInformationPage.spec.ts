@@ -52,7 +52,7 @@ describe('ParticipantInformation page', () => {
         const wrapper = pageFor('table', 'Trae dados');
 
         expect((wrapper.find('textarea').element as HTMLTextAreaElement).value).toBe('Trae dados');
-        expect(wrapper.text()).toContain('De la mesa «La cripta olvidada»');
+        expect(wrapper.text()).toContain('De la mesa "La cripta olvidada"');
         expect(wrapper.text()).toContain('lista de espera');
         expect(wrapper.find('a[href="/mesas/la-cripta"]').exists()).toBe(true);
     });
@@ -60,7 +60,7 @@ describe('ParticipantInformation page', () => {
     it('names the campaign and its roster on a campaign', () => {
         const wrapper = pageFor('campaign', null);
 
-        expect(wrapper.text()).toContain('De la campaña «La cripta olvidada»');
+        expect(wrapper.text()).toContain('De la campaña "La cripta olvidada"');
         expect(wrapper.text()).toContain('plantilla');
     });
 

@@ -368,7 +368,7 @@ final class RegistrationControllerTest extends ModuleTestCase
         $this->actingAs($user)
             ->post(route('gametables.register', $gameTable->slug), ['role' => 'player'])
             ->assertRedirect()
-            ->assertSessionHas('success', 'Ya tenías una inscripción como invitado; ahora está en tu cuenta.');
+            ->assertSessionHas('success', 'Ya tenías una inscripción como invitado y ahora está en tu cuenta.');
 
         $this->assertSame($guest->id, $this->participantRepository->findByTableAndUser($gameTable->id, $user->id)?->id->value);
     }
@@ -431,7 +431,7 @@ final class RegistrationControllerTest extends ModuleTestCase
         $this->actingAs($user)
             ->post(route('gametables.register', $gameTable->slug), ['role' => 'player'])
             ->assertRedirect()
-            ->assertSessionHas('success', 'Ya tenías una inscripción como invitado; ahora está en tu cuenta. Estás en la lista de espera (posición 1).');
+            ->assertSessionHas('success', 'Ya tenías una inscripción como invitado y ahora está en tu cuenta. Estás en la lista de espera (posición 1).');
     }
 
     private function guestByAdmin(GameTable $gameTable, string $email): ParticipantResponseDTO

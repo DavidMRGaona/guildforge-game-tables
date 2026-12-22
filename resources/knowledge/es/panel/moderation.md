@@ -17,7 +17,7 @@ Si la web deja crear mesas o campañas, lo que crea la gente puede necesitar el 
 
 1. El autor lo crea en la web y queda como **Borrador** en sus **Mis mesas** o **Mis campañas**. Mientras tanto puede cambiarlo o borrarlo.
 2. Cuando está listo, lo envía a revisión. Pasa a **Pendiente de revisión** y ya no puede cambiarlo.
-3. Quien tiene panel y el permiso de revisión recibe el correo «Nueva mesa pendiente de moderación: (título)» o «Nueva campaña pendiente de moderación: (título)». También le avisa la campana de la cabecera de la web, con una sola línea para todo lo pendiente («2 propuestas pendientes de revisar») que lleva a su revisión en el panel; quien la propuso no recibe aviso de su propia propuesta. Cada moderador puede dejar de recibirlos desactivando «Mesas y campañas por revisar» en la pestaña **Avisos** de **Ajustes de la cuenta**, en la web, por correo o en los dos; lo pendiente sigue en el widget **Pendientes de moderación**.
+3. Quien tiene panel y el permiso de revisión recibe el correo "Nueva mesa pendiente de moderación: (título)" o "Nueva campaña pendiente de moderación: (título)". También le avisa la campana de la cabecera de la web, con una sola línea para todo lo pendiente ("2 propuestas pendientes de revisar") que lleva a su revisión en el panel. Quien la propuso no recibe aviso de su propia propuesta. Cada moderador puede dejar de recibirlos desactivando "Mesas y campañas por revisar" en la pestaña **Avisos** de **Ajustes de la cuenta**, en la web, por correo o en los dos. Lo pendiente sigue en el widget **Pendientes de moderación**.
 
 Según el **Modo de publicación** de la configuración, a algunas personas no les hace falta revisión: lo que crean se publica directamente (mira la guía de ajustes de creación desde la web).
 
@@ -31,9 +31,9 @@ En las dos listas, la columna **Creado desde web** marca con un icono lo que lle
 ## Aprobar
 
 1. Abre el menú **⋯** de la fila y pulsa **Aprobar**, o pulsa **Aprobar** arriba en la ficha de la mesa o de la campaña.
-2. Confirma. El aviso dice «La mesa será publicada y visible para todos los usuarios.».
+2. Confirma. El aviso dice "La mesa será publicada y visible para todos los usuarios.".
 
-La mesa o la campaña queda aprobada y publicada, y el autor recibe «Tu mesa ha sido aprobada: (título)» o «Tu campaña ha sido aprobada: (título)». Si es una sesión de campaña, su plantilla queda inscrita al momento. Si es una mesa, las inscripciones se abren según sus fechas.
+La mesa o la campaña queda aprobada y publicada, y el autor recibe "Tu mesa ha sido aprobada: (título)" o "Tu campaña ha sido aprobada: (título)". Si es una sesión de campaña, su plantilla queda inscrita al momento. Si es una mesa, las inscripciones se abren según sus fechas.
 
 ## Rechazar
 
@@ -41,28 +41,28 @@ La mesa o la campaña queda aprobada y publicada, y el autor recibe «Tu mesa ha
 2. Escribe el **Motivo del rechazo**. Es obligatorio: el autor lo va a leer.
 3. Confirma.
 
-El autor recibe «Tu mesa no ha sido aprobada: (título)» o «Tu campaña no ha sido aprobada: (título)» con el motivo. Lo que rechazas vuelve a ser un **Borrador** suyo, con el motivo a la vista, para que lo corrija y lo envíe otra vez. No se borra nada.
+El autor recibe "Tu mesa no ha sido aprobada: (título)" o "Tu campaña no ha sido aprobada: (título)" con el motivo. Lo que rechazas vuelve a ser un **Borrador** suyo, con el motivo a la vista, para que lo corrija y lo envíe otra vez. No se borra nada.
 
 > [!TIP]
-> Un buen motivo dice qué cambiar: «Falta la ubicación y la duración parece corta para una campaña de iniciación».
+> Un buen motivo dice qué cambiar: "Falta la ubicación y la duración parece corta para una campaña de iniciación".
 
 ## Varias a la vez
 
-En la lista de mesas o en la de campañas, marca las casillas de las filas, abre el menú de acciones en bloque y elige **Aprobar** o **Rechazar**. Solo se tocan las que están **Pendiente de revisión**; el resto se deja como está. Al rechazar en bloque, el mismo motivo va a todas.
+En la lista de mesas o en la de campañas, marca las casillas de las filas, abre el menú de acciones en bloque y elige **Aprobar** o **Rechazar**. Solo se tocan las que están **Pendiente de revisión**. El resto se deja como está. Al rechazar en bloque, el mismo motivo va a todas.
 
 ## Lo que no se puede hacer
 
-- **Publicar un borrador que el autor no ha enviado**: el interruptor **Publicado** está bloqueado con el aviso «El autor aún no la ha enviado a revisión.». Es su trabajo en curso.
-- **Publicar algo en revisión sin aprobarlo**: **Publicado** también está bloqueado. Dice «Está pendiente de revisión: apruébala o recházala con «Aprobar» o «Rechazar».». Aprobar es lo que avisa al autor y, en las sesiones, inscribe a la plantilla.
+- **Publicar un borrador que el autor no ha enviado**: el interruptor **Publicado** está bloqueado con el aviso "El autor aún no la ha enviado a revisión.". Es su trabajo en curso.
+- **Publicar algo en revisión sin aprobarlo**: **Publicado** también está bloqueado. Dice "Está pendiente de revisión: apruébala o recházala con "Aprobar" o "Rechazar".". Aprobar es lo que avisa al autor y, en las sesiones, inscribe a la plantilla.
 
-Una vez aprobada, la mesa o la campaña se gestiona como cualquier otra: se puede despublicar, volver a publicar y editar en el panel. Su autor ya no puede cambiarla desde la web; si necesita un cambio, lo hace alguien desde el panel.
+Una vez aprobada, la mesa o la campaña se gestiona como cualquier otra: se puede despublicar, volver a publicar y editar en el panel. Su autor ya no puede cambiarla desde la web. Si necesita un cambio, lo hace alguien desde el panel.
 
 También puedes editar en el panel una mesa en revisión antes de aprobarla, por ejemplo para corregir una errata.
 
 ## Si algo no sale bien
 
-- **«La mesa ya no está en un estado que permita este cambio»** (o «La campaña ya no está…»): otra persona la ha revisado antes que tú.
-- **«Esta sesión tiene menos plazas (…) que la plantilla de la campaña (…). Sube el máximo de jugadores antes de publicarla.»**: la sesión no cabe entera. Edita su **Máximo de jugadores**, guarda y aprueba otra vez. Mientras tanto sigue en revisión.
+- **"La mesa ya no está en un estado que permita este cambio"** (o "La campaña ya no está…"): otra persona la ha revisado antes que tú.
+- **"Esta sesión tiene menos plazas (…) que la plantilla de la campaña (…). Sube el máximo de jugadores antes de publicarla."**: la sesión no cabe entera. Edita su **Máximo de jugadores**, guarda y aprueba otra vez. Mientras tanto sigue en revisión.
 - No ves **Aprobar** ni **Rechazar**: te falta el permiso **Editar mesa** o **Editar campaña**, o el autor aún no la ha enviado.
 
 [[action:filament.admin.resources.game-tables.index|Ver las mesas|if=gametables:gametables.view_any]]

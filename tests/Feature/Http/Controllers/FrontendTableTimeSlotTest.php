@@ -29,7 +29,7 @@ final class FrontendTableTimeSlotTest extends ModuleTestCase
 {
     private const string NOT_A_SLOT = 'Elige uno de los horarios del evento';
 
-    private const string FULL = 'El horario «Tarde» ya no admite más mesas';
+    private const string FULL = 'El horario "Tarde" ya no admite más mesas';
 
     // 18:00 to 22:00 in Madrid, two tables at most
     private const string EVENING = '2030-07-01T18:00:00+02:00';

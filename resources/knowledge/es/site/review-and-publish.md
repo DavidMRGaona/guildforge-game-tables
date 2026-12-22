@@ -27,16 +27,16 @@ Lo que creas en la web pasa por unos estados antes de publicarse. Según la conf
 | **Pendiente de revisión** | Enviada. La organización la está revisando. Verás **En revisión**. | Nada: espera la respuesta. |
 | **Aprobada** | Revisada y publicada. | Abrirla con **Ver mesa pública** o **Ver campaña pública**. |
 
-Si la organización la rechaza, vuelve a **Borrador** con el **Motivo del rechazo** y el aviso «Corrígela y vuelve a enviarla a revisión».
+Si la organización la rechaza, vuelve a **Borrador** con el **Motivo del rechazo** y el aviso "Corrígela y vuelve a enviarla a revisión".
 
 ## Enviar a revisión
 
 1. En **Borradores**, pulsa **Enviar a revisión** en la mesa o la campaña.
 2. Confirma con **Enviar a revisión**.
 
-Verás «Mesa enviada para revisión» o «Campaña enviada para revisión»: queda **Pendiente de revisión**. La organización recibe un aviso para revisarla.
+Verás "Mesa enviada para revisión" o "Campaña enviada para revisión": queda **Pendiente de revisión**. La organización recibe un aviso para revisarla.
 
-Si la configuración te deja publicar sin revisión, el botón se llama **Publicar** y el diálogo te avisa de que será visible en cuanto confirmes. Al confirmar verás «Mesa publicada correctamente» o «Campaña publicada correctamente». En ese caso, lo que creas se publica ya al crearlo, sin pasar por **Borradores**: verás «Mesa creada y publicada: ya es visible.» o «Campaña creada y publicada: ya es visible.».
+Si la configuración te deja publicar sin revisión, el botón se llama **Publicar** y el diálogo te avisa de que será visible en cuanto confirmes. Al confirmar verás "Mesa publicada correctamente" o "Campaña publicada correctamente". En ese caso, lo que creas se publica ya al crearlo, sin pasar por **Borradores**: verás "Mesa creada y publicada: ya es visible." o "Campaña creada y publicada: ya es visible.".
 
 ## La respuesta
 
@@ -64,14 +64,14 @@ En una campaña aprobada sí puedes seguir cambiando, desde su **Plantilla**, si
 1. Pulsa **Eliminar** en el borrador.
 2. Confirma con **Eliminar**. No se puede deshacer.
 
-Verás «Mesa eliminada correctamente» o «Campaña eliminada correctamente».
+Verás "Mesa eliminada correctamente" o "Campaña eliminada correctamente".
 
 ## Si algo no sale bien
 
-- **Los botones están desactivados**: «Para editar, enviar a revisión o eliminar, verifica tu email». Verifica tu email y vuelve.
-- **«Esta mesa ya se ha enviado a revisión y ya no se puede modificar.»** o **«Esta mesa ya está publicada y ya no se puede modificar.»** (o lo mismo de una campaña): pide el cambio a la organización.
-- **«Esta sesión tiene menos plazas (…) que la plantilla de la campaña (…). Sube el máximo de jugadores antes de publicarla.»**: la plantilla ha crecido desde que creaste la sesión. Edítala y sube el **Máximo de jugadores**.
-- **«El horario «…» ya no admite más mesas»**: al reenviar una mesa rechazada de un evento, su turno se había llenado. Edítala y elige otro.
+- **Los botones están desactivados**: "Para editar, enviar a revisión o eliminar, verifica tu email". Verifica tu email y vuelve.
+- **"Esta mesa ya se ha enviado a revisión y ya no se puede modificar."** o **"Esta mesa ya está publicada y ya no se puede modificar."** (o lo mismo de una campaña): pide el cambio a la organización.
+- **"Esta sesión tiene menos plazas (…) que la plantilla de la campaña (…). Sube el máximo de jugadores antes de publicarla."**: la plantilla ha crecido desde que creaste la sesión. Edítala y sube el **Máximo de jugadores**.
+- **El horario "…" ya no admite más mesas**: al reenviar una mesa rechazada de un evento, su turno se había llenado. Edítala y elige otro.
 
 [[action:gametables.my-tables|Ir a mis mesas]]
 [[action:campaigns.my-campaigns|Ir a mis campañas]]

@@ -204,7 +204,7 @@ final class CampaignRosterListenersTest extends ModuleTestCase
         Notification::assertSentTo($this->mary, CampaignJoinRequestAcceptedNotification::class, function ($notification): bool {
             $mail = $notification->toMail(new AnonymousNotifiable);
 
-            return in_array('«Sesión 2» — 15/11/2026 18:00 (en lista de espera, con prioridad por ser de la plantilla)', $mail->introLines, true)
+            return in_array('"Sesión 2" — 15/11/2026 18:00 (en lista de espera, con prioridad por ser de la plantilla)', $mail->introLines, true)
                 && $mail->actionUrl === route('campaigns.show', 'campana-de-prueba');
         });
     }
@@ -217,8 +217,8 @@ final class CampaignRosterListenersTest extends ModuleTestCase
             $mail = $notification->toMail(new AnonymousNotifiable);
 
             return $mail->subject === 'Solicitud para unirse a Campaña de prueba'
-                && in_array('Mary Major quiere unirse a la campaña «Campaña de prueba».', array_map(strval(...), $mail->introLines), true)
-                && in_array('Mensaje: «Me encantaría jugar»', array_map(strval(...), $mail->introLines), true);
+                && in_array('Mary Major quiere unirse a la campaña "Campaña de prueba".', array_map(strval(...), $mail->introLines), true)
+                && in_array('Mensaje: "Me encantaría jugar"', array_map(strval(...), $mail->introLines), true);
         });
     }
 
@@ -272,7 +272,7 @@ final class CampaignRosterListenersTest extends ModuleTestCase
             $mail = $notification->toMail(new AnonymousNotifiable);
 
             return $mail->subject === 'Nueva sesión de Campaña de prueba: 15/11/2026 18:00'
-                && in_array('Se ha programado una nueva sesión de la campaña «Campaña de prueba». Está completa: estás en la lista de espera, con prioridad por ser de la plantilla.', $mail->introLines, true);
+                && in_array('Se ha programado una nueva sesión de la campaña "Campaña de prueba". Está completa: estás en la lista de espera, con prioridad por ser de la plantilla.', $mail->introLines, true);
         });
     }
 

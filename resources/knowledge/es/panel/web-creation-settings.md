@@ -68,7 +68,7 @@ Cada evento puede tener sus propias reglas para las mesas que se crean en él: s
 
 ## Si algo no sale bien
 
-- **«Elige al menos un rol o un permiso que publique sin revisión.»**: con **Según el rol del usuario**, rellena **Roles que publican sin revisión** o **Permisos que publican sin revisión**.
+- **"Elige al menos un rol o un permiso que publique sin revisión."**: con **Según el rol del usuario**, rellena **Roles que publican sin revisión** o **Permisos que publican sin revisión**.
 - Alguien con el rol correcto no ve **Crear mesa** en la web: comprueba que el nombre del rol en **Roles permitidos** está bien escrito y que **Contenido permitido** incluye lo que quiere crear.
 
 [[action:filament.admin.configuracion.pages.game-tables-settings|Abrir la configuración de mesas]]

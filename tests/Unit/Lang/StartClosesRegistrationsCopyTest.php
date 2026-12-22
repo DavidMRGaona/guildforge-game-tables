@@ -48,7 +48,7 @@ final class StartClosesRegistrationsCopyTest extends TestCase
             $messages['success.waiting_list_manual']
         );
         $this->assertStringContainsString(
-            'pasa automáticamente al primero de la lista hasta el inicio de la partida (o hasta el cierre de inscripciones, si es anterior); después, la promoción automática se detiene',
+            'pasa automáticamente al primero de la lista hasta el inicio de la partida (o hasta el cierre de inscripciones, si es anterior). Después, la promoción automática se detiene',
             $messages['settings.fields.waiting_list_enabled_help']
         );
     }
@@ -67,7 +67,7 @@ final class StartClosesRegistrationsCopyTest extends TestCase
             $messages['success.waiting_list_manual']
         );
         $this->assertStringContainsString(
-            'goes automatically to the first in the list until the table starts (or until registrations close, if that comes first); after that, automatic promotion stops',
+            'goes automatically to the first in the list until the table starts (or until registrations close, if that comes first). After that, automatic promotion stops',
             $messages['settings.fields.waiting_list_enabled_help']
         );
     }

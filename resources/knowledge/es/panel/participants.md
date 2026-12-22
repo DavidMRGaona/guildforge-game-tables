@@ -35,21 +35,21 @@ Puedes filtrar por **Rol**, por **Estado** y por **Email sin confirmar**.
 Desde el panel no se aplican las reglas de inscripción: puedes añadir a alguien con las inscripciones cerradas, en una mesa **Solo el rol {{association_role}}** o **Solo por invitación**. Lo que sí cuenta son las plazas y la confirmación de la mesa:
 
 - Si hay plaza y la mesa confirma sola, queda **Confirmado**. Si no confirma sola, queda **Pendiente**.
-- Si la mesa está llena, o en estado **Completa**, un jugador va a la **Lista de espera**; luego puedes darle una plaza libre con **Promover**.
+- Si la mesa está llena, o en estado **Completa**, un jugador va a la **Lista de espera**. Luego puedes darle una plaza libre con **Promover**.
 
 Una persona externa añadida desde el panel no tiene que confirmar su email. Quien se inscribe recibe su correo de inscripción y, si los avisos están activados, también la dirección.
 
 ## Las acciones de cada fila
 
-Se abren con el menú **⋯** al final de la fila. Solo salen las que tienen sentido para esa inscripción. En una pantalla estrecha la lista oculta algunas columnas (el rol, los avisos y las fechas) para que quepa; se ven al ensanchar la ventana.
+Se abren con el menú **⋯** al final de la fila. Solo salen las que tienen sentido para esa inscripción. En una pantalla estrecha la lista oculta algunas columnas (el rol, los avisos y las fechas) para que quepa, y se ven al ensanchar la ventana.
 
 | Acción | Cuándo sale | Qué hace | Correo |
 |---|---|---|---|
-| **Confirmar** | Inscripción **Pendiente** | Le da la plaza. Si es una persona sin cuenta que no había confirmado el email, lo da también por confirmado. | «Inscripción confirmada: (mesa)» |
+| **Confirmar** | Inscripción **Pendiente** | Le da la plaza. Si es una persona sin cuenta que no había confirmado el email, lo da también por confirmado. | "Inscripción confirmada: (mesa)" |
 | **Marcar email como confirmado** | Persona sin cuenta con **Email sin confirmar** | Hace como si hubiera pulsado el enlace del correo: ocupa su plaza, o su puesto en la lista de espera. | Su correo de inscripción |
-| **Rechazar** | Inscripción **Pendiente** | La rechaza. Puedes escribir un **Motivo (opcional)**. | «Inscripción rechazada: (mesa)», con el motivo |
-| **Promover** | Inscripción en **Lista de espera** | La pasa a **Confirmado** ya. | «Plaza disponible en mesa: (mesa)» |
-| **Cancelar inscripción** | Inscripción activa | La da de baja y libera su plaza, que pasa al primero de la lista de espera si corresponde. | «La organización ha cancelado tu inscripción en (mesa)» |
+| **Rechazar** | Inscripción **Pendiente** | La rechaza. Puedes escribir un **Motivo (opcional)**. | "Inscripción rechazada: (mesa)", con el motivo |
+| **Promover** | Inscripción en **Lista de espera** | La pasa a **Confirmado** ya. | "Plaza disponible en mesa: (mesa)" |
+| **Cancelar inscripción** | Inscripción activa | La da de baja y libera su plaza, que pasa al primero de la lista de espera si corresponde. | "La organización ha cancelado tu inscripción en (mesa)" |
 | **No presentado** | Inscripción **Confirmado** de una mesa que ya empezó | La marca como no presentada. No libera plaza ni promueve a nadie. | Ninguno |
 | **Editar** | Siempre | Cambia las notas y, en una persona sin cuenta, su nombre, email y teléfono. | Ninguno |
 | **Borrar** | Inscripción **Cancelado**, **Rechazado** o **Caducada** | La quita de la lista. Las demás hay que cancelarlas antes. | Ninguno |
@@ -68,7 +68,7 @@ La lista corre solo para jugadores: una plaza de jugador libre nunca se da a un 
 
 ## Personas sin cuenta
 
-En las mesas **Abierto a todos**, quien no tiene cuenta se apunta con su nombre y su email, y recibe un enlace para confirmarlo. Mientras no lo pulsa, su inscripción lleva **Email sin confirmar**. Si no lo confirma dentro del plazo de la configuración, pasa a **Caducada**, recibe el correo «Inscripción caducada: (mesa)» y su plaza queda libre. La guía de ajustes explica si guarda plaza mientras tanto.
+En las mesas **Abierto a todos**, quien no tiene cuenta se apunta con su nombre y su email, y recibe un enlace para confirmarlo. Mientras no lo pulsa, su inscripción lleva **Email sin confirmar**. Si no lo confirma dentro del plazo de la configuración, pasa a **Caducada**, recibe el correo "Inscripción caducada: (mesa)" y su plaza queda libre. La guía de ajustes explica si guarda plaza mientras tanto.
 
 ## El historial
 
@@ -76,10 +76,10 @@ La pestaña **Historial de inscripciones** guarda cada cambio de estado: **Fecha
 
 ## Si algo no sale bien
 
-- **«La mesa está completa»** o **«No quedan plazas de espectador disponibles»**: no hay plaza libre para confirmar o promover. Da de baja a alguien o sube el máximo.
-- **«Esta inscripción ya no está pendiente.»**: alguien la ha resuelto mientras tanto.
-- **«Ya existe una inscripción con este email»**: ya hay otra persona sin cuenta apuntada con ese email en esta mesa.
-- **«Solo se puede marcar como no presentado a un participante confirmado, una vez empezada la mesa»**: espera al inicio de la partida.
-- **«No se ha borrado: la inscripción ya no está cancelada, rechazada ni caducada»**: cancélala antes con **Cancelar inscripción**.
+- **"La mesa está completa"** o **"No quedan plazas de espectador disponibles"**: no hay plaza libre para confirmar o promover. Da de baja a alguien o sube el máximo.
+- **"Esta inscripción ya no está pendiente."**: alguien la ha resuelto mientras tanto.
+- **"Ya existe una inscripción con este email"**: ya hay otra persona sin cuenta apuntada con ese email en esta mesa.
+- **"Solo se puede marcar como no presentado a un participante confirmado, una vez empezada la mesa"**: espera al inicio de la partida.
+- **"No se ha borrado: la inscripción ya no está cancelada, rechazada ni caducada"**: cancélala antes con **Cancelar inscripción**.
 
 [[action:filament.admin.resources.game-tables.index|Ver las mesas|if=gametables:gametables.view_any]]

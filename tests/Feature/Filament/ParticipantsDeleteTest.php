@@ -149,7 +149,7 @@ final class ParticipantsDeleteTest extends ModuleTestCase
                 Notification::make()
                     ->warning()
                     ->title('Se ha borrado 1 inscripción')
-                    ->body('4 inscripciones no se han borrado: solo se pueden borrar las canceladas, rechazadas o caducadas; antes hay que cancelarlas con «Cancelar inscripción».'),
+                    ->body('4 inscripciones no se han borrado: solo se pueden borrar las canceladas, rechazadas o caducadas. Antes hay que cancelarlas con "Cancelar inscripción".'),
             );
 
         $this->assertModelMissing($cancelled);
@@ -171,7 +171,7 @@ final class ParticipantsDeleteTest extends ModuleTestCase
                 Notification::make()
                     ->danger()
                     ->title('No se ha borrado ninguna inscripción')
-                    ->body('1 inscripción no se ha borrado: solo se pueden borrar las canceladas, rechazadas o caducadas; antes hay que cancelarla con «Cancelar inscripción».'),
+                    ->body('1 inscripción no se ha borrado: solo se pueden borrar las canceladas, rechazadas o caducadas. Antes hay que cancelarla con "Cancelar inscripción".'),
             );
 
         $this->assertModelExists($confirmed);
@@ -208,7 +208,7 @@ final class ParticipantsDeleteTest extends ModuleTestCase
                 Notification::make()
                     ->danger()
                     ->title('No se ha borrado ninguna inscripción')
-                    ->body('1 inscripción no se ha borrado: solo se pueden borrar las canceladas, rechazadas o caducadas; antes hay que cancelarla con «Cancelar inscripción».'),
+                    ->body('1 inscripción no se ha borrado: solo se pueden borrar las canceladas, rechazadas o caducadas. Antes hay que cancelarla con "Cancelar inscripción".'),
             );
 
         $this->assertModelExists($row);

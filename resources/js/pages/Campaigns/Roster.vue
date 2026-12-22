@@ -673,7 +673,7 @@ const profileLinkClass =
                             v-if="request.message"
                             class="mt-1 whitespace-pre-line break-words text-sm text-base-secondary"
                         >
-                            «{{ request.message }}»
+                            "{{ request.message }}"
                         </p>
                         <p v-else class="mt-1 text-sm italic text-base-muted">
                             {{ t('campaigns.roster.requests.noMessage') }}

@@ -21,7 +21,7 @@ return [
     'guest_email_confirmation' => [
         'subject' => 'Confirm your registration: :tableTitle',
         'greeting' => 'Hello :name,',
-        'intro' => 'We have received your registration for the table “:tableTitle”. Confirm it with the button below.',
+        'intro' => 'We have received your registration for the table ":tableTitle". Confirm it with the button below.',
         'deadline' => 'If you do not confirm it before :deadline, the place will be released.',
         'unguaranteed' => 'Your place is not guaranteed until you confirm it.',
         'button' => 'Confirm registration',
@@ -31,7 +31,7 @@ return [
     'guest_registration_expired' => [
         'subject' => 'Registration expired: :tableTitle',
         'greeting' => 'Hello :name,',
-        'intro' => 'You did not confirm your registration for the table “:tableTitle” in time and the place has been released.',
+        'intro' => 'You did not confirm your registration for the table ":tableTitle" in time and the place has been released.',
         'retry' => 'If there are still places left, you can register again.',
         'button' => 'View table',
     ],
@@ -337,7 +337,7 @@ return [
         ],
         'direction' => [
             'label' => 'Notices as game master',
-            'description' => 'Sign-ups, cancellations and waiting list of your games; requests, accepted invitations and departures in your campaigns.',
+            'description' => 'Sign-ups, cancellations and waiting list of your games, and requests, accepted invitations and departures in your campaigns.',
         ],
         'proposals' => [
             'label' => 'Review of my proposals',
@@ -354,7 +354,7 @@ return [
     'editable' => [
         'registration' => [
             'label' => 'Table registration',
-            'description' => 'Sent as soon as someone signs up for a table, with an account or as a guest: it tells them whether they have a spot, are on the waiting list or wait for the game master. Today the closing line only reaches people with a spot and an account; a customized one also reaches pending registrations, the waiting list and guests.',
+            'description' => 'Sent as soon as someone signs up for a table, with an account or as a guest: it tells them whether they have a spot, are on the waiting list or wait for the game master. Today the closing line only reaches people with a spot and an account. A customized one also reaches pending registrations, the waiting list and guests.',
         ],
         'participant_confirmed' => [
             'label' => 'Registration confirmed',

@@ -17,7 +17,7 @@ Una sesión de campaña es una mesa vinculada a una campaña. Se crea con el mis
 
 1. En el menú lateral, abre **Actividades** y elige **Mesas**.
 2. Pulsa **Crear mesa**.
-3. Escribe el **Título**, por ejemplo «Sesión 4: el puerto».
+3. Escribe el **Título**, por ejemplo "Sesión 4: el puerto".
 4. En **Campaña**, elige la campaña. El formulario se rellena como se explica abajo, y el **Tipo de mesa** pasa solo a **Sesión de campaña**.
 5. Revisa la **Fecha y hora de inicio**, la **Duración (minutos)** y el resto de pestañas, como en cualquier mesa.
 6. En **Publicación**, activa **Publicado** si quieres que la plantilla quede inscrita ya. Si no, publícala después con **Publicar**.
@@ -37,7 +37,7 @@ En **Campaña** solo salen las campañas creadas en el panel y las de la web ya 
 
 Para que la mesa deje de ser una sesión, vacía **Campaña**. El **Tipo de mesa** vuelve al que tenía antes de elegir la campaña o, si ya era una sesión, se queda vacío para que elijas otro. Al revés, una mesa de tipo **Sesión de campaña** no se guarda sin campaña.
 
-Los directores de la campaña salen en **Dirección** con «(heredado)» y el aviso **Heredado de la campaña**. Sus datos no se cambian aquí, sino en la campaña. Si alguno no va a estar en esta sesión, activa **Excluir de esta mesa**: seguirá en la campaña, pero no en esta mesa, y su nombre pasa a llevar «(excluido)». También puedes añadir directores solo para esta sesión con **Añadir director de juego**.
+Los directores de la campaña salen en **Dirección** con "(heredado)" y el aviso **Heredado de la campaña**. Sus datos no se cambian aquí, sino en la campaña. Si alguno no va a estar en esta sesión, activa **Excluir de esta mesa**: seguirá en la campaña, pero no en esta mesa, y su nombre pasa a llevar "(excluido)". También puedes añadir directores solo para esta sesión con **Añadir director de juego**.
 
 En una sesión no sale **El director gestiona las inscripciones**: sus inscritos se gestionan desde el panel, y la plantilla la lleva la dirección de la campaña.
 
@@ -56,10 +56,10 @@ Esto pasa al crear la sesión ya publicada, al pulsar **Publicar**, al aprobar u
 
 Se respeta lo que ya había: quien estaba inscrito sigue como estaba, y no se vuelve a inscribir a quien se dio de baja de esa sesión, fue rechazado o quedó como no presentado.
 
-Si en la configuración está activado **Sesión programada (a la plantilla)**, cada jugador inscrito recibe el correo «Nueva sesión de (campaña): (fecha)». Si entró en la lista de espera, el correo se lo dice.
+Si en la configuración está activado **Sesión programada (a la plantilla)**, cada jugador inscrito recibe el correo "Nueva sesión de (campaña): (fecha)". Si entró en la lista de espera, el correo se lo dice.
 
 > [!IMPORTANT]
-> En el panel, **Cancelar inscripción** sobre un jugador de la plantilla cuenta como una ausencia a esa sesión: sigue en la campaña, pero no se le vuelve a inscribir en ella aunque despubliques y vuelvas a publicar. Recibe el correo «Ausencia anotada: (sesión)», y puede volver a apuntarse desde la web mientras haya plaza.
+> En el panel, **Cancelar inscripción** sobre un jugador de la plantilla cuenta como una ausencia a esa sesión: sigue en la campaña, pero no se le vuelve a inscribir en ella aunque despubliques y vuelvas a publicar. Recibe el correo "Ausencia anotada: (sesión)", y puede volver a apuntarse desde la web mientras haya plaza.
 
 ## Cuando la plantilla cambia
 
@@ -68,12 +68,12 @@ Si en la configuración está activado **Sesión programada (a la plantilla)**, 
 
 ## Quién más puede apuntarse
 
-Si la campaña acepta jugadores nuevos (**Acepta nuevos jugadores** activado y estado **Reclutando** o **Activa**), las plazas que sobran se ocupan como en cualquier mesa. Si no, la sesión es solo para la plantilla: quien no está en ella ve «Solo para la plantilla de la campaña» y no puede apuntarse, ni con cuenta ni sin ella. Desde el panel sí puedes añadir a quien quieras con **Añadir participante**.
+Si la campaña acepta jugadores nuevos (**Acepta nuevos jugadores** activado y estado **Reclutando** o **Activa**), las plazas que sobran se ocupan como en cualquier mesa. Si no, la sesión es solo para la plantilla: quien no está en ella ve "Solo para la plantilla de la campaña" y no puede apuntarse, ni con cuenta ni sin ella. Desde el panel sí puedes añadir a quien quieras con **Añadir participante**.
 
 ## Si algo no sale bien
 
-- **«El máximo de jugadores no puede ser menor que la plantilla de la campaña (…)»**: sube el **Máximo de jugadores**.
-- **«Esta sesión tiene menos plazas (…) que la plantilla de la campaña (…). Sube el máximo de jugadores antes de publicarla.»**: la plantilla creció desde que creaste la sesión. Sube el máximo y publica de nuevo.
+- **"El máximo de jugadores no puede ser menor que la plantilla de la campaña (…)"**: sube el **Máximo de jugadores**.
+- **"Esta sesión tiene menos plazas (…) que la plantilla de la campaña (…). Sube el máximo de jugadores antes de publicarla."**: la plantilla creció desde que creaste la sesión. Sube el máximo y publica de nuevo.
 - Un jugador de la plantilla no aparece inscrito: comprueba que la sesión está publicada, en **Programada** o **Completa** y con las inscripciones abiertas, y que no tenía ya una baja, un rechazo o un no presentado en esa sesión.
 
 [[action:filament.admin.resources.game-tables.create|Crear una sesión]]

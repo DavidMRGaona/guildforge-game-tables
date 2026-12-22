@@ -133,10 +133,10 @@ return [
     */
     'publication_lock' => [
         'heading' => 'It cannot be published yet',
-        'table_not_submitted' => 'This table was created on the website and its author has not sent it to review yet. It is published once they send it from “My tables” and it is approved; until then nobody can publish it from the panel, whatever their role.',
-        'table_returned' => 'This table was returned to its author to be corrected. It is published once they send it again from “My tables” and it is approved; until then nobody can publish it from the panel, whatever their role.',
-        'campaign_not_submitted' => 'This campaign was created on the website and its author has not sent it to review yet. It is published once they send it from “My campaigns” and it is approved; until then nobody can publish it from the panel, whatever their role.',
-        'campaign_returned' => 'This campaign was returned to its author to be corrected. It is published once they send it again from “My campaigns” and it is approved; until then nobody can publish it from the panel, whatever their role.',
+        'table_not_submitted' => 'This table was created on the website and its author has not sent it to review yet. It is published once they send it from "My tables" and it is approved. Until then nobody can publish it from the panel, whatever their role.',
+        'table_returned' => 'This table was returned to its author to be corrected. It is published once they send it again from "My tables" and it is approved. Until then nobody can publish it from the panel, whatever their role.',
+        'campaign_not_submitted' => 'This campaign was created on the website and its author has not sent it to review yet. It is published once they send it from "My campaigns" and it is approved. Until then nobody can publish it from the panel, whatever their role.',
+        'campaign_returned' => 'This campaign was returned to its author to be corrected. It is published once they send it again from "My campaigns" and it is approved. Until then nobody can publish it from the panel, whatever their role.',
     ],
 
     /*
@@ -213,7 +213,7 @@ return [
         'registration_closes_at' => 'Registration closes',
         'registration_closes_at_help' => 'At the latest, the start of the table (or its end, if it admits registrations in play). Participants can always cancel only until the start.',
         'accepts_registrations_in_progress' => 'Allow registrations during the session',
-        'accepts_registrations_in_progress_help' => 'Admits registrations from the start to the end of the session, even if «Start» was not pressed, only with free seats: no waiting list and no cancellations',
+        'accepts_registrations_in_progress_help' => 'Admits registrations from the start to the end of the session, even if "Start" was not pressed, only with free seats: no waiting list and no cancellations',
         'delegates_registrations' => 'The director manages registrations',
         'delegates_registrations_help' => 'Directors with an account can see who registered and approve or reject pending requests on the website. Staff keep all their permissions.',
         'auto_confirm' => 'Auto confirm',
@@ -221,7 +221,7 @@ return [
         'is_published_help' => 'Controls the public visibility of the table. Registrations open automatically based on configured dates.',
         'is_published_campaign_help' => 'Controls the public visibility of the campaign.',
         'is_published_not_submitted' => 'The author has not sent it to review yet.',
-        'is_published_pending_review' => 'It is awaiting review: approve or reject it with “Approve” or “Reject”.',
+        'is_published_pending_review' => 'It is awaiting review: approve or reject it with "Approve" or "Reject".',
         'is_published_returned' => 'It was returned to its author, who has not sent it to review again yet.',
         'published_at' => 'Published date',
         'notes' => 'Notes',
@@ -259,12 +259,12 @@ return [
         'gm_role' => 'Role',
         'custom_title' => 'Custom title',
         'custom_title_placeholder' => 'E.g.: Dungeon Master, Narrator...',
-        'custom_title_help' => 'Left empty, the main game master uses the game system title and a co-GM, «Co-GM»',
+        'custom_title_help' => 'Left empty, the main game master uses the game system title and a co-GM, "Co-GM"',
         'notify_by_email' => 'Notify by email',
         'is_name_public' => 'Name publicly visible',
         'game_master_title' => 'Game master title',
         'game_master_title_help' => 'Shown for the main game master of its tables and campaigns when they have no title of their own. E.g.: Dungeon Master, Keeper, Narrator, Referee...',
-        'publisher_is_active_help' => 'Only active publishers are offered when choosing the publisher of a game system; systems that already have it keep it',
+        'publisher_is_active_help' => 'Only active publishers are offered when choosing the publisher of a game system. Systems that already have it keep it',
 
         // Participant type fields
         'participant_type' => 'Type',
@@ -496,9 +496,9 @@ return [
             'membership_enabled' => 'Early access for the :role role',
             'membership_enabled_help' => 'Holders of the association member role chosen in the site settings can register before opening, by the early access days of each table. It does not depend on the memberships module',
             'waiting_list_enabled' => 'Waiting list',
-            'waiting_list_enabled_help' => 'When the player seats are taken, players can join the waiting list. Each freed seat goes automatically to the first in the list until the table starts (or until registrations close, if that comes first); after that, automatic promotion stops and the game master can promote by hand. On tables with manual confirmation pending players hold seats and the promoted player waits for the game master to confirm them. Spectators have no waiting list',
+            'waiting_list_enabled_help' => 'When the player seats are taken, players can join the waiting list. Each freed seat goes automatically to the first in the list until the table starts (or until registrations close, if that comes first). After that, automatic promotion stops and the game master can promote by hand. On tables with manual confirmation pending players hold seats and the promoted player waits for the game master to confirm them. Spectators have no waiting list',
             'auto_status_enabled' => 'Update the status of tables automatically',
-            'auto_status_enabled_help' => 'Every five minutes, scheduled or full tables move to «In progress» at their start time and tables in progress move to «Completed» when they end (start plus duration). No emails are sent. Drafts and cancelled tables never change. When off, the status only changes with the Start and Complete actions of the panel',
+            'auto_status_enabled_help' => 'Every five minutes, scheduled or full tables move to "In progress" at their start time and tables in progress move to "Completed" when they end (start plus duration). No emails are sent. Drafts and cancelled tables never change. When off, the status only changes with the Start and Complete actions of the panel',
             'early_access_days' => 'Early access days',
             'early_access_days_help' => 'Initial early access days of the :role role in each new table',
             'default_duration' => 'Default duration (minutes)',
@@ -535,7 +535,7 @@ return [
             'guest_rate_per_hour' => 'Guest registrations per hour and connection',
             'duplicate_window_hours' => '"Possible duplicate" window (hours)',
             'auto_publish_roles' => 'Roles that publish without review',
-            'auto_publish_roles_help' => 'What people with any of these roles create on the site is published when they send it; everybody else\'s goes to review.',
+            'auto_publish_roles_help' => 'What people with any of these roles create on the site is published when they send it. Everybody else\'s goes to review.',
             'auto_publish_permissions' => 'Permissions that publish without review',
             'auto_publish_permissions_help' => 'What people with any of these permissions create is published without review too.',
         ],
@@ -601,8 +601,8 @@ return [
         'unpublish' => 'Unpublish',
         'start' => 'Start',
         'start_confirmation_title' => 'Start this table?',
-        'start_confirmation_description' => 'The table will be «In progress». Afterwards it can only be completed or cancelled.',
-        'start_confirmation_check' => 'I understand the table cannot go back to «Scheduled»',
+        'start_confirmation_description' => 'The table will be "In progress". Afterwards it can only be completed or cancelled.',
+        'start_confirmation_check' => 'I understand the table cannot go back to "Scheduled"',
         'start_confirm' => 'Yes, start table',
         'complete' => 'Complete',
         'complete_confirmation_title' => 'Complete this table?',
@@ -646,7 +646,7 @@ return [
         'campaign_approve_confirmation' => 'Approve this campaign?',
         'campaign_approve_description' => 'The campaign will be published and visible to all users.',
         'campaign_reject_confirmation' => 'Reject this campaign?',
-        'campaign_reject_description' => 'The campaign will not be published; its creator will see the reason in their campaigns.',
+        'campaign_reject_description' => 'The campaign will not be published. Its creator will see the reason in their campaigns.',
         'campaign_rejection_reason_placeholder' => 'Explain why this campaign is rejected...',
     ],
 
@@ -772,8 +772,8 @@ return [
         'guest_email_already_confirmed' => 'Your registration was already confirmed.',
         'guest_email_confirmed_pending' => 'You have confirmed your email. Your registration is pending approval by the organisation: we will let you know by email.',
         'guest_email_confirmed_waiting_list' => 'You have confirmed your email. You are on the waiting list (position :position): if a seat is freed, we will let you know by email.',
-        'registration_linked' => 'You already had a guest registration; it is now on your account.',
-        'registration_linked_waiting_list' => 'You already had a guest registration; it is now on your account. You are on the waiting list (position :position).',
+        'registration_linked' => 'You already had a guest registration. It is now on your account.',
+        'registration_linked_waiting_list' => 'You already had a guest registration. It is now on your account. You are on the waiting list (position :position).',
         'guest_confirmation_pending' => 'You already have a pending registration: check your email.',
         'guest_confirmation_sent' => 'We have sent you an email to confirm the registration. Confirm it before :deadline or the seat will be released.',
         'guest_confirmation_sent_waiting_list' => 'We have sent you an email to confirm the registration. Confirm it before :deadline to keep your place :position on the waiting list.',
@@ -784,7 +784,7 @@ return [
         'tables' => '1 table|:count tables',
         'campaigns' => '1 campaign|:count campaigns',
         'and' => ':first and :second',
-        'in_use' => 'It is used by :usage, so it cannot be deleted. Deactivate it so it is no longer offered for new tables and campaigns; those already using it do not change.',
+        'in_use' => 'It is used by :usage, so it cannot be deleted. Deactivate it so it is no longer offered for new tables and campaigns. Those already using it do not change.',
         'in_use_inactive' => 'It is used by :usage, so it cannot be deleted. It is already deactivated: it is not offered for new tables and campaigns.',
         'deactivate' => 'Deactivate',
         'deactivated' => 'Game system deactivated',
@@ -800,7 +800,7 @@ return [
     'genres' => [
         'key_help_create' => 'Tables and campaigns store it, and it cannot change later. It is suggested from the name: lower case without accents, digits and underscores, starting with a letter.',
         'key_help_edit' => 'Tables and campaigns store this key, so it cannot change.',
-        'active_help' => 'A deactivated genre is no longer offered on forms; tables and campaigns that have it keep it.',
+        'active_help' => 'A deactivated genre is no longer offered on forms. Tables and campaigns that have it keep it.',
         'name_taken' => 'There is already a genre with that name.',
         'colors' => [
             'primary' => 'Main colour',
@@ -816,7 +816,7 @@ return [
         'tables' => '1 table|:count tables',
         'campaigns' => '1 campaign|:count campaigns',
         'and' => ':first and :second',
-        'in_use' => 'It is on :usage, so it cannot be deleted. Deactivate it so it is no longer offered on forms; those that have it keep it.',
+        'in_use' => 'It is on :usage, so it cannot be deleted. Deactivate it so it is no longer offered on forms. Those that have it keep it.',
         'in_use_inactive' => 'It is on :usage, so it cannot be deleted. It is already deactivated: it is not offered on forms.',
         'deactivate' => 'Deactivate',
         'deactivated' => 'Genre deactivated',
@@ -918,7 +918,7 @@ return [
             'resend' => 'Resend',
             'cancel' => 'Cancel',
             'cancel_description' => 'The invitation will no longer be valid.',
-            'more_than_seats' => 'There are more pending invitations than free seats; whoever accepts first gets in.',
+            'more_than_seats' => 'There are more pending invitations than free seats. Whoever accepts first gets in.',
         ],
         'join_requests' => [
             'title' => 'Requests',
@@ -955,7 +955,7 @@ return [
             'bulk_delete' => [
                 'deleted' => '{1} 1 registration deleted|[2,*] :count registrations deleted',
                 'none_deleted' => 'No registration deleted',
-                'skipped' => '{1} 1 registration was not deleted: only cancelled, rejected or expired ones can be deleted; cancel it first with “Cancel registration”.|[2,*] :count registrations were not deleted: only cancelled, rejected or expired ones can be deleted; cancel them first with “Cancel registration”.',
+                'skipped' => '{1} 1 registration was not deleted: only cancelled, rejected or expired ones can be deleted. Cancel it first with "Cancel registration".|[2,*] :count registrations were not deleted: only cancelled, rejected or expired ones can be deleted. Cancel them first with "Cancel registration".',
                 'failed' => '{1} 1 registration could not be deleted because of an error.|[2,*] :count registrations could not be deleted because of an error.',
             ],
         ],
@@ -1058,8 +1058,8 @@ return [
 
     'join_conversation' => [
         'label' => 'Request to join a campaign',
-        'title_requester' => 'Your request to «:title»',
-        'title_direction' => 'Request from :name to «:title»',
+        'title_requester' => 'Your request to ":title"',
+        'title_direction' => 'Request from :name to ":title"',
         'someone' => 'Someone',
         'direction' => 'The campaign’s direction',
         'closed' => [
@@ -1126,7 +1126,7 @@ return [
     // The «Gestionar inscritos» page of a table's directors (errors.not_pending is the general one)
     'registrations' => [
         'errors' => [
-            'awaiting_email' => 'This person has not confirmed their email yet; you can approve them once they do.',
+            'awaiting_email' => 'This person has not confirmed their email yet. You can approve them once they do.',
             'too_many_actions' => 'You made too many changes in a row. Wait a minute and try again.',
             'table_closed' => 'This table has already ended or been cancelled.',
         ],

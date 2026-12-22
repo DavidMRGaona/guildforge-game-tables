@@ -69,7 +69,7 @@ final class SiteNoticeSendersTest extends ModuleTestCase
         event(new ParticipantRejected($participant->id, $table->id, $this->player->id, 'Mesa completa'));
 
         $item = $this->only($this->player);
-        $this->assertSame('Tu inscripción en «La tumba» no ha sido aceptada', $item->title);
+        $this->assertSame('Tu inscripción en "La tumba" no ha sido aceptada', $item->title);
         $this->assertSame('/mesas/la-tumba', $item->url);
     }
 
@@ -96,7 +96,7 @@ final class SiteNoticeSendersTest extends ModuleTestCase
         $command->assertSuccessful()->run();
 
         $item = $this->only($this->player);
-        $this->assertStringStartsWith('Recordatorio: «La tumba», ', $item->title);
+        $this->assertStringStartsWith('Recordatorio: "La tumba", ', $item->title);
         $this->assertSame('/mesas/la-tumba', $item->url);
     }
 
@@ -108,7 +108,7 @@ final class SiteNoticeSendersTest extends ModuleTestCase
 
         event(new ParticipantRegistered($participant->id, $table->id, $this->player->id, 'player', ParticipantStatus::Confirmed));
 
-        $this->assertSame('Mary Major se ha apuntado a «La tumba»', $this->only($this->director)->title);
+        $this->assertSame('Mary Major se ha apuntado a "La tumba"', $this->only($this->director)->title);
 
         // The notice names the player: anonymizing them forgets it
         app(SiteNotificationServiceInterface::class)->forgetActor($this->player->id);
@@ -131,7 +131,7 @@ final class SiteNoticeSendersTest extends ModuleTestCase
         event(new CampaignRosterMemberLeft($campaign->id, $this->player->id));
 
         $item = $this->only($this->director);
-        $this->assertSame('Mary Major ha salido de «Los ecos»', $item->title);
+        $this->assertSame('Mary Major ha salido de "Los ecos"', $item->title);
         $this->assertSame("/campanas/mis-campanas/{$campaign->id}/plantilla", $item->url);
 
         app(SiteNotificationServiceInterface::class)->forgetActor($this->player->id);
@@ -188,7 +188,7 @@ final class SiteNoticeSendersTest extends ModuleTestCase
         event(new CampaignSubmittedForReview($campaign->id, 'Los ecos', $author->id));
 
         $this->assertSame(0, $this->unread($author));
-        $this->assertSame('Campaña pendiente de revisar: «Los ecos»', $this->only($other)->title);
+        $this->assertSame('Campaña pendiente de revisar: "Los ecos"', $this->only($other)->title);
     }
 
     /**
