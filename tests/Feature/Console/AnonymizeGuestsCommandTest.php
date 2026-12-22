@@ -8,11 +8,13 @@ use App\Application\Privacy\Services\RetentionPolicyInterface;
 use App\Domain\Privacy\Enums\RetentionPeriodKey;
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
 use Carbon\CarbonImmutable;
+use Illuminate\Console\Command;
 use Illuminate\Console\Scheduling\Event as ScheduledTask;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Testing\PendingCommand;
 use Modules\GameTables\Application\Services\GameTableServiceInterface;
 use Modules\GameTables\Console\Commands\AnonymizeGuestsCommand;
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\CampaignModel;
@@ -53,9 +55,7 @@ final class AnonymizeGuestsCommandTest extends ModuleTestCase
         $guest = $this->guest($table);
         $member = $this->makeParticipant($table, ['user_id' => UserModel::factory()->create()->id, 'notes' => 'Llevo pizza']);
 
-        $this->artisan('game-tables:anonymize-guests')
-            ->expectsOutput('Anonymized 1 guest registration(s) and 0 external director(s), failed 0.')
-            ->assertSuccessful();
+        $this->runCommand('Anonymized 1 guest registration(s) and 0 external director(s), failed 0.');
 
         $guest->refresh();
         $this->assertSame('Invitado/a', $guest->display_name);
@@ -72,7 +72,7 @@ final class AnonymizeGuestsCommandTest extends ModuleTestCase
     {
         $guest = $this->guest($this->tableEndedDaysAgo(89));
 
-        $this->artisan('game-tables:anonymize-guests')->assertSuccessful();
+        $this->runCommand();
 
         $this->assertSame('Ana', $guest->refresh()->first_name);
     }
@@ -82,7 +82,7 @@ final class AnonymizeGuestsCommandTest extends ModuleTestCase
         // Ninety days since it started, less than ninety since it ended
         $guest = $this->guest($this->makeTable(['starts_at' => now()->subDays(90)->subHour(), 'duration_minutes' => 240, 'status' => 'completed']));
 
-        $this->artisan('game-tables:anonymize-guests')->assertSuccessful();
+        $this->runCommand();
 
         $this->assertSame('Ana', $guest->refresh()->first_name);
     }
@@ -91,7 +91,7 @@ final class AnonymizeGuestsCommandTest extends ModuleTestCase
     {
         $guest = $this->guest($this->tableEndedDaysAgo(91, ['status' => 'scheduled']));
 
-        $this->artisan('game-tables:anonymize-guests')->assertSuccessful();
+        $this->runCommand();
 
         $this->assertSame('Invitado/a', $guest->refresh()->first_name);
     }
@@ -107,11 +107,11 @@ final class AnonymizeGuestsCommandTest extends ModuleTestCase
         $this->travelTo(CarbonImmutable::parse('2026-10-30 11:00:00'));
         // Something else saved on it does not put the period off
         GameTableModel::query()->findOrFail($table->id)->update(['location' => 'Sala 2']);
-        $this->artisan('game-tables:anonymize-guests')->assertSuccessful();
+        $this->runCommand();
         $this->assertSame('Ana', $guest->refresh()->first_name);
 
         $this->travelTo(CarbonImmutable::parse('2026-10-31 12:00:00'));
-        $this->artisan('game-tables:anonymize-guests')->assertSuccessful();
+        $this->runCommand();
         $this->assertSame('Invitado/a', $guest->refresh()->first_name);
     }
 
@@ -122,7 +122,7 @@ final class AnonymizeGuestsCommandTest extends ModuleTestCase
         // Edited yesterday, but its time was over long ago
         $edited = $this->guest($this->oldCancelledTable(['starts_at' => now()->subDays(200)], updatedDaysAgo: 1));
 
-        $this->artisan('game-tables:anonymize-guests')->assertSuccessful();
+        $this->runCommand();
 
         $this->assertSame('Invitado/a', $future->refresh()->first_name);
         $this->assertSame('Ana', $recent->refresh()->first_name);
@@ -135,7 +135,7 @@ final class AnonymizeGuestsCommandTest extends ModuleTestCase
         ParticipantStatusLogModel::query()->update(['reason' => 'Ana no puede venir']);
         ParticipantModel::query()->whereKey($guest->id)->delete();
 
-        $this->artisan('game-tables:anonymize-guests')->assertSuccessful();
+        $this->runCommand();
 
         $this->assertDatabaseHas('gametables_participant_status_log', ['participant_id' => null, 'guest_name' => 'Invitado/a', 'reason' => null]);
         $this->assertDatabaseMissing('gametables_participant_status_log', ['guest_name' => 'Ana García']);
@@ -148,13 +148,11 @@ final class AnonymizeGuestsCommandTest extends ModuleTestCase
         $last = $this->tableEndedDaysAgo(50);
         $this->directTable($director, $last);
 
-        $this->artisan('game-tables:anonymize-guests')->assertSuccessful();
+        $this->runCommand();
         $this->assertSame('Ana', $director->refresh()->first_name);
 
         $this->travelTo(now()->addDays(41));
-        $this->artisan('game-tables:anonymize-guests')
-            ->expectsOutput('Anonymized 0 guest registration(s) and 1 external director(s), failed 0.')
-            ->assertSuccessful();
+        $this->runCommand('Anonymized 0 guest registration(s) and 1 external director(s), failed 0.');
 
         $director->refresh();
         $this->assertSame('Invitado/a', $director->display_name);
@@ -171,7 +169,7 @@ final class AnonymizeGuestsCommandTest extends ModuleTestCase
         $this->directCampaign($director, $campaign);
         $this->tableEndedDaysAgo(400, ['campaign_id' => $campaign->id]);
 
-        $this->artisan('game-tables:anonymize-guests')->assertSuccessful();
+        $this->runCommand();
 
         $this->assertSame('Ana', $director->refresh()->first_name);
     }
@@ -180,7 +178,7 @@ final class AnonymizeGuestsCommandTest extends ModuleTestCase
     {
         $guest = $this->guest($this->tableEndedDaysAgo(91, ['campaign_id' => $this->makeCampaign()->id]));
 
-        $this->artisan('game-tables:anonymize-guests')->assertSuccessful();
+        $this->runCommand();
 
         $this->assertSame('Invitado/a', $guest->refresh()->first_name);
     }
@@ -196,11 +194,11 @@ final class AnonymizeGuestsCommandTest extends ModuleTestCase
         $this->assertNotNull($campaign->refresh()->ended_at);
 
         $this->travelTo(CarbonImmutable::parse('2026-11-10 12:00:00'));
-        $this->artisan('game-tables:anonymize-guests')->assertSuccessful();
+        $this->runCommand();
         $this->assertSame('Ana', $director->refresh()->first_name, 'Its last session is within the period.');
 
         $this->travelTo(CarbonImmutable::parse('2026-11-19 12:00:00'));
-        $this->artisan('game-tables:anonymize-guests')->assertSuccessful();
+        $this->runCommand();
         $this->assertSame('Invitado/a', $director->refresh()->first_name);
     }
 
@@ -220,7 +218,7 @@ final class AnonymizeGuestsCommandTest extends ModuleTestCase
         GameMasterModel::query()->whereKey($old->id)->toBase()->update(['updated_at' => now()->subDays(91)]);
         $recent = $this->externalDirector();
 
-        $this->artisan('game-tables:anonymize-guests')->assertSuccessful();
+        $this->runCommand();
 
         $this->assertSame('Invitado/a', $old->refresh()->first_name);
         $this->assertSame('Ana', $recent->refresh()->first_name);
@@ -231,7 +229,7 @@ final class AnonymizeGuestsCommandTest extends ModuleTestCase
         $director = $this->externalDirector(['user_id' => UserModel::factory()->create()->id]);
         $this->directTable($director, $this->tableEndedDaysAgo(400));
 
-        $this->artisan('game-tables:anonymize-guests')->assertSuccessful();
+        $this->runCommand();
 
         $this->assertSame('Ana', $director->refresh()->first_name);
     }
@@ -241,7 +239,7 @@ final class AnonymizeGuestsCommandTest extends ModuleTestCase
         $this->policy(FakeRetentionPolicy::defaults()->with(RetentionPeriodKey::GuestAnonymization, 30));
         $guest = $this->guest($this->tableEndedDaysAgo(31));
 
-        $this->artisan('game-tables:anonymize-guests')->assertSuccessful();
+        $this->runCommand();
 
         $this->assertSame('Invitado/a', $guest->refresh()->first_name);
     }
@@ -254,7 +252,7 @@ final class AnonymizeGuestsCommandTest extends ModuleTestCase
         $director = $this->externalDirector();
         $this->directTable($director, $table);
 
-        $this->artisan('game-tables:anonymize-guests')->assertSuccessful();
+        $this->runCommand();
 
         $this->assertSame('Ana', $guest->refresh()->first_name);
         $this->assertSame('Ana', $director->refresh()->first_name);
@@ -265,7 +263,7 @@ final class AnonymizeGuestsCommandTest extends ModuleTestCase
         $this->policy(FakeRetentionPolicy::defaults()->failing());
         $guest = $this->guest($this->tableEndedDaysAgo(2000));
 
-        $this->artisan('game-tables:anonymize-guests')->assertFailed();
+        $this->runCommand(exitCode: Command::FAILURE);
 
         $this->assertSame('Ana', $guest->refresh()->first_name);
     }
@@ -273,20 +271,18 @@ final class AnonymizeGuestsCommandTest extends ModuleTestCase
     public function test_running_again_changes_nothing(): void
     {
         $guest = $this->guest($this->tableEndedDaysAgo(91));
-        $this->artisan('game-tables:anonymize-guests')->assertSuccessful();
+        $this->runCommand();
         $before = $guest->refresh()->getAttributes();
 
         $this->travelTo(now()->addDay());
-        $this->artisan('game-tables:anonymize-guests')
-            ->expectsOutput('Anonymized 0 guest registration(s) and 0 external director(s), failed 0.')
-            ->assertSuccessful();
+        $this->runCommand('Anonymized 0 guest registration(s) and 0 external director(s), failed 0.');
 
         $this->assertSame($before, $guest->refresh()->getAttributes());
     }
 
     public function test_a_table_that_fails_does_not_stop_the_rest_and_nobody_is_named_in_the_log(): void
     {
-        Log::spy();
+        $log = Log::spy();
         $broken = $this->guest($this->tableEndedDaysAgo(100));
         $fine = $this->guest($this->tableEndedDaysAgo(100));
         DB::listen(static function ($query) use ($broken): void {
@@ -295,13 +291,11 @@ final class AnonymizeGuestsCommandTest extends ModuleTestCase
             }
         });
 
-        $this->artisan('game-tables:anonymize-guests')
-            ->expectsOutput('Anonymized 1 guest registration(s) and 0 external director(s), failed 1.')
-            ->assertSuccessful();
+        $this->runCommand('Anonymized 1 guest registration(s) and 0 external director(s), failed 1.');
 
         $this->assertSame('Ana', $broken->refresh()->first_name);
         $this->assertSame('Invitado/a', $fine->refresh()->first_name);
-        Log::shouldHaveReceived('error')->once()->withArgs(static fn (string $message, array $context): bool => ! str_contains($message.json_encode($context), 'Ana'));
+        $log->shouldHaveReceived('error')->once()->withArgs(static fn (string $message, array $context): bool => ! str_contains($message.json_encode($context), 'Ana'));
     }
 
     public function test_it_runs_every_day(): void
@@ -311,6 +305,18 @@ final class AnonymizeGuestsCommandTest extends ModuleTestCase
 
         $this->assertInstanceOf(ScheduledTask::class, $task);
         $this->assertSame('0 0 * * *', $task->expression);
+    }
+
+    private function runCommand(?string $output = null, int $exitCode = Command::SUCCESS): void
+    {
+        $command = $this->artisan('game-tables:anonymize-guests');
+        $this->assertInstanceOf(PendingCommand::class, $command);
+
+        if ($output !== null) {
+            $command->expectsOutput($output);
+        }
+
+        $command->assertExitCode($exitCode)->run();
     }
 
     private function policy(FakeRetentionPolicy $policy): void
