@@ -30,6 +30,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 use Modules\GameTables\Application\DTOs\RegisterParticipantDTO;
@@ -44,6 +45,8 @@ use Modules\GameTables\Domain\Repositories\ParticipantRepositoryInterface;
 use Modules\GameTables\Domain\ValueObjects\GameTableId;
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\GameTableModel;
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\ParticipantModel;
+use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\ParticipantStatusLogModel;
+use Modules\GameTables\Infrastructure\PersonalData\PersonalDataEraser;
 use Modules\GameTables\Infrastructure\Services\GameTableSettingsReader;
 use Throwable;
 
@@ -298,10 +301,22 @@ final class ParticipantsRelationManager extends RelationManager
             array_values(array_filter(ParticipantStatus::cases(), fn (ParticipantStatus $status): bool => $status->canBeDeleted())),
         );
 
-        return ParticipantModel::query()
-            ->whereKey($record->getKey())
-            ->whereIn('status', $deletable)
-            ->delete() > 0;
+        return DB::transaction(function () use ($record, $deletable): bool {
+            $eraser = app(PersonalDataEraser::class);
+            // Unlinked, nobody could find a guest's name in the history by their address any more
+            $history = ParticipantStatusLogModel::query()->where('participant_id', $record->getKey())->pluck('id')->all();
+
+            $deleted = ParticipantModel::query()
+                ->whereKey($record->getKey())
+                ->whereIn('status', $deletable)
+                ->delete() > 0;
+
+            if ($deleted) {
+                $eraser->eraseHistory(ParticipantStatusLogModel::query()->whereKey($history));
+            }
+
+            return $deleted;
+        });
     }
 
     /**

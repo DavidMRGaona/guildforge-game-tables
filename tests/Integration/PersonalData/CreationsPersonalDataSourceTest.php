@@ -57,6 +57,29 @@ final class CreationsPersonalDataSourceTest extends PersonalDataSourceTestCase
         $this->assertNull($table->moderation_notes);
     }
 
+    public function test_only_what_the_person_proposed_from_the_site_unpublished_and_empty_is_deleted(): void
+    {
+        $subject = $this->personalDataAccountSubject(PersonalDataPerson::make());
+        $own = ['created_by' => $subject->userId(), 'is_published' => false];
+        $draft = $this->makeTable([...$own, 'frontend_creation_status' => 'draft']);
+        $codirector = $this->makeDirector(['first_name' => 'Ana', 'role' => 'co_gm']);
+        $this->directTable($codirector, $draft);
+        $inReview = $this->makeCampaign([...$own, 'frontend_creation_status' => 'pending_review']);
+        $withPeople = $this->makeTable([...$own, 'frontend_creation_status' => 'draft']);
+        $this->makeParticipant($withPeople, ['first_name' => 'Ana']);
+        $fromThePanel = $this->makeTable([...$own, 'moderation_notes' => 'Nota']);
+        $approved = $this->makeTable(['created_by' => $subject->userId(), 'frontend_creation_status' => 'approved']);
+
+        $this->personalDataSource()->eraseFor($subject);
+
+        $this->assertModelMissing($draft);
+        $this->assertModelMissing($codirector);
+        $this->assertModelMissing($inReview);
+        $this->assertModelExists($withPeople);
+        $this->assertModelExists($approved);
+        $this->assertNull($fromThePanel->refresh()->moderation_notes);
+    }
+
     public function test_the_notices_address_of_an_own_table_stays_when_it_is_somebody_elses(): void
     {
         $subject = $this->personalDataAccountSubject(PersonalDataPerson::make());

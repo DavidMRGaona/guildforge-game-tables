@@ -12,7 +12,9 @@ use App\Application\PersonalData\DTOs\PersonalDataRecordDTO;
 use App\Domain\PersonalData\PersonalDataLegalBasis;
 use App\Domain\PersonalData\ValueObjects\PersonalDataSubject;
 use Illuminate\Database\Eloquent\Builder;
+use Modules\GameTables\Domain\Enums\FrontendCreationStatus;
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\CampaignModel;
+use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\GameMasterModel;
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\GameTableModel;
 use Modules\GameTables\Infrastructure\PersonalData\ExportText;
 
@@ -116,6 +118,8 @@ final readonly class CreationsPersonalDataSource implements PersonalDataSourceIn
     {
         // Through the base query: a table cancelled long ago counts its period from its last change
         if ($subject->userId() !== null) {
+            $this->deleteUnpublishedProposalsOf($subject->userId());
+
             foreach ([GameTableModel::query(), CampaignModel::query()] as $created) {
                 $created->where('created_by', $subject->userId())->whereNotNull('moderation_notes')->toBase()->update(['moderation_notes' => null]);
             }
@@ -126,6 +130,59 @@ final readonly class CreationsPersonalDataSource implements PersonalDataSourceIn
         }
 
         return PersonalDataErasureDTO::anonymized();
+    }
+
+    /**
+     * What the person proposed from the site and nobody approved goes, as the core does with events
+     * and articles, unless somebody signed up. Created in the panel (no review status), it belongs to
+     * the association. Through the models, one by one: each deletion releases its image and forgets
+     * its notices and conversations, all of it after the commit.
+     */
+    private function deleteUnpublishedProposalsOf(string $userId): void
+    {
+        $open = [FrontendCreationStatus::Draft->value, FrontendCreationStatus::PendingReview->value, FrontendCreationStatus::Rejected->value];
+
+        GameTableModel::query()
+            ->where('created_by', $userId)
+            ->where('is_published', false)
+            ->whereIn('frontend_creation_status', $open)
+            ->whereDoesntHave('participants')
+            ->with('gameMasters')
+            ->get()
+            ->each(function (GameTableModel $table): void {
+                $directors = $table->gameMasters->modelKeys();
+                $table->delete();
+                $this->deleteDirectorsOfNothing($directors);
+            });
+
+        CampaignModel::query()
+            ->where('created_by', $userId)
+            ->where('is_published', false)
+            ->whereIn('frontend_creation_status', $open)
+            ->whereDoesntHave('players')
+            ->whereDoesntHave('gameTables')
+            ->with('gameMasters')
+            ->get()
+            ->each(function (CampaignModel $campaign): void {
+                $directors = $campaign->gameMasters->modelKeys();
+                $campaign->delete();
+                $this->deleteDirectorsOfNothing($directors);
+            });
+    }
+
+    /**
+     * The external co-directors written on a draft have nothing left to direct.
+     *
+     * @param  array<int, mixed>  $directorIds
+     */
+    private function deleteDirectorsOfNothing(array $directorIds): void
+    {
+        GameMasterModel::query()
+            ->whereKey($directorIds)
+            ->whereNull('user_id')
+            ->whereDoesntHave('campaigns')
+            ->whereDoesntHave('gameTables')
+            ->delete();
     }
 
     /**

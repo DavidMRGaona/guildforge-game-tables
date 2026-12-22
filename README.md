@@ -671,14 +671,14 @@ El módulo cumple el contrato de datos personales del core (`docs/modules/person
 | `game-tables.directors` | Fichas de dirección (`gametables_game_masters`) | La ficha sigue en sus mesas y campañas, sin datos. Los externos pasan a «Invitado/a» |
 | `game-tables.campaigns` | Plantillas y solicitudes para unirse | Se vacían el mensaje y el motivo |
 | `game-tables.invitations` | Invitaciones recibidas y enviadas | Las recibidas se borran, las enviadas pierden el nombre. El registro de envíos (HMAC) sigue 30 días |
-| `game-tables.creations` | Mesas y campañas creadas, notas de revisión y email de avisos | Se vacían las notas y el email. Lo publicado se queda |
+| `game-tables.creations` | Mesas y campañas creadas, notas de revisión y email de avisos | Se vacían las notas y el email. Lo que propuso desde la web, sin publicar y sin inscritos, se borra. Lo demás se queda |
 
 Una cuenta se busca por su id y, si su email está verificado, también por él. Un email sin cuenta solo alcanza sus filas de invitado. Nada de lo exportado nombra a otras personas ni dice que un director oculta su nombre.
 
 **Plazo de conservación.** `game-tables:anonymize-guests`, a diario, borra los datos de invitados y directores externos cuando pasa el plazo «Anonimizar a los invitados tras la actividad» de la página **Privacidad** del core. Con el plazo desactivado, o si no se puede leer, no toca nada. El plazo cuenta así (`ActivityEnd`):
 
 - **Mesa o sesión**: desde el final de su horario (inicio más duración), diga lo que diga su estado, o desde su cancelación (`cancelled_at`) si fue antes.
-- **Campaña**: desde que se completa o se cancela (`ended_at`), o desde el final de su última sesión si es posterior. Una campaña que nadie ha cerrado no ha terminado.
+- **Campaña**: desde que se completa o se cancela (`ended_at`), o desde el final de su última sesión si es posterior. Si nadie la cierra, un año después de su última sesión, o de su última modificación si no tuvo ninguna (`Campaign::YEARS_WITHOUT_SESSIONS_UNTIL_OVER`). Su estado no cambia.
 - **Director externo**: desde el final de todo lo que dirige.
 
 **No vuelven.** Una fila con `anonymized_at` no admite datos personales, la guarde quien la guarde (`StaysAnonymized`): ni un formulario que ya estaba abierto ni la sincronización de directores traen de vuelta a la persona.

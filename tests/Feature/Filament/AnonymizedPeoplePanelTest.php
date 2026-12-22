@@ -147,6 +147,19 @@ final class AnonymizedPeoplePanelTest extends ModuleTestCase
         $this->assertNull($director->anonymized_at);
     }
 
+    public function test_deleting_the_registration_of_a_guest_takes_the_name_out_of_its_history(): void
+    {
+        $table = $this->makeTable();
+        $guest = $this->makeParticipant($table, ['first_name' => 'Ana', 'email' => 'ana@example.test', 'status' => 'cancelled']);
+
+        Livewire::test(ParticipantsRelationManager::class, ['ownerRecord' => $table, 'pageClass' => EditGameTable::class])
+            ->callAction(TestAction::make('delete')->table($guest));
+
+        $this->assertModelMissing($guest);
+        $this->assertDatabaseHas('gametables_participant_status_log', ['game_table_id' => $table->id, 'guest_name' => 'Invitado/a', 'to_status' => 'cancelled']);
+        $this->assertDatabaseMissing('gametables_participant_status_log', ['guest_name' => 'Ana']);
+    }
+
     private function eraseGuest(string $email): void
     {
         $this->app->make(ParticipantsPersonalDataSource::class)->eraseFor(PersonalDataSubject::forEmail($email));

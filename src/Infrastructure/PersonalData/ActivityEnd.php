@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace Modules\GameTables\Infrastructure\PersonalData;
 
+use App\Domain\Privacy\Enums\RetentionUnit;
+use App\Domain\Privacy\ValueObjects\RetentionPeriod;
 use DateTimeImmutable;
+use Modules\GameTables\Domain\Entities\Campaign;
 use Modules\GameTables\Domain\Enums\TableStatus;
 use Modules\GameTables\Domain\ValueObjects\TimeSlot;
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\CampaignModel;
@@ -12,7 +15,8 @@ use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\GameMasterMode
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\GameTableModel;
 
 /**
- * When something ended, for what the privacy policy counts from it. Null: it has not ended yet.
+ * When something ended, for what the privacy policy counts from it. A moment still to
+ * come: it has not ended yet. Null: it cannot be told, so nothing is erased.
  */
 final readonly class ActivityEnd
 {
@@ -35,18 +39,24 @@ final readonly class ActivityEnd
     }
 
     /**
-     * Only once somebody completes or cancels it: until then its direction may go on with it,
-     * however long ago the last session was. A session after that still counts.
+     * When it was completed or cancelled, or the end of its last session when that came later. One
+     * nobody closes is over some time after its last session (after its last change, without any), or
+     * the data of its external director would be kept for ever. A session to come puts it off.
      */
     public function ofCampaign(CampaignModel $campaign): ?DateTimeImmutable
     {
-        $endedAt = $campaign->status->isFinal() ? ($campaign->ended_at ?? $campaign->updated_at)?->toImmutable() : null;
+        $sessions = array_values($campaign->gameTables->map($this->ofTable(...))->all());
+        $lastChange = $campaign->updated_at?->toImmutable();
 
-        if (! $endedAt instanceof DateTimeImmutable) {
-            return null;
+        if ($campaign->status->isFinal()) {
+            $closedAt = $campaign->ended_at?->toImmutable() ?? $lastChange;
+
+            return $closedAt === null ? null : $this->latest([$closedAt, ...$sessions]);
         }
 
-        return $this->latest([$endedAt, ...array_values($campaign->gameTables->map($this->ofTable(...))->all())]);
+        $lastActivity = $sessions === [] ? $lastChange : $this->latest($sessions);
+
+        return $lastActivity === null ? null : new RetentionPeriod(Campaign::YEARS_WITHOUT_SESSIONS_UNTIL_OVER, RetentionUnit::Years)->after($lastActivity);
     }
 
     /**
@@ -55,7 +65,7 @@ final readonly class ActivityEnd
      */
     public function ofDirector(GameMasterModel $director): ?DateTimeImmutable
     {
-        $ends = [];
+        $ends = array_values($director->gameTables->map($this->ofTable(...))->all());
 
         foreach ($director->campaigns as $campaign) {
             $end = $this->ofCampaign($campaign);
@@ -65,10 +75,6 @@ final readonly class ActivityEnd
             }
 
             $ends[] = $end;
-        }
-
-        foreach ($director->gameTables as $table) {
-            $ends[] = $this->ofTable($table);
         }
 
         return $ends === [] ? $director->updated_at?->toImmutable() : $this->latest($ends);

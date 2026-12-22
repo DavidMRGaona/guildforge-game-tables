@@ -162,16 +162,50 @@ final class AnonymizeGuestsCommandTest extends ModuleTestCase
         $this->assertTrue($last->localGameMasters()->whereKey($director->id)->exists());
     }
 
-    public function test_the_director_of_a_campaign_nobody_closed_is_left_alone(): void
+    public function test_a_campaign_nobody_closes_is_over_a_year_after_its_last_session(): void
     {
-        $director = $this->externalDirector();
-        $campaign = $this->makeCampaign(['status' => 'on_hold']);
-        $this->directCampaign($director, $campaign);
-        $this->tableEndedDaysAgo(400, ['campaign_id' => $campaign->id]);
+        // Over on the 1st of September 2026, so its 90 days end on the 30th of November
+        $past = $this->directorOfOpenCampaign('2025-08-31 08:00:00');
+        $within = $this->directorOfOpenCampaign('2025-09-03 08:00:00');
+        $playing = $this->directorOfOpenCampaign('2025-01-10 08:00:00', '2026-12-20 18:00:00');
 
         $this->runCommand();
 
-        $this->assertSame('Ana', $director->refresh()->first_name);
+        $this->assertSame('Invitado/a', $past->refresh()->first_name);
+        $this->assertSame('Ana', $within->refresh()->first_name);
+        $this->assertSame('Ana', $playing->refresh()->first_name, 'A session to come keeps it going.');
+        $this->assertSame(['on_hold'], CampaignModel::query()->distinct()->toBase()->pluck('status')->all());
+    }
+
+    public function test_an_open_campaign_without_sessions_counts_from_its_last_change(): void
+    {
+        $past = $this->directorOfOpenCampaign();
+        $this->travelTo(CarbonImmutable::parse('2028-02-28 12:00:00'));
+        $this->runCommand();
+        $this->assertSame('Ana', $past->refresh()->first_name);
+
+        $this->travelTo(CarbonImmutable::parse('2028-03-02 12:00:00'));
+        $this->runCommand();
+        $this->assertSame('Invitado/a', $past->refresh()->first_name);
+    }
+
+    public function test_a_table_no_longer_cancelled_forgets_when_it_was(): void
+    {
+        $table = $this->makeTable(['status' => 'cancelled']);
+        $this->assertNotNull($table->refresh()->cancelled_at);
+
+        $table->update(['status' => 'scheduled']);
+
+        $this->assertNull($table->refresh()->cancelled_at);
+    }
+
+    public function test_two_guests_of_one_table_lose_their_address_without_clashing(): void
+    {
+        $table = $this->tableEndedDaysAgo(91);
+        $this->guest($table);
+        $this->makeParticipant($table, ['first_name' => 'Luis', 'email' => 'luis@example.test']);
+
+        $this->runCommand('Anonymized 2 guest registration(s) and 0 external director(s), failed 0.');
     }
 
     public function test_the_guests_of_a_session_go_even_if_its_campaign_is_still_open(): void
@@ -305,6 +339,19 @@ final class AnonymizeGuestsCommandTest extends ModuleTestCase
 
         $this->assertInstanceOf(ScheduledTask::class, $task);
         $this->assertSame('0 0 * * *', $task->expression);
+    }
+
+    private function directorOfOpenCampaign(string ...$sessions): GameMasterModel
+    {
+        $director = $this->externalDirector();
+        $campaign = $this->makeCampaign(['status' => 'on_hold']);
+        $this->directCampaign($director, $campaign);
+
+        foreach ($sessions as $startsAt) {
+            $this->makeTable(['campaign_id' => $campaign->id, 'starts_at' => CarbonImmutable::parse($startsAt), 'duration_minutes' => 240]);
+        }
+
+        return $director;
     }
 
     private function runCommand(?string $output = null, int $exitCode = Command::SUCCESS): void
