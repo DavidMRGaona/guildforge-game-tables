@@ -224,8 +224,6 @@ const form = useForm({
     synopsis: props.table.synopsis ?? '',
     location: props.table.location ?? '',
     online_url: props.table.online_url ?? '',
-    // Sent back so the server can tell a link nobody touched here
-    loaded_online_url: props.table.online_url ?? '',
     language: props.table.language,
     experience_level: (props.table.experience_level ?? '') as string | null,
     character_creation: (props.table.character_creation ?? '') as string | null,
@@ -250,6 +248,11 @@ const form = useForm({
     })),
     gm_gdpr_consent: false,
 });
+
+// The link the form was opened with, sent along with it (it is no field of it): the server tells one
+// nobody touched here, and leaves it as it is stored by then
+const loadedOnlineUrl = props.table.online_url ?? '';
+form.transform((data) => ({ ...data, loaded_online_url: loadedOnlineUrl }));
 
 // Errors per tab (badges), the directors' field errors and the summary shown after a failed save
 // A removed director row takes only its own errors: the later rows' move up with them (adding a

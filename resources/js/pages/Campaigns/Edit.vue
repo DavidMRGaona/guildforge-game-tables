@@ -166,8 +166,6 @@ const form = useForm({
     table_format: props.campaign.table_format ?? 'in_person',
     location: props.campaign.location ?? '',
     online_url: props.campaign.online_url ?? '',
-    // Sent back so the server can tell a link nobody touched here
-    loaded_online_url: props.campaign.online_url ?? '',
     language: props.campaign.language ?? 'es',
     experience_level: props.campaign.experience_level as string | null,
     character_creation: props.campaign.character_creation as string | null,
@@ -177,6 +175,11 @@ const form = useForm({
     content_warning_ids: [...props.campaign.content_warning_ids],
     custom_warnings: [...props.campaign.custom_warnings],
 });
+
+// The link the form was opened with, sent along with it (it is no field of it): the server tells one
+// nobody touched here, and leaves it as it is stored by then
+const loadedOnlineUrl = props.campaign.online_url ?? '';
+form.transform((data) => ({ ...data, loaded_online_url: loadedOnlineUrl }));
 
 // Errors per tab (badges) and the summary shown after a failed save
 const { tabErrors, errorItems, revealErrors, focusError } = useFormErrorSummary({
