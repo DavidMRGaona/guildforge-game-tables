@@ -32,6 +32,16 @@ trait KeepsTextsErasedElsewhere
     }
 
     /**
+     * Once saved, the form shows what is stored: left with the old text, saving again would take it
+     * for a change.
+     */
+    private function showErasableTexts(): void
+    {
+        $this->rememberErasableTexts();
+        $this->data = [...$this->data ?? [], ...$this->loadedErasableTexts];
+    }
+
+    /**
      * @param  array<string, mixed>  $data
      * @return array<string, mixed>
      */

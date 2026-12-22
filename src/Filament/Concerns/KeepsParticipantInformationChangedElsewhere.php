@@ -24,6 +24,16 @@ trait KeepsParticipantInformationChangedElsewhere
     }
 
     /**
+     * Once saved, the form shows what is stored: left with the old text, saving again would take it
+     * for a change.
+     */
+    private function showParticipantInformation(): void
+    {
+        $this->rememberParticipantInformation();
+        $this->data['participant_information'] = $this->loadedParticipantInformation;
+    }
+
+    /**
      * @param  array<string, mixed>  $data
      * @return array<string, mixed>
      */

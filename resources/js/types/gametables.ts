@@ -241,6 +241,8 @@ export interface Campaign {
     location: string | null;
     // Only for its directors and roster; null for anybody else
     onlineUrl: string | null;
+    // True only for them, of a campaign played online without a link
+    onlineUrlMissing: boolean;
     scheduleNotes: string | null;
     genres: GenreBadgeData[];
     tone: string | null;

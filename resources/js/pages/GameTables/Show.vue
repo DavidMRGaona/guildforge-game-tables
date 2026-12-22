@@ -37,6 +37,8 @@ interface Props {
     calendarLinks?: AddToCalendarLinks | null;
     /** «Información para los inscritos» (its campaign's for a session): registered people and organizers only, [] otherwise */
     participantInformation?: LinkedTextLines;
+    // Played online and nothing written: said only to whoever would read it
+    participantInformationMissing?: boolean;
     /** Where its author or a director changes it; null for anybody else */
     participantInformationEditUrl?: string | null;
 }
@@ -44,6 +46,12 @@ interface Props {
 const props = defineProps<Props>();
 
 const { t, locale } = useI18n();
+
+const informationLines = computed<LinkedTextLines>(() =>
+    props.participantInformationMissing
+        ? [[{ text: t('gameTables.participantInformation.none'), href: null }]]
+        : (props.participantInformation ?? [])
+);
 
 // A closed campaign admits its roster only, whatever the table's own registration type says
 const registrationTypeText = computed(() =>
@@ -408,16 +416,11 @@ const imageUrl = computed(() => buildHeroImageUrl(props.table.imagePublicId));
 
                 <!-- Section 5b: Information for participants, sent only to them and the organizers -->
                 <div
-                    v-if="
-                        (participantInformation ?? []).length > 0 || participantInformationEditUrl
-                    "
+                    v-if="informationLines.length > 0 || participantInformationEditUrl"
                     data-testid="participant-information"
                     class="mb-6 space-y-3"
                 >
-                    <ParticipantInformation
-                        :lines="participantInformation ?? []"
-                        :heading-level="2"
-                    />
+                    <ParticipantInformation :lines="informationLines" :heading-level="2" />
                     <Link
                         v-if="participantInformationEditUrl"
                         :href="participantInformationEditUrl"

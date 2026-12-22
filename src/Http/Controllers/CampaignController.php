@@ -17,6 +17,7 @@ use Modules\GameTables\Application\DTOs\CampaignResponseDTO;
 use Modules\GameTables\Application\Services\AssociationRoleNameInterface;
 use Modules\GameTables\Application\Services\CampaignQueryServiceInterface;
 use Modules\GameTables\Application\Services\CampaignRosterQueryInterface;
+use Modules\GameTables\Domain\Enums\TableFormat;
 use Modules\GameTables\Http\Concerns\ReadsListFilters;
 use Modules\GameTables\Http\Resources\CampaignResource;
 use Modules\GameTables\Http\Support\GenreFilter;
@@ -105,7 +106,11 @@ final class CampaignController extends Controller
             // What the viewer can do with the roster: ask to join, withdraw, leave or manage it
             $joinBox = $this->rosterQuery->joinBox($campaign->id, auth()->id() !== null ? (string) auth()->id() : null);
 
-            $participantInformation = app(ParticipantInformationProps::class)->forCampaign($campaign->id, auth()->id() !== null ? (string) auth()->id() : null);
+            $participantInformation = app(ParticipantInformationProps::class)->forCampaign(
+                $campaign->id,
+                auth()->id() !== null ? (string) auth()->id() : null,
+                online: $campaign->tableFormat === TableFormat::Online,
+            );
 
             $page = Inertia::render('Campaigns/Show', [
                 // The link of the online session only reaches the directors and the roster

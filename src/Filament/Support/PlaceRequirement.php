@@ -6,7 +6,10 @@ namespace Modules\GameTables\Filament\Support;
 
 use Closure;
 use Filament\Schemas\Components\Utilities\Get;
+use Illuminate\Database\Eloquent\Model;
 use Modules\GameTables\Domain\Enums\TableFormat;
+use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\CampaignModel;
+use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\GameTableModel;
 
 /**
  * Where a table or campaign is played, in the panel as on the web: the location in person, the
@@ -15,23 +18,34 @@ use Modules\GameTables\Domain\Enums\TableFormat;
 final class PlaceRequirement
 {
     /**
-     * @return Closure(Get): bool
+     * @return Closure(Get, ?Model): bool
      */
     public static function location(): Closure
     {
-        return static function (Get $get): bool {
+        return static function (Get $get, ?Model $record): bool {
             $url = $get('online_url');
+            $format = self::format($get('table_format'));
 
-            return TableFormat::needsLocation(self::format($get('table_format')), is_string($url) ? $url : null);
+            return TableFormat::needsLocation($format, is_string($url) ? $url : null) && ! self::alreadyMissing($format, $record);
         };
     }
 
     /**
-     * @return Closure(Get): bool
+     * @return Closure(Get, ?Model): bool
      */
     public static function onlineUrl(): Closure
     {
-        return static fn (Get $get): bool => TableFormat::needsOnlineUrl(self::format($get('table_format')));
+        return static function (Get $get, ?Model $record): bool {
+            $format = self::format($get('table_format'));
+
+            return TableFormat::needsOnlineUrl($format) && ! self::alreadyMissing($format, $record);
+        };
+    }
+
+    private static function alreadyMissing(?TableFormat $format, ?Model $record): bool
+    {
+        return ($record instanceof GameTableModel || $record instanceof CampaignModel)
+            && TableFormat::placeAlreadyMissing($format, $record->table_format, $record->online_url, $record->location);
     }
 
     private static function format(mixed $state): ?TableFormat

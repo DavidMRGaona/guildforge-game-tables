@@ -142,6 +142,11 @@ final class FrontendCreateCampaignRequest extends FormRequest
             : null;
     }
 
+    protected function storedPlace(): ?CampaignModel
+    {
+        return $this->editableCampaign();
+    }
+
     /**
      * The campaign of the {id} route (null on create)
      */

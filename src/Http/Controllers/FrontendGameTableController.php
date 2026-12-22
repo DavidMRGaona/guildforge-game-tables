@@ -262,6 +262,7 @@ final class FrontendGameTableController extends Controller
 
         $dto = FrontendCreateGameTableDTO::fromArray([
             ...$request->validated(),
+            'online_url' => $request->onlineUrlToSave(),
             'created_by' => (string) $user->id,
         ]);
 

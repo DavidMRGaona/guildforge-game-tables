@@ -166,6 +166,7 @@ final class FrontendCampaignController extends Controller
 
         $dto = FrontendCreateCampaignDTO::fromArray([
             ...$request->validated(),
+            'online_url' => $request->onlineUrlToSave(),
             'created_by' => (string) $user->id,
         ]);
 

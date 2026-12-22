@@ -13,6 +13,7 @@ use Modules\GameTables\Application\DTOs\GenreDTO;
 use Modules\GameTables\Application\Services\GenreCatalogInterface;
 use Modules\GameTables\Domain\Enums\Language;
 use Modules\GameTables\Domain\Enums\SafetyTool;
+use Modules\GameTables\Domain\Enums\TableFormat;
 
 /**
  * The link of the online session goes out only when the caller says the viewer may have it (its
@@ -96,6 +97,8 @@ final class CampaignResource extends JsonResource
             'tableFormatColor' => $this->tableFormat?->color(),
             'location' => $this->location,
             'onlineUrl' => $this->revealsOnlineUrl ? $this->onlineUrl : null,
+            // Said only to whoever would get the link, of a campaign that needs one
+            'onlineUrlMissing' => $this->revealsOnlineUrl && $this->tableFormat === TableFormat::Online && trim((string) $this->onlineUrl) === '',
             'scheduleNotes' => $this->scheduleNotes,
             // Each with its colour, in the catalog's order (GenreBadge.vue draws them)
             'genres' => array_map(

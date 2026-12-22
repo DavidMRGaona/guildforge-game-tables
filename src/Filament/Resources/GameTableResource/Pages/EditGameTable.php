@@ -128,8 +128,8 @@ final class EditGameTable extends EditRecord
 
     protected function afterSave(): void
     {
-        $this->rememberParticipantInformation();
-        $this->rememberErasableTexts();
+        $this->showParticipantInformation();
+        $this->showErasableTexts();
     }
 
     /**
@@ -185,7 +185,7 @@ final class EditGameTable extends EditRecord
 
     protected function erasableTexts(): array
     {
-        return ['notification_email'];
+        return ['notification_email', 'online_url'];
     }
 
     protected function handleRecordUpdate(Model $record, array $data): Model

@@ -162,4 +162,30 @@ final class PlaceRequirementTest extends ModuleTestCase
             'max_players' => 5,
         ];
     }
+
+    public function test_a_draft_whose_link_was_emptied_is_still_edited_and_does_not_get_it_back(): void
+    {
+        $link = ['table_format' => 'online', 'online_url' => 'https://example.com/mesa'];
+        $this->actingAs($this->author)->post('/mesas/crear', [...$this->tableData(), ...$link])->assertSessionHasNoErrors();
+        $this->actingAs($this->author)->post('/campanas/crear', [...$this->campaignData(), ...$link])->assertSessionHasNoErrors();
+        $table = GameTableModel::query()->sole();
+        $campaign = CampaignModel::query()->sole();
+
+        foreach ([[$table, '/mesas/mis-mesas/', $this->tableData()], [$campaign, '/campanas/mis-campanas/', $this->campaignData()]] as [$record, $path, $data]) {
+            // Untouched, it stays; with the format it had, taking it away is still refused
+            $this->actingAs($this->author)->put($path.$record->id, [...$data, ...$link, 'loaded_online_url' => $link['online_url']])->assertSessionHasNoErrors();
+            $this->assertSame($link['online_url'], $record->refresh()->online_url);
+            $this->actingAs($this->author)->put($path.$record->id, [...$data, 'table_format' => 'online', 'online_url' => '', 'loaded_online_url' => $link['online_url']])->assertSessionHasErrors('online_url');
+
+            $record->newQuery()->whereKey($record->getKey())->toBase()->update(['online_url' => null]);
+            // From a form opened before it was emptied, and from one opened after
+            $this->actingAs($this->author)->put($path.$record->id, [...$data, ...$link, 'title' => 'Título nuevo', 'loaded_online_url' => $link['online_url']])->assertSessionHasNoErrors();
+            $this->assertSame(['Título nuevo', null], [$record->refresh()->title, $record->online_url]);
+            $this->actingAs($this->author)->put($path.$record->id, [...$data, 'title' => 'Título de ahora', 'table_format' => 'online', 'online_url' => '', 'loaded_online_url' => ''])->assertSessionHasNoErrors();
+            $this->assertSame(['Título de ahora', null], [$record->refresh()->title, $record->online_url]);
+
+            $this->actingAs($this->author)->put($path.$record->id, [...$data, 'table_format' => 'online', 'online_url' => 'https://example.com/otra', 'loaded_online_url' => ''])->assertSessionHasNoErrors();
+            $this->assertSame('https://example.com/otra', $record->refresh()->online_url);
+        }
+    }
 }

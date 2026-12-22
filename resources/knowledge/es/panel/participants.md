@@ -78,6 +78,8 @@ Con los directores que son **Persona externa** pasa lo mismo cuando acaba todo l
 
 Si apuntas a alguien en una mesa ya pasada, cambias su fecha o quitas su cancelación, el plazo cuenta desde ese día.
 
+Cuando se borran los datos de quien creó una mesa o campaña, o de quien la dirigía sin nadie más, se vacían también **Información para los inscritos** y **URL online**, aunque la mesa aún no se haya jugado. Si queda alguien en la dirección, puede escribirlas de nuevo.
+
 Al borrar la inscripción de una persona sin cuenta, su nombre también desaparece del historial.
 
 Una inscripción así ya no se puede editar, y los datos de un director borrado no se pueden volver a escribir. Para poner a otra persona, quita su fila y añade otra.

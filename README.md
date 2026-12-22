@@ -678,14 +678,18 @@ De una mesa o campaña creada por la persona, columna a columna (solo de las suy
 | Columnas | En su copia | Al borrar la cuenta |
 |---|---|---|
 | Título, estado, fechas y si está publicada | Sí | Se quedan |
-| `synopsis` y `notes` de la mesa, `description` y `schedule_notes` de la campaña | Sí | Se quedan |
-| `location`, `online_url`, `participant_information` | Sí | Se quedan |
+| `synopsis` y `notes` de la mesa, `description` y `schedule_notes` de la campaña, `location` | Sí | Se quedan como contenido del sitio |
+| `participant_information`, `online_url` | Sí | Se vacían, también si la mesa aún no se ha jugado |
 | `moderation_notes` | Sí | Se vacía |
 | `notification_email` | Sí, a quien pertenece la dirección, sea o no quien creó la mesa | Se vacía |
 | `created_by` | No, es la propia persona | Se queda y apunta a la cuenta anonimizada |
 | Imagen, enlaces a otros registros y opciones elegidas de una lista | No | Se quedan |
 
-Un borrador que también dirige otra persona con cuenta no se borra, porque también es suyo: se queda sin las notas de revisión y sin el email de avisos. Los textos que se vacían están en `ERASED_TABLE_TEXTS` y `ERASED_CAMPAIGN_TEXTS` de `CreationsPersonalDataSource`, y los que un formulario abierto no debe devolver, en `erasableTexts()` de cada página de edición. Una columna nueva hace fallar una prueba hasta que se decide si va en la copia.
+Un borrador que también dirige otra persona con cuenta no se borra, porque también es suyo: se queda sin las notas de revisión y sin el email de avisos. La información para los inscritos y el enlace en línea (`PersonalDataEraser::ORGANIZER_TEXTS`) se vacían en lo que la persona creó, aunque lo dirijan otras, y en lo que dirigía sin nadie más, lo creara o no. Lo mismo pasa con un director externo, por su email o por el plazo. Si la dirección es de varios, se quedan hasta que se borra el último: una ficha ya anonimizada no cuenta como nadie. En una sesión cuenta su dirección efectiva, con la de la campaña y sin los excluidos. No sale ningún aviso ni cambia `updated_at`.
+
+Una mesa o campaña en línea sin enlace se sigue editando: solo se vuelve a pedir si se cambia el formato (`TableFormat::placeAlreadyMissing()`). En la web, quien vería el enlace o la información lee "No hay información.".
+
+Los textos que se vacían están en `ERASED_TABLE_TEXTS` y `ERASED_CAMPAIGN_TEXTS` de `CreationsPersonalDataSource`, y los que un formulario abierto no debe devolver, en `erasableTexts()` de cada página de edición. La web manda lo que cargó (`loaded_online_url`, `loaded`) y lo que no se ha tocado no se guarda. Una columna nueva hace fallar una prueba hasta que se decide si va en la copia.
 
 Una cuenta se busca por su id y, si su email está verificado, también por él. Un email sin cuenta solo alcanza sus filas de invitado. Nada de lo exportado nombra a otras personas ni dice que un director oculta su nombre.
 

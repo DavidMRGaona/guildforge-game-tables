@@ -22,7 +22,11 @@ const hintId = useId();
 const countId = useId();
 const errorId = useId();
 
-const form = useForm({ participant_information: props.editor.text ?? '' });
+// `loaded` tells the server a text nobody touched here: it is left as it is stored by then
+const form = useForm({
+    participant_information: props.editor.text ?? '',
+    loaded: props.editor.text ?? '',
+});
 
 // Code points, a line break once: the rule the server applies (browsers send breaks as \r\n)
 const length = computed(() => [...form.participant_information.replace(/\r\n/g, '\n')].length);
@@ -36,7 +40,14 @@ const describedBy = computed(() =>
 );
 
 function save(): void {
-    form.put(props.editor.url, { preserveScroll: true });
+    form.put(props.editor.url, {
+        preserveScroll: true,
+        // Shows what is stored: it may not be what the page was opened with
+        onSuccess: () => {
+            form.participant_information = props.editor.text ?? '';
+            form.loaded = props.editor.text ?? '';
+        },
+    });
 }
 </script>
 

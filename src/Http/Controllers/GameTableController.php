@@ -34,6 +34,7 @@ use Modules\GameTables\Application\Services\EligibilityServiceInterface;
 use Modules\GameTables\Application\Services\GameTableQueryServiceInterface;
 use Modules\GameTables\Application\Services\RegistrationServiceInterface;
 use Modules\GameTables\Domain\Entities\GameTable;
+use Modules\GameTables\Domain\Enums\TableFormat;
 use Modules\GameTables\Domain\Repositories\GameTableRepositoryInterface;
 use Modules\GameTables\Domain\ValueObjects\GameTableId;
 use Modules\GameTables\Http\Concerns\ReadsListFilters;
@@ -298,7 +299,11 @@ final class GameTableController extends Controller
             ];
         }
 
-        $participantInformation = app(ParticipantInformationProps::class)->forTable($table->id, $user !== null ? (string) $user->id : null);
+        $participantInformation = app(ParticipantInformationProps::class)->forTable(
+            $table->id,
+            $user !== null ? (string) $user->id : null,
+            online: $table->tableFormat === TableFormat::Online,
+        );
 
         $page = Inertia::render('GameTables/Show', [
             // Seats counted by the server with the rule it applies on registration

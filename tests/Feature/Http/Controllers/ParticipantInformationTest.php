@@ -492,4 +492,46 @@ final class ParticipantInformationTest extends ModuleTestCase
             'confirmed_at' => $status === 'confirmed' ? now() : null,
         ]);
     }
+
+    public function test_a_page_opened_before_the_text_was_emptied_does_not_bring_it_back(): void
+    {
+        $table = $this->table(['participant_information' => null]);
+        $campaign = $this->campaign();
+        $campaign->update(['participant_information' => null]);
+
+        foreach ([[$table, 'gametables.participant-information.update'], [$campaign, 'campaigns.participant-information.update']] as [$record, $route]) {
+            $url = route($route, $record->id);
+            $this->actingAs($this->director)->put($url, ['participant_information' => self::TEXT, 'loaded' => self::TEXT])->assertSessionHasNoErrors()->assertRedirect();
+            $this->assertNull($record->refresh()->participant_information);
+
+            $this->actingAs($this->director)->put($url, ['participant_information' => 'Lo escribo yo', 'loaded' => self::TEXT])->assertSessionHasNoErrors();
+            $this->assertSame('Lo escribo yo', $record->refresh()->participant_information);
+
+            $this->actingAs($this->director)->put($url, ['participant_information' => '', 'loaded' => 'Lo escribo yo'])->assertSessionHasNoErrors();
+            $this->assertNull($record->refresh()->participant_information);
+        }
+    }
+
+    public function test_played_online_whoever_would_read_it_is_told_there_is_none(): void
+    {
+        $table = $this->table(['participant_information' => null, 'table_format' => 'online', 'online_url' => null]);
+        $this->registration($table, $this->player, 'confirmed');
+        $campaign = $this->campaign();
+        $campaign->update(['participant_information' => null, 'table_format' => 'online', 'online_url' => null]);
+        DB::table('gametables_campaign_players')->insert(['campaign_id' => $campaign->id, 'user_id' => $this->player->id, 'created_at' => now(), 'updated_at' => now()]);
+
+        foreach ([[$this->player, true], [$this->director, true], [$this->outsider, false]] as [$user, $told]) {
+            $this->actingAs($user)->get("/mesas/{$table->slug}")->assertOk()
+                ->assertInertia(fn (Assert $page) => $page->where('participantInformation', [])->where('participantInformationMissing', $told));
+            $this->actingAs($user)->get("/campanas/{$campaign->slug}")->assertOk()
+                ->assertInertia(fn (Assert $page) => $page->where('participantInformationMissing', $told)->where('campaign.onlineUrlMissing', $told)->where('campaign.onlineUrl', null));
+        }
+
+        // In person there is a place to go to, and with a text or a link there is nothing missing
+        $table->update(['table_format' => 'in_person', 'location' => 'Local']);
+        $campaign->update(['participant_information' => self::TEXT, 'online_url' => 'https://example.org/sala']);
+        $this->actingAs($this->player)->get("/mesas/{$table->slug}")->assertInertia(fn (Assert $page) => $page->where('participantInformationMissing', false));
+        $this->actingAs($this->player)->get("/campanas/{$campaign->slug}")
+            ->assertInertia(fn (Assert $page) => $page->where('participantInformationMissing', false)->where('campaign.onlineUrlMissing', false));
+    }
 }

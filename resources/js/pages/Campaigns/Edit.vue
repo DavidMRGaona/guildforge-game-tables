@@ -20,7 +20,7 @@ import type { FormTab } from '../../components/FormTabs.vue';
 import FormErrorSummary from '../../components/FormErrorSummary.vue';
 import { useFormErrorSummary } from '../../composables/useFormErrorSummary';
 import { fieldStateClass } from '../../utils/fieldStateClass';
-import { needsLocation, needsOnlineUrl } from '../../utils/placeRequirement';
+import { needsLocation, needsOnlineUrl, placeAlreadyMissing } from '../../utils/placeRequirement';
 
 type OptionsInput =
     Record<string, string> | Array<{ value: string; label: string }> | null | undefined;
@@ -166,6 +166,8 @@ const form = useForm({
     table_format: props.campaign.table_format ?? 'in_person',
     location: props.campaign.location ?? '',
     online_url: props.campaign.online_url ?? '',
+    // Sent back so the server can tell a link nobody touched here
+    loaded_online_url: props.campaign.online_url ?? '',
     language: props.campaign.language ?? 'es',
     experience_level: props.campaign.experience_level as string | null,
     character_creation: props.campaign.character_creation as string | null,
@@ -193,8 +195,11 @@ const showLocation = computed(() => isInPerson.value || isHybrid.value);
 const showOnlineUrl = computed(() => isOnline.value || isHybrid.value);
 
 // Marked as the server requires them: the location in person, the link online, one of them when hybrid
-const locationRequired = computed(() => needsLocation(form.table_format, form.online_url));
-const onlineUrlRequired = computed(() => needsOnlineUrl(form.table_format));
+const placeMissing = computed(() => placeAlreadyMissing(form.table_format, props.campaign));
+const locationRequired = computed(
+    () => needsLocation(form.table_format, form.online_url) && !placeMissing.value
+);
+const onlineUrlRequired = computed(() => needsOnlineUrl(form.table_format) && !placeMissing.value);
 
 // Transform game systems for combobox
 const gameSystemOptions = computed(() =>

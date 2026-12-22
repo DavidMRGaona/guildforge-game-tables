@@ -9,6 +9,7 @@ use App\Infrastructure\Persistence\Eloquent\Concerns\HasSlug;
 use App\Infrastructure\Persistence\Eloquent\Concerns\StoresInstantsInStorageTimezone;
 use App\Infrastructure\Persistence\Eloquent\Models\EventModel;
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
+use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Collection;
@@ -430,12 +431,23 @@ final class GameTableModel extends Model
      */
     public function scopeDirectedBy(Builder $query, string $userId, ?bool $namePublic = null): Builder
     {
+        return $query->withDirector(static fn (Builder $gm): Builder => $gm->linkedTo($userId, $namePublic));
+    }
+
+    /**
+     * The tables one of whose game masters, by the same rule, is as `$which` says.
+     *
+     * @param  Builder<GameTableModel>  $query
+     * @param  Closure(Builder<GameMasterModel>): Builder<GameMasterModel>  $which
+     * @return Builder<GameTableModel>
+     */
+    public function scopeWithDirector(Builder $query, Closure $which): Builder
+    {
         return $query->where(fn (Builder $directed) => $directed
-            ->whereHas('localGameMasters', fn (Builder $gm) => $gm->linkedTo($userId, $namePublic))
+            ->whereHas('localGameMasters', $which)
             ->orWhere(fn (Builder $session) => $session
                 ->whereNotNull('gametables_tables.campaign_id')
-                ->whereHas('campaign.gameMasters', fn (Builder $gm) => $gm
-                    ->linkedTo($userId, $namePublic)
+                ->whereHas('campaign.gameMasters', fn (Builder $gm) => $which($gm)
                     ->whereNotIn('gametables_game_masters.id', fn (QueryBuilder $excluded) => $excluded
                         ->select('gametables_table_gm.game_master_id')
                         ->from('gametables_table_gm')

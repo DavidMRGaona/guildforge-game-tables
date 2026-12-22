@@ -16,6 +16,7 @@ use Modules\GameTables\Application\Services\GameMasterServiceInterface;
 use Modules\GameTables\Domain\Enums\FrontendCreationStatus;
 use Modules\GameTables\Domain\Exceptions\NotEditableException;
 use Modules\GameTables\Filament\Concerns\KeepsParticipantInformationChangedElsewhere;
+use Modules\GameTables\Filament\Concerns\KeepsTextsErasedElsewhere;
 use Modules\GameTables\Filament\Resources\CampaignResource;
 use Modules\GameTables\Filament\Support\PublicationLock;
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\CampaignModel;
@@ -27,6 +28,7 @@ final class EditCampaign extends EditRecord
 {
     use HasKnowledgeGuideAction;
     use KeepsParticipantInformationChangedElsewhere;
+    use KeepsTextsErasedElsewhere;
 
     protected static string $resource = CampaignResource::class;
 
@@ -78,17 +80,26 @@ final class EditCampaign extends EditRecord
     protected function mutateFormDataBeforeSave(array $data): array
     {
         // A web-created campaign is published by approving it, even against a forged payload
-        return $this->dropUnchangedParticipantInformation(PublicationLock::guardFormData($this->getRecord(), $data));
+        $data = PublicationLock::guardFormData($this->getRecord(), $data);
+
+        return $this->dropUntouchedErasableTexts($this->dropUnchangedParticipantInformation($data));
+    }
+
+    protected function erasableTexts(): array
+    {
+        return ['online_url'];
     }
 
     protected function afterFill(): void
     {
         $this->rememberParticipantInformation();
+        $this->rememberErasableTexts();
     }
 
     protected function afterSave(): void
     {
-        $this->rememberParticipantInformation();
+        $this->showParticipantInformation();
+        $this->showErasableTexts();
     }
 
     /**

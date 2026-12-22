@@ -6,7 +6,9 @@ namespace Modules\GameTables\Infrastructure\PersonalData;
 
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
+use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\CampaignModel;
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\GameMasterModel;
+use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\GameTableModel;
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\ParticipantModel;
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\ParticipantStatusLogModel;
 
@@ -20,6 +22,12 @@ use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\ParticipantSta
  */
 final readonly class PersonalDataEraser
 {
+    /**
+     * What whoever organizes a table or campaign writes for its players, and may well be theirs: a
+     * phone, an address, the link to their own room. Emptied with their data, also before it is played.
+     */
+    public const array ORGANIZER_TEXTS = ['participant_information', 'online_url'];
+
     /**
      * Registrations of an account: they stay tied to it, since the core makes it anonymous.
      */
@@ -64,14 +72,52 @@ final readonly class PersonalDataEraser
      */
     public function eraseExternalDirectors(Builder $directors): int
     {
+        // Read first: the update takes away what the query finds them by
+        $ids = array_values($directors->whereNull('user_id')->pluck('id')->all());
+
         // Never without a name: a form drops the directors that have neither an account nor a name
-        return $directors->whereNull('user_id')
+        $erased = GameMasterModel::query()
+            ->whereKey($ids)
             ->update(['first_name' => $this->guestName(), ...$this->blank(GameMasterModel::personalColumns(), except: 'first_name')]);
+        $this->eraseTextsLeftByDirectors($ids);
+
+        return $erased;
     }
 
     public function eraseDirectorRecordsOf(string $userId): void
     {
-        GameMasterModel::query()->where('user_id', $userId)->update($this->blank(GameMasterModel::personalColumns()));
+        $ids = array_values(GameMasterModel::query()->where('user_id', $userId)->pluck('id')->all());
+
+        GameMasterModel::query()->whereKey($ids)->update($this->blank(GameMasterModel::personalColumns()));
+        $this->eraseTextsLeftByDirectors($ids);
+    }
+
+    /**
+     * The texts of what these directors, erased already, directed with nobody else. Another one
+     * erased before counts as nobody: with the last of them gone, the text belongs to no one left.
+     *
+     * Through the base query: no notice, log or search document follows, and the last change, which
+     * the retention period may count from, stays.
+     *
+     * @param  list<string>  $directorIds
+     */
+    private function eraseTextsLeftByDirectors(array $directorIds): void
+    {
+        $erased = static fn (Builder $director): Builder => $director->whereIn('gametables_game_masters.id', $directorIds);
+        $somebody = static fn (Builder $director): Builder => $director->whereNull('gametables_game_masters.anonymized_at');
+        $blank = array_fill_keys(self::ORGANIZER_TEXTS, null);
+
+        CampaignModel::query()
+            ->whereHas('gameMasters', $erased)
+            ->whereDoesntHave('gameMasters', $somebody)
+            ->toBase()
+            ->update($blank);
+
+        GameTableModel::query()
+            ->withDirector($erased)
+            ->whereNot(static fn (Builder $table): Builder => $table->withDirector($somebody))
+            ->toBase()
+            ->update($blank);
     }
 
     /**

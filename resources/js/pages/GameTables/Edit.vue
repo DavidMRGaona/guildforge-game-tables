@@ -34,7 +34,7 @@ import { useTimeSlotOptions } from '../../composables/useTimeSlotOptions';
 import type { EventTimeSlot } from '../../composables/useTimeSlotOptions';
 import { useFormErrorSummary } from '../../composables/useFormErrorSummary';
 import { fieldStateClass } from '../../utils/fieldStateClass';
-import { needsLocation, needsOnlineUrl } from '../../utils/placeRequirement';
+import { needsLocation, needsOnlineUrl, placeAlreadyMissing } from '../../utils/placeRequirement';
 
 type OptionsInput =
     Record<string, string> | Array<{ value: string; label: string }> | null | undefined;
@@ -224,6 +224,8 @@ const form = useForm({
     synopsis: props.table.synopsis ?? '',
     location: props.table.location ?? '',
     online_url: props.table.online_url ?? '',
+    // Sent back so the server can tell a link nobody touched here
+    loaded_online_url: props.table.online_url ?? '',
     language: props.table.language,
     experience_level: (props.table.experience_level ?? '') as string | null,
     character_creation: (props.table.character_creation ?? '') as string | null,
@@ -416,8 +418,11 @@ const showLocation = computed(() => isInPerson.value || isHybrid.value);
 const showOnlineUrl = computed(() => isOnline.value || isHybrid.value);
 
 // Marked as the server requires them: the location in person, the link online, one of them when hybrid
-const locationRequired = computed(() => needsLocation(form.table_format, form.online_url));
-const onlineUrlRequired = computed(() => needsOnlineUrl(form.table_format));
+const placeMissing = computed(() => placeAlreadyMissing(form.table_format, props.table));
+const locationRequired = computed(
+    () => needsLocation(form.table_format, form.online_url) && !placeMissing.value
+);
+const onlineUrlRequired = computed(() => needsOnlineUrl(form.table_format) && !placeMissing.value);
 
 // Transform game systems for combobox
 const gameSystemOptions = computed(() =>

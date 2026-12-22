@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { VNode } from 'vue';
 import { mount, type VueWrapper } from '@vue/test-utils';
 import ParticipantInformationPage from '../../resources/js/pages/GameTables/ParticipantInformation.vue';
+import { placeAlreadyMissing, type StoredPlace } from '../../resources/js/utils/placeRequirement';
 
 // The page sends its form through Inertia's useForm: a reactive stand-in that records the visit
 const sent = vi.hoisted(() => ({ url: '', data: '' }));
@@ -90,5 +91,33 @@ describe('ParticipantInformation page', () => {
 
         expect(sent.url).toBe('/mesas/mis-mesas/la-cripta/informacion-inscritos');
         expect(sent.data).toBe('Sala 3');
+    });
+});
+
+describe('placeAlreadyMissing', () => {
+    const stored = (
+        format: string | null,
+        url: string | null,
+        location: string | null
+    ): StoredPlace => ({
+        table_format: format,
+        online_url: url,
+        location,
+    });
+
+    it('asks for no new link while the format stored without one is kept', () => {
+        expect(placeAlreadyMissing('online', stored('online', null, null))).toBe(true);
+        expect(placeAlreadyMissing('online', stored('online', ' ', 'Local'))).toBe(true);
+        expect(placeAlreadyMissing('hybrid', stored('hybrid', null, null))).toBe(true);
+    });
+
+    it('asks for the place as always otherwise', () => {
+        expect(placeAlreadyMissing('online', stored('online', 'https://example.org', null))).toBe(
+            false
+        );
+        expect(placeAlreadyMissing('online', stored('hybrid', null, null))).toBe(false);
+        expect(placeAlreadyMissing('hybrid', stored('hybrid', null, 'Local'))).toBe(false);
+        expect(placeAlreadyMissing('in_person', stored('in_person', null, null))).toBe(false);
+        expect(placeAlreadyMissing(null, stored(null, null, null))).toBe(false);
     });
 });

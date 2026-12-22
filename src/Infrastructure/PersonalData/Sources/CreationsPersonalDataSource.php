@@ -18,6 +18,7 @@ use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\CampaignModel;
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\GameMasterModel;
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\GameTableModel;
 use Modules\GameTables\Infrastructure\PersonalData\ExportText;
+use Modules\GameTables\Infrastructure\PersonalData\PersonalDataEraser;
 
 /**
  * Tables and campaigns an account created, with what the moderation wrote to it, and the tables that
@@ -31,9 +32,9 @@ final readonly class CreationsPersonalDataSource implements PersonalDataSourceIn
     private const array CAMPAIGN_TEXTS = ['description', 'schedule_notes', 'location', 'online_url', 'participant_information', 'moderation_notes'];
 
     /** The texts above that are emptied with the account; the others stay as content of the site */
-    private const array ERASED_TABLE_TEXTS = ['moderation_notes'];
+    private const array ERASED_TABLE_TEXTS = ['moderation_notes', ...PersonalDataEraser::ORGANIZER_TEXTS];
 
-    private const array ERASED_CAMPAIGN_TEXTS = ['moderation_notes'];
+    private const array ERASED_CAMPAIGN_TEXTS = ['moderation_notes', ...PersonalDataEraser::ORGANIZER_TEXTS];
 
     public function __construct(private ExportText $text) {}
 
