@@ -46,7 +46,7 @@ Los directores de la campaña pasan solos a sus sesiones. Quienes tienen cuenta 
 ## Horario y ubicación
 
 - **Formato**: **Presencial**, **Online** o **Híbrido**.
-- **Notas de horario**: por ejemplo «Viernes alternos, de 18:00 a 22:00».
+- **Notas de horario**: por ejemplo "Viernes alternos, de 18:00 a 22:00".
 - **Ubicación** y **URL online**: salen según el formato.
 
 Al crear una sesión de la campaña, el formulario de la mesa propone este formato, esta ubicación y este enlace.
@@ -62,7 +62,7 @@ Al crear una sesión de la campaña, el formulario de la mesa propone este forma
 - **Encuesta al terminar**: si tu web tiene encuestas, elige aquí qué encuesta sale cuando la campaña termine. El campo tiene su propia ayuda.
 
 > [!IMPORTANT]
-> La plantilla, las solicitudes y las invitaciones solo funcionan con la campaña publicada (o aprobada, si llegó de la web). Mientras no lo está, cualquier cambio en la plantilla responde «Esta campaña no está publicada.».
+> La plantilla, las solicitudes y las invitaciones solo funcionan con la campaña publicada (o aprobada, si llegó de la web). Mientras no lo está, cualquier cambio en la plantilla responde "Esta campaña no está publicada.".
 
 ## Estados de la campaña
 
@@ -87,8 +87,8 @@ Abre la campaña, cambia lo que necesites y pulsa **Guardar cambios**. Abajo de 
 
 ## Si algo no sale bien
 
-- **«El máximo de jugadores no puede ser menor que la plantilla actual (…)»**: ya hay más jugadores fijos que ese máximo. Sube el máximo o quita a alguien de la plantilla antes.
-- **«El mínimo de jugadores no puede ser mayor que el máximo»**: baja el mínimo o sube el máximo.
+- **"El máximo de jugadores no puede ser menor que la plantilla actual (…)"**: ya hay más jugadores fijos que ese máximo. Sube el máximo o quita a alguien de la plantilla antes.
+- **"El mínimo de jugadores no puede ser mayor que el máximo"**: baja el mínimo o sube el máximo.
 - No encuentras el sistema de juego: puede estar desactivado en **Sistemas de juego**.
 
 [[action:filament.admin.resources.campaigns.create|Crear una campaña]]

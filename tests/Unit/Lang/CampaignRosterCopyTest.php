@@ -376,7 +376,7 @@ final class CampaignRosterCopyTest extends TestCase
         foreach ($texts as $name => $text) {
             $clean = (string) preg_replace('/(:\w+|\{\w+\})/', '', $text);
 
-            foreach (preg_split('/[.!?:|«»·]\s*/u', $clean) ?: [] as $sentence) {
+            foreach (preg_split('/[.!?:|"·]\s*/u', $clean) ?: [] as $sentence) {
                 $words = preg_split('/\s+/u', trim($sentence), -1, PREG_SPLIT_NO_EMPTY) ?: [];
                 $capitalised = array_filter(
                     array_slice($words, 1),

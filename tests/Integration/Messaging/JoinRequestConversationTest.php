@@ -103,12 +103,12 @@ final class JoinRequestConversationTest extends ConversationContextTestCase
 
         $forAna = $context->describe($id, $this->ana->id);
         $this->assertNotNull($forAna);
-        $this->assertSame('Tu solicitud a «La cripta olvidada»', $forAna->title);
+        $this->assertSame('Tu solicitud a "La cripta olvidada"', $forAna->title);
         $this->assertSame('/campanas/la-cripta-olvidada', $forAna->url);
 
         $forGm = $context->describe($id, $this->gm->id);
         $this->assertNotNull($forGm);
-        $this->assertSame('Solicitud de Ana a «La cripta olvidada»', $forGm->title);
+        $this->assertSame('Solicitud de Ana a "La cripta olvidada"', $forGm->title);
         $this->assertSame('/campanas/mis-campanas/'.$this->campaign->id.'/plantilla', $forGm->url);
 
         $this->assertNull($context->describe($id, (string) $stranger->id));

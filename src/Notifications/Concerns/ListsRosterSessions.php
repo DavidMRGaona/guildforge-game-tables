@@ -25,10 +25,10 @@ trait ListsRosterSessions
 
         return array_map(
             static function (array $session): string|LiteralMailLine {
-                $after = '» — '.$session['date']
+                $after = '" — '.$session['date']
                     .($session['waiting'] ? __('game-tables::emails.campaign_sessions.waiting_suffix') : '');
 
-                return LiteralMailLine::of(static fn (Closure $literal): string => '«'.$literal($session['title']).$after);
+                return LiteralMailLine::of(static fn (Closure $literal): string => '"'.$literal($session['title']).$after);
             },
             $sessions,
         );

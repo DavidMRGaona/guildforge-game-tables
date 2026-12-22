@@ -179,7 +179,7 @@ final class CampaignPanelModerationTest extends ModuleTestCase
         $campaign = $this->campaign('pending_review', 'En revisión');
 
         Livewire::test(EditCampaign::class, ['record' => $campaign->getRouteKey()])
-            ->assertSee('apruébala o recházala con «Aprobar» o «Rechazar»', escape: false);
+            ->assertSee('apruébala o recházala con "Aprobar" o "Rechazar"');
     }
 
     private function campaign(?string $creationStatus, string $title, bool $published = false): CampaignModel

@@ -20,7 +20,7 @@ export default {
         backToProfile: 'Volver a Ajustes de la cuenta',
         // A draft's actions (DraftActions) and the moderator's reason on the drafts
         draftActions: {
-            groupLabel: 'Acciones de «{title}»',
+            groupLabel: 'Acciones de "{title}"',
             showMore: 'Ver más',
             showLess: 'Ver menos',
         },
@@ -71,8 +71,8 @@ export default {
             add: 'Añadir información para los inscritos',
             edit: 'Cambiar la información para los inscritos',
             label: 'Información para los inscritos',
-            ofTable: 'De la mesa «{title}»',
-            ofCampaign: 'De la campaña «{title}»',
+            ofTable: 'De la mesa "{title}"',
+            ofCampaign: 'De la campaña "{title}"',
             hintTable:
                 'Lo que deben saber quienes se apuntan: qué traer, cómo llegar, un enlace al canal de voz. Solo lo ven quienes tienen plaza o están en lista de espera y quien dirige, en la página de la mesa y en sus correos. Texto con enlaces, sin formato. Se guarda al momento, sin revisión.',
             hintCampaign:
@@ -324,8 +324,8 @@ export default {
             manage: 'Encuestas de la mesa',
             manageSession: 'Encuestas de la sesión',
             manageCampaign: 'Encuestas de la campaña',
-            respond: 'Responder «{title}»',
-            results: 'Resultados de «{title}»',
+            respond: 'Responder "{title}"',
+            results: 'Resultados de "{title}"',
         },
         myTables: {
             title: 'Mis mesas',
@@ -371,10 +371,10 @@ export default {
             reject: 'Rechazar',
             approveNamed: 'Aprobar la solicitud de {name}',
             rejectTitle: 'Rechazar la solicitud de {name}',
-            rejectReason: 'Motivo (opcional; se le enviará por correo)',
+            rejectReason: 'Motivo (opcional, se le enviará por correo)',
             rejectConfirm: 'Rechazar solicitud',
             autoConfirmNotice:
-                'Esta partida confirma las inscripciones automáticamente; no tendrás solicitudes que aprobar.',
+                'Esta partida confirma las inscripciones automáticamente, así que no tendrás solicitudes que aprobar.',
             seats: '{confirmed} de {max} plazas ocupadas',
         },
         // Name of the tab list of the table and campaign forms
@@ -646,7 +646,7 @@ export default {
         },
         // The page behind the link of the invitation email
         invitation: {
-            title: 'Invitación a «{campaign}»',
+            title: 'Invitación a "{campaign}"',
             intro: '{inviter} te invita a unirte a esta campaña.',
             expires: 'Caduca el {date}.',
             useEmail: 'Usa el email {email} para iniciar sesión o crear tu cuenta.',
@@ -716,7 +716,7 @@ export default {
                 cancelTitle: 'Cancelar invitación',
                 cancelMessage: 'La invitación a {email} dejará de ser válida.',
                 tooManyPending:
-                    'Hay más invitaciones pendientes que plazas libres; entrará quien acepte primero.',
+                    'Hay más invitaciones pendientes que plazas libres. Entrará quien acepte primero.',
             },
             players: {
                 title: 'Jugadores ({count})',
@@ -774,7 +774,7 @@ export default {
                 accessibleName: '{label} — {name}, {date}. {action}',
             },
             footnote:
-                'Cada casilla es la asistencia de un jugador a una sesión. Púlsala para marcar su ausencia o volver a inscribirlo; el jugador recibe un correo.',
+                'Cada casilla es la asistencia de un jugador a una sesión. Púlsala para marcar su ausencia o volver a inscribirlo. El jugador recibe un correo.',
         },
         // The join box of the campaign page
         join: {
@@ -791,7 +791,7 @@ export default {
             unread: '{count} mensaje sin leer | {count} mensajes sin leer',
             withdraw: 'Retirar solicitud',
             withdrawTitle: 'Retirar solicitud',
-            withdrawMessage: '¿Retirar tu solicitud para unirte a «{title}»?',
+            withdrawMessage: '¿Retirar tu solicitud para unirte a "{title}"?',
             withdrawConfirm: 'Retirar',
             // The request dialog
             dialogTitle: 'Solicitar unirse a {title}',
@@ -803,7 +803,7 @@ export default {
             leave: 'Salir de la campaña',
             leaveTitle: 'Salir de la campaña',
             leaveMessage:
-                'Perderás tus plazas en las próximas sesiones. ¿Quieres salir de «{title}»?',
+                'Perderás tus plazas en las próximas sesiones. ¿Quieres salir de "{title}"?',
             leaveConfirm: 'Salir',
             full: 'Plantilla completa',
             notAccepting: 'No acepta jugadores nuevos',
@@ -934,7 +934,7 @@ export default {
     },
     confirmRegistration: {
         title: 'Confirmar inscripción',
-        intro: 'Confirma tu inscripción en «{tableTitle}».',
+        intro: 'Confirma tu inscripción en "{tableTitle}".',
         button: 'Confirmar inscripción',
         already: 'Tu inscripción ya estaba confirmada.',
         viewTable: 'Ver mesa',

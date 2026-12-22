@@ -47,8 +47,8 @@ Si la web lo tiene activado, el paso a **En progreso** a la hora de inicio y a *
 En la ficha, la sección **Inscripción** muestra el **Tipo**:
 
 - **Abierto a todos**: cualquier persona con cuenta y también sin cuenta, como invitada.
-- **Solo el rol {{association_role}}**: solo para quien tiene el rol de {{association_role}}. Al resto, el botón le dice «Esta mesa es solo para el rol {{association_role}}». Sin cuenta no se puede.
-- **Solo por invitación**: nadie se apunta desde la web; la organización inscribe a los jugadores.
+- **Solo el rol {{association_role}}**: solo para quien tiene el rol de {{association_role}}. Al resto, el botón le dice "Esta mesa es solo para el rol {{association_role}}". Sin cuenta no se puede.
+- **Solo por invitación**: nadie se apunta desde la web, sino que la organización inscribe a los jugadores.
 - **Solo para la plantilla de la campaña**: una sesión de una campaña que no acepta jugadores nuevos, está en pausa o ha terminado. Solo pueden ir los jugadores de su plantilla.
 
 ## Jugador o espectador
@@ -59,13 +59,13 @@ Las plazas de **Jugadores** son para jugar. Algunas mesas tienen también plazas
 
 Cada mesa decide cómo se confirman sus inscripciones:
 
-- **Confirmación automática**: al apuntarte, tu plaza queda **Confirmado** al momento y te llega el correo «Inscripción confirmada».
-- **Confirmación manual**: tu inscripción queda **Pendiente** y te llega el correo «Inscripción recibida». Alguien la revisa y te avisa por correo de si queda confirmada o rechazada (con el motivo, si lo indica).
+- **Confirmación automática**: al apuntarte, tu plaza queda **Confirmado** al momento y te llega el correo "Inscripción confirmada".
+- **Confirmación manual**: tu inscripción queda **Pendiente** y te llega el correo "Inscripción recibida". Alguien la revisa y te avisa por correo de si queda confirmada o rechazada (con el motivo, si lo indica).
 
 Quién aprueba las inscripciones pendientes:
 
 - La organización de {{site_name}}, desde el panel de administración.
-- Los directores de la mesa, desde la web, si la organización les ha dejado gestionar las inscripciones de esa mesa. Lo explica la guía «Gestionar los inscritos de tu mesa».
+- Los directores de la mesa, desde la web, si la organización les ha dejado gestionar las inscripciones de esa mesa. Lo explica la guía "Gestionar los inscritos de tu mesa".
 
 ## Lista de espera
 
@@ -79,12 +79,12 @@ En una mesa con confirmación manual, quien pasa de la lista queda **Pendiente**
 
 Sin lista de espera, una mesa sin plazas libres no admite más jugadores.
 
-Una mesa en estado **Completa** no da plazas libres a nadie nuevo, aunque le queden: los jugadores solo pueden apuntarse a la lista de espera (si la web la tiene) y nadie pasa de ella solo; quien dirige la mesa da las plazas. Los espectadores siguen pudiendo inscribirse si quedan plazas de espectador.
+Una mesa en estado **Completa** no da plazas libres a nadie nuevo, aunque le queden: los jugadores solo pueden apuntarse a la lista de espera (si la web la tiene) y nadie pasa de ella solo. Quien dirige la mesa da las plazas. Los espectadores siguen pudiendo inscribirse si quedan plazas de espectador.
 
 ## Apertura y cierre de inscripciones
 
-- Si la mesa tiene **Apertura de inscripciones**, antes de esa fecha el botón dice «Las inscripciones abren el …».
-- Las inscripciones cierran en la fecha de **Cierre de inscripciones** o, como muy tarde, al empezar la partida. Algunas mesas admiten inscripciones mientras se juega, solo con plazas libres; esas cierran al terminar.
+- Si la mesa tiene **Apertura de inscripciones**, antes de esa fecha el botón dice "Las inscripciones abren el …".
+- Las inscripciones cierran en la fecha de **Cierre de inscripciones** o, como muy tarde, al empezar la partida. Algunas mesas admiten inscripciones mientras se juega, solo con plazas libres. Esas cierran al terminar.
 - Puedes cancelar tu inscripción hasta que empieza la partida.
 
 ### Acceso anticipado
@@ -93,7 +93,7 @@ Si la web lo tiene activado, quien tiene el rol de {{association_role}} puede ap
 
 ## Personas sin cuenta
 
-En las mesas abiertas a todos se puede apuntar alguien sin cuenta con **Inscribirse como invitado**: escribe su nombre y su correo, y confirma la inscripción con el enlace que le llega por correo. Según la configuración de la web, la plaza se le guarda unas horas mientras confirma o no se le guarda hasta que confirma. Si ese correo ya es de una cuenta, según la configuración se le pide que inicie sesión. La guía «Apuntarte a una mesa» lo explica paso a paso.
+En las mesas abiertas a todos se puede apuntar alguien sin cuenta con **Inscribirse como invitado**: escribe su nombre y su correo, y confirma la inscripción con el enlace que le llega por correo. Según la configuración de la web, la plaza se le guarda unas horas mientras confirma o no se le guarda hasta que confirma. Si ese correo ya es de una cuenta, según la configuración se le pide que inicie sesión. La guía "Apuntarte a una mesa" lo explica paso a paso.
 
 ## Edad mínima
 
@@ -113,7 +113,7 @@ Algunas mesas se juegan dentro de un evento, como unas jornadas. Se ven en la fi
 
 ## Quién crea las mesas
 
-La organización crea mesas desde el panel. Según la configuración de {{site_name}}, también puedes crear mesas y campañas desde la web; si es tu caso, verás las guías para hacerlo. Lo que se crea en la web puede necesitar una revisión antes de publicarse.
+La organización crea mesas desde el panel. Según la configuración de {{site_name}}, también puedes crear mesas y campañas desde la web. Si es tu caso, verás las guías para hacerlo. Lo que se crea en la web puede necesitar una revisión antes de publicarse.
 
 Si tu web tiene encuestas, al terminar una mesa en la que has jugado puede llegarte una para valorarla, y la ficha mostrará el bloque **Encuestas**.
 

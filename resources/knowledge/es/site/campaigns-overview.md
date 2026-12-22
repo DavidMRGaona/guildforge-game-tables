@@ -24,7 +24,7 @@ Una campaña es una historia que se juega a lo largo de varias sesiones con un g
 
 Esta es la clave de las campañas: no tienes que apuntarte a cada sesión.
 
-- **Al publicarse una sesión**, todos los jugadores de la plantilla quedan inscritos en ella. Cada uno recibe un correo «Nueva sesión de …» con la fecha, si la web tiene activado ese aviso.
+- **Al publicarse una sesión**, todos los jugadores de la plantilla quedan inscritos en ella. Cada uno recibe un correo "Nueva sesión de …" con la fecha, si la web tiene activado ese aviso.
 - **Plaza confirmada siempre**: aunque la mesa confirme a mano, los jugadores de la plantilla entran confirmados. Tampoco les afectan la fecha de apertura ni el acceso anticipado: solo el cierre de inscripciones.
 - **Si no caben**: si la sesión no tiene plazas para todos, los que no caben van a la lista de espera, por delante de quienes no son de la plantilla. Quien dirige no puede crear una sesión con menos plazas que la plantilla.
 - **Se respetan las ausencias**: si te diste de baja de una sesión con **No puedo ir a esta sesión**, o la dirección marcó tu ausencia, esa sesión no te vuelve a inscribir. Tampoco si la organización rechazó tu inscripción en ella.
@@ -38,7 +38,7 @@ Hay dos caminos:
 - **Solicitar unirte** desde la ficha de la campaña. La dirección acepta o rechaza tu solicitud, y te avisa por correo.
 - **Una invitación** de la dirección, que te llega por correo. Al aceptarla entras en la plantilla.
 
-Las guías «Unirte a una campaña y a sus sesiones» e «Invitaciones a campañas» lo explican paso a paso.
+Las guías "Unirte a una campaña y a sus sesiones" e "Invitaciones a campañas" lo explican paso a paso.
 
 ## Quién puede solicitar
 

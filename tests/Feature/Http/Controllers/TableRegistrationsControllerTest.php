@@ -360,7 +360,7 @@ final class TableRegistrationsControllerTest extends ModuleTestCase
         $this->asDirector()
             ->post($this->actionUrl($guest, 'aprobar'))
             ->assertRedirect($this->pageUrl())
-            ->assertSessionHas('error', 'Esta persona aún no ha confirmado su email; podrás aprobarla cuando lo haga.');
+            ->assertSessionHas('error', 'Esta persona aún no ha confirmado su email. Podrás aprobarla cuando lo haga.');
 
         // The director never vouches for the email (RegistrationService::vouchForGuestBeforeApproval)
         $guest->refresh();

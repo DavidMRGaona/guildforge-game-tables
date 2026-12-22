@@ -39,12 +39,12 @@ Los invitados son personas sin cuenta que se apuntan con su email en una mesa **
 
 | Campo | Qué decide |
 |---|---|
-| **Plaza mientras no confirma** | **Reserva la plaza con plazo**: guarda la plaza hasta que confirme o venza el plazo. **No ocupa plaza hasta confirmar**: no guarda nada; al confirmar entra si queda sitio (o en la lista de espera). |
+| **Plaza mientras no confirma** | **Reserva la plaza con plazo**: guarda la plaza hasta que confirme o venza el plazo. **No ocupa plaza hasta confirmar**: no guarda nada y, al confirmar, entra si queda sitio (o en la lista de espera). |
 | **Plazo de confirmación (horas)** | Cuánto tiene para pulsar el enlace (de 1 a 168), nunca más allá del cierre de inscripciones. Al vencer, la inscripción pasa a **Caducada** y se le avisa. |
 | **Máximo de plazas sin confirmar por mesa** | Cuántos invitados sin confirmar pueden guardar plaza a la vez en una mesa. Los siguientes esperan sin ocupar plaza. |
 | **Email con cuenta registrada** | Qué pasa si el email ya es de una cuenta: **Pedir que inicie sesión** o **Permitir como invitado salvo que esa cuenta ya esté inscrita**. |
 | **Inscripciones de invitado por minuto y conexión** y **por hora y conexión** | Frenan los envíos masivos desde una misma conexión. |
-| **Ventana de «Posible duplicado» (horas)** | Durante cuántas horas dos inscripciones de la misma conexión y navegador se marcan como **Posible duplicado** en **Participantes**. |
+| **Ventana de "Posible duplicado" (horas)** | Durante cuántas horas dos inscripciones de la misma conexión y navegador se marcan como **Posible duplicado** en **Participantes**. |
 
 Las inscripciones sin confirmar se revisan cada cinco minutos, aunque la automatización de estados esté desactivada.
 
@@ -70,16 +70,16 @@ Las mesas creadas desde la web no eligen su confirmación ni su tipo de inscripc
 
 Estos interruptores valen para toda la web: un aviso apagado aquí no sale para nadie, ni por correo ni en la campana de la web. Encendido, cada persona con cuenta decide además en la pestaña **Avisos** de **Ajustes de la cuenta** si quiere los optativos, en la web, por correo o en los dos:
 
-- «Recordatorios de partidas».
-- «Novedades de mis campañas».
-- «Avisos como director de juego».
-- «Mesas y campañas por revisar».
+- "Recordatorios de partidas".
+- "Novedades de mis campañas".
+- "Avisos como director de juego".
+- "Mesas y campañas por revisar".
 
 Los de sus inscripciones y los del resultado de sus propuestas le llegan siempre. El **Email de notificaciones** de la mesa, los directores sin cuenta y los invitados reciben todo lo que esté encendido aquí, solo por correo.
 
 ## Notificaciones de campañas
 
-Los correos de la plantilla de las campañas, uno por interruptor: **Sesión programada (a la plantilla)**, **Solicitud recibida (a la dirección)**, **Solicitud aceptada**, **Solicitud rechazada**, **Añadido a la plantilla**, **Invitación aceptada (a la dirección)**, **Quitado de la plantilla** y **Salida de la plantilla (a la dirección)**. La guía de la plantilla explica quién recibe cada uno. La invitación a una campaña no tiene interruptor. Si el email es de una cuenta, esa persona puede quitarla en **Ajustes de la cuenta** («Novedades de mis campañas») y la sigue viendo allí.
+Los correos de la plantilla de las campañas, uno por interruptor: **Sesión programada (a la plantilla)**, **Solicitud recibida (a la dirección)**, **Solicitud aceptada**, **Solicitud rechazada**, **Añadido a la plantilla**, **Invitación aceptada (a la dirección)**, **Quitado de la plantilla** y **Salida de la plantilla (a la dirección)**. La guía de la plantilla explica quién recibe cada uno. La invitación a una campaña no tiene interruptor. Si el email es de una cuenta, esa persona puede quitarla en **Ajustes de la cuenta** ("Novedades de mis campañas") y la sigue viendo allí.
 
 ## Texto de los correos
 
@@ -101,7 +101,7 @@ Los valores por defecto no pueden pasar de estos límites.
 
 ## Si algo no sale bien
 
-- **«No puede superar el límite máximo de jugadores (…)»** (o de espectadores, o la duración máxima): baja el valor por defecto o sube el límite en la misma pantalla.
-- **«No puede superar el máximo de jugadores por defecto (…)»**: el mínimo por defecto es mayor que el máximo por defecto.
+- **"No puede superar el límite máximo de jugadores (…)"** (o de espectadores, o la duración máxima): baja el valor por defecto o sube el límite en la misma pantalla.
+- **"No puede superar el máximo de jugadores por defecto (…)"**: el mínimo por defecto es mayor que el máximo por defecto.
 
 [[action:filament.admin.configuracion.pages.game-tables-settings|Abrir la configuración de mesas]]

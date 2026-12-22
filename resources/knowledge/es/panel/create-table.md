@@ -37,7 +37,7 @@ Pulsa **Añadir director de juego** por cada persona que dirige. Una mesa puede 
 
 - **Tipo**: **Usuario de la plataforma** si tiene cuenta (la eliges en **Usuario**) o **Persona externa** si no la tiene (escribe **Nombre**, **Apellidos**, **Email** y **Teléfono**).
 - **Rol**: **Director principal** o **Co-director**.
-- **Título personalizado**: cómo se le llama en esta partida, por ejemplo «Narrador» o «Guardián». Si lo dejas vacío, la web muestra su rol, **Director principal** o **Co-director** (no el título del sistema de juego, aunque la ayuda del campo lo diga).
+- **Título personalizado**: cómo se le llama en esta partida, por ejemplo "Narrador" o "Guardián". Si lo dejas vacío, la web muestra su rol, **Director principal** o **Co-director** (no el título del sistema de juego, aunque la ayuda del campo lo diga).
 - **Notificar por email**: recibe los avisos de inscripciones y bajas de la mesa.
 - **Nombre visible públicamente**: su nombre sale en la ficha de la web.
 - **Notas**: solo para el panel.
@@ -51,7 +51,7 @@ Pulsa **Añadir director de juego** por cada persona que dirige. Una mesa puede 
 
 ## Capacidad y requisitos
 
-- **Tipo de mesa**: **One-shot**, **Aventura**, **Sesión de campaña**, **Demo** o **Tutorial**. Con una campaña elegida queda fijado en **Sesión de campaña**; para elegir otro, vacía **Campaña**. Una **Sesión de campaña** necesita su campaña.
+- **Tipo de mesa**: **One-shot**, **Aventura**, **Sesión de campaña**, **Demo** o **Tutorial**. Con una campaña elegida queda fijado en **Sesión de campaña**. Para elegir otro, vacía **Campaña**. Una **Sesión de campaña** necesita su campaña.
 - **Mínimo de jugadores** y **Máximo de jugadores**: el máximo son las plazas de jugador. Ninguno puede pasar del **Límite máximo de jugadores** de la configuración.
 - **Máximo de espectadores**: con 0, no se admiten espectadores.
 - **Edad mínima**: es orientativa. Sale en la ficha, pero no se comprueba al inscribirse, porque las cuentas no guardan la fecha de nacimiento.
@@ -72,7 +72,7 @@ Esta pestaña decide quién se apunta, cuándo y quién confirma las plazas.
 
 | Campo | Qué hace |
 |---|---|
-| **Tipo de inscripción** | **Abierto a todos**: cualquier cuenta y también personas sin cuenta, que se apuntan con su email y lo confirman con un enlace. **Solo el rol {{association_role}}**: solo quienes tienen el rol {{association_role}}, y nunca personas sin cuenta. **Solo por invitación**: nadie se apunta solo; la organización añade a cada persona desde la pestaña **Participantes**. |
+| **Tipo de inscripción** | **Abierto a todos**: cualquier cuenta y también personas sin cuenta, que se apuntan con su email y lo confirman con un enlace. **Solo el rol {{association_role}}**: solo quienes tienen el rol {{association_role}}, y nunca personas sin cuenta. **Solo por invitación**: nadie se apunta solo, sino que la organización añade a cada persona desde la pestaña **Participantes**. |
 | **Días de acceso anticipado para el rol {{association_role}}** | Cuántos días antes de la **Apertura de inscripciones** pueden apuntarse quienes tienen el rol {{association_role}}. Solo cuenta si la mesa tiene apertura y si el acceso anticipado está activado en la configuración. |
 | **Apertura de inscripciones** | Desde cuándo se puede apuntar la gente. Vacío: desde que la mesa se publica. |
 | **Cierre de inscripciones** | Hasta cuándo. Vacío: hasta el inicio de la mesa (o hasta su final, si admite inscripciones durante la partida). No puede ser posterior a ese límite. |
@@ -107,9 +107,9 @@ La mesa queda guardada con sus directores. Si está publicada y en **Programada*
 
 ## Si algo no sale bien
 
-- **«El cierre de inscripciones no puede ser posterior al inicio de la mesa (…)»**: adelanta el cierre o déjalo vacío. Con **Permitir inscripciones durante la partida**, el límite es el final de la partida.
-- **«Para que el director gestione las inscripciones, cada director tiene que estar vinculado a una cuenta del sitio. Elige la cuenta de …»**: cambia esa persona a **Usuario de la plataforma** o desactiva **El director gestiona las inscripciones**.
-- **«El máximo de jugadores no puede ser menor que la plantilla de la campaña (…)»**: la mesa es una sesión y su campaña tiene más jugadores fijos que plazas. Sube el máximo.
+- **"El cierre de inscripciones no puede ser posterior al inicio de la mesa (…)"**: adelanta el cierre o déjalo vacío. Con **Permitir inscripciones durante la partida**, el límite es el final de la partida.
+- **"Para que el director gestione las inscripciones, cada director tiene que estar vinculado a una cuenta del sitio. Elige la cuenta de …"**: cambia esa persona a **Usuario de la plataforma** o desactiva **El director gestiona las inscripciones**.
+- **"El máximo de jugadores no puede ser menor que la plantilla de la campaña (…)"**: la mesa es una sesión y su campaña tiene más jugadores fijos que plazas. Sube el máximo.
 - No encuentras un sistema de juego o un aviso de contenido: puede estar desactivado en el catálogo.
 
 [[action:filament.admin.resources.game-tables.create|Crear una mesa]]

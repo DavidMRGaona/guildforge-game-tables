@@ -70,7 +70,7 @@ final class SiteNoticesTest extends ModuleTestCase
         $this->player->notify($this->registration($table));
 
         $item = $this->only($this->player);
-        $this->assertSame('Inscripción confirmada en «La tumba»', $item->title);
+        $this->assertSame('Inscripción confirmada en "La tumba"', $item->title);
         $this->assertSame('/mesas/la-tumba', $item->url);
         $this->assertSame('15/11/2026 18:00 · Sala de juegos', $item->body);
         $this->assertSame('game-tables.sign-ups', $item->category);
@@ -107,7 +107,7 @@ final class SiteNoticesTest extends ModuleTestCase
         ));
 
         $item = $this->only($this->player);
-        $this->assertSame('Se ha cancelado la mesa «La tumba»', $item->title);
+        $this->assertSame('Se ha cancelado la mesa "La tumba"', $item->title);
         $this->assertSame('/mesas/la-tumba', $item->url);
     }
 
@@ -129,7 +129,7 @@ final class SiteNoticesTest extends ModuleTestCase
 
         $item = $this->only($this->director);
         $this->assertSame(2, $item->count);
-        $this->assertSame('Ana Pérez y 1 más: novedades en «La tumba»', $item->title);
+        $this->assertSame('Ana Pérez y 1 más: novedades en "La tumba"', $item->title);
         $this->assertSame('/mesas/la-tumba', $item->url);
     }
 
@@ -141,7 +141,7 @@ final class SiteNoticesTest extends ModuleTestCase
         $this->director->notify($this->registered($table, 'Mary Major', $this->player->id, url('/mesas/mis-mesas/la-tumba/inscritos')));
 
         $item = $this->only($this->director);
-        $this->assertSame('Mary Major pide plaza en «La tumba»', $item->title);
+        $this->assertSame('Mary Major pide plaza en "La tumba"', $item->title);
         $this->assertSame('/mesas/mis-mesas/la-tumba/inscritos', $item->url);
     }
 
@@ -211,7 +211,7 @@ final class SiteNoticesTest extends ModuleTestCase
         ));
 
         $item = $this->only($this->player);
-        $this->assertSame('Ya formas parte de «Los ecos»', $item->title);
+        $this->assertSame('Ya formas parte de "Los ecos"', $item->title);
         $this->assertSame('/campanas/los-ecos', $item->url);
 
         $campaign->delete();
@@ -233,7 +233,7 @@ final class SiteNoticesTest extends ModuleTestCase
         ));
 
         $item = $this->only($this->director);
-        $this->assertSame('Mary Major pide unirse a «Los ecos»', $item->title);
+        $this->assertSame('Mary Major pide unirse a "Los ecos"', $item->title);
         $this->assertSame("/campanas/mis-campanas/{$campaign->id}/plantilla", $item->url);
         $this->assertSame('Me encantaría jugar', $item->body);
     }
@@ -268,7 +268,7 @@ final class SiteNoticesTest extends ModuleTestCase
         $this->player->notify($this->invitationNotice($campaign, $invitation->id));
 
         $item = $this->only($this->player);
-        $this->assertSame('John Doe te invita a la campaña «Los ecos»', $item->title);
+        $this->assertSame('John Doe te invita a la campaña "Los ecos"', $item->title);
         $this->assertSame('/perfil?tab=gametables-invitations', $item->url);
         $this->assertStringNotContainsString(str_repeat('a', 64), (string) DB::table('site_notifications')->value('url'));
     }
@@ -296,7 +296,7 @@ final class SiteNoticesTest extends ModuleTestCase
         ));
 
         $item = $this->only($this->player);
-        $this->assertSame('Tu mesa «La tumba» no ha sido aprobada', $item->title);
+        $this->assertSame('Tu mesa "La tumba" no ha sido aprobada', $item->title);
         $this->assertSame('/mesas/mis-mesas/la-tumba/editar', $item->url);
         $this->assertSame('Falta la sinopsis', $item->body);
     }

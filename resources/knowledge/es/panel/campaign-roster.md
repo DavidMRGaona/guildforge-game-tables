@@ -28,14 +28,14 @@ Muestra el **Nombre**, el **Email** y **En la plantilla desde** de cada jugador.
 Para quitar a alguien:
 
 1. Pulsa **Quitar** en su fila.
-2. Lee el aviso: «Perderá sus plazas en las próximas sesiones y recibirá un correo.»
+2. Lee el aviso: "Perderá sus plazas en las próximas sesiones y recibirá un correo."
 3. Confirma.
 
 En el panel no hay un botón para añadir directamente: la gente entra aceptando su solicitud o su invitación.
 
 ## Solicitudes
 
-Aquí llegan las peticiones de quienes pulsan **Solicitar unirse** en la web. La lista enseña al principio las pendientes; cambia el filtro **Estado** para ver las **Aceptada**, **Rechazada** o **Retirada**.
+Aquí llegan las peticiones de quienes pulsan **Solicitar unirse** en la web. La lista enseña al principio las pendientes. Cambia el filtro **Estado** para ver las **Aceptada**, **Rechazada** o **Retirada**.
 
 - **Aceptar**, en el menú **⋯** de la solicitud: confirma y la persona entra en la plantilla, si queda sitio y la campaña sigue aceptando jugadores nuevos. En una campaña solo para el rol {{association_role}}, la persona tiene que seguir teniéndolo. Si no se cumple, la solicitud sigue pendiente.
 - **Rechazar**, en el mismo menú: puedes escribir un **Motivo (opcional)**, que se le envía por correo.
@@ -48,15 +48,15 @@ Para invitar a alguien, con cuenta o sin ella:
 
 1. Pulsa **Invitar jugador**.
 2. Escribe su **Email**.
-3. Marca «Confirmo que esta persona me ha dado permiso para usar su email para invitarla a la campaña.».
+3. Marca "Confirmo que esta persona me ha dado permiso para usar su email para invitarla a la campaña.".
 4. Pulsa el botón para enviarla.
 
-La persona recibe el correo «(quien invita) te invita a la campaña «(campaña)»». Si no tiene cuenta, puede crearla desde el enlace. La invitación caduca a los 14 días. La lista muestra **Email**, **Invitada por**, **Envíos** y **Caduca**.
+La persona recibe el correo **(quien invita) te invita a la campaña "(campaña)"**. Si no tiene cuenta, puede crearla desde el enlace. La invitación caduca a los 14 días. La lista muestra **Email**, **Invitada por**, **Envíos** y **Caduca**.
 
 - **Reenviar**, en el menú **⋯** de la invitación: manda el correo otra vez. Han de pasar 24 horas desde el último envío, y a un mismo email no se le pueden mandar más de tres en 30 días por campaña. Si la persona la rechazó, no se le puede volver a invitar durante 30 días.
 - **Cancelar**, en el mismo menú: la invitación deja de valer.
 
-Mientras la campaña no acepta jugadores nuevos, **Invitar jugador** y **Reenviar** aparecen desactivados y la pestaña explica por qué; las invitaciones pendientes no se pueden aceptar hasta que vuelva a aceptarlos. Si la campaña es solo para el rol {{association_role}}, no se puede invitar a una cuenta que no lo tenga, y quien no tiene cuenta tendrá que tenerlo al aceptar.
+Mientras la campaña no acepta jugadores nuevos, **Invitar jugador** y **Reenviar** aparecen desactivados y la pestaña explica por qué. Las invitaciones pendientes no se pueden aceptar hasta que vuelva a aceptarlos. Si la campaña es solo para el rol {{association_role}}, no se puede invitar a una cuenta que no lo tenga, y quien no tiene cuenta tendrá que tenerlo al aceptar.
 
 Una invitación no reserva plaza. Si hay más invitaciones pendientes que plazas libres, la pestaña lo avisa: entrará quien acepte primero.
 
@@ -70,7 +70,7 @@ La guía de sesiones de campaña explica la inscripción automática en detalle.
 
 ## Correos
 
-Cada correo se puede apagar en **Sistema** → **Configuración** → **Mesas**, sección **Notificaciones de campañas**, salvo la invitación, que no tiene interruptor. Encendidos, cada persona con cuenta puede quitar en **Ajustes de la cuenta** los optativos: la invitación y la sesión programada («Novedades de mis campañas») y los avisos a la dirección («Avisos como director de juego»). Los que responden a su solicitud o la meten o la sacan de la plantilla le llegan siempre.
+Cada correo se puede apagar en **Sistema** → **Configuración** → **Mesas**, sección **Notificaciones de campañas**, salvo la invitación, que no tiene interruptor. Encendidos, cada persona con cuenta puede quitar en **Ajustes de la cuenta** los optativos: la invitación y la sesión programada ("Novedades de mis campañas") y los avisos a la dirección ("Avisos como director de juego"). Los que responden a su solicitud o la meten o la sacan de la plantilla le llegan siempre.
 
 | Ajuste | Quién lo recibe y cuándo |
 |---|---|
@@ -85,17 +85,17 @@ Cada correo se puede apagar en **Sistema** → **Configuración** → **Mesas**,
 
 ## Si algo no sale bien
 
-- **«Esta campaña no está publicada.»**: publícala antes de cambiar la plantilla.
-- **«La campaña ha terminado: su plantilla ya no cambia.»**: la campaña está **Completada** o **Cancelada**.
-- **«La plantilla está completa.»**: sube el **Máximo de jugadores** de la campaña o quita a alguien.
-- **«Quien dirige la campaña no puede entrar en la plantilla como jugador.»**: esa cuenta es de un director.
-- **«Esa cuenta ya forma parte de la plantilla.»**: ya está dentro.
-- **«La campaña no acepta jugadores nuevos: no se pueden enviar invitaciones mientras siga así.»**: activa **Acepta nuevos jugadores** en la campaña para invitar.
-- **«Esta campaña solo admite el rol {{association_role}} y esa cuenta no lo tiene.»**: la campaña es solo para el rol {{association_role}} y esa cuenta no lo tiene.
-- **«Han de pasar 24 horas desde el último envío para volver a enviarla.»**: espera y reenvíala después.
-- **«Ya no se pueden enviar más invitaciones a este email en esta campaña por ahora.»**: se alcanzó el límite de envíos o la persona la rechazó hace poco.
-- **«Esta solicitud ya no está pendiente.»**: alguien la ha resuelto o la persona la retiró.
-- **«Esta campaña no acepta jugadores nuevos ahora mismo, así que no se puede aceptar la solicitud. Seguirá pendiente hasta que vuelva a aceptarlos.»**: activa **Acepta nuevos jugadores** en la campaña (o sácala de **En pausa**) y vuelve a aceptarla.
-- **«Esta campaña solo admite el rol {{association_role}} y esa cuenta no lo tiene, así que no se puede aceptar la solicitud. Seguirá pendiente.»**: la persona ha dejado de tener el rol {{association_role}} desde que lo pidió.
+- **"Esta campaña no está publicada."**: publícala antes de cambiar la plantilla.
+- **"La campaña ha terminado: su plantilla ya no cambia."**: la campaña está **Completada** o **Cancelada**.
+- **"La plantilla está completa."**: sube el **Máximo de jugadores** de la campaña o quita a alguien.
+- **"Quien dirige la campaña no puede entrar en la plantilla como jugador."**: esa cuenta es de un director.
+- **"Esa cuenta ya forma parte de la plantilla."**: ya está dentro.
+- **"La campaña no acepta jugadores nuevos: no se pueden enviar invitaciones mientras siga así."**: activa **Acepta nuevos jugadores** en la campaña para invitar.
+- **"Esta campaña solo admite el rol {{association_role}} y esa cuenta no lo tiene."**: la campaña es solo para el rol {{association_role}} y esa cuenta no lo tiene.
+- **"Han de pasar 24 horas desde el último envío para volver a enviarla."**: espera y reenvíala después.
+- **"Ya no se pueden enviar más invitaciones a este email en esta campaña por ahora."**: se alcanzó el límite de envíos o la persona la rechazó hace poco.
+- **"Esta solicitud ya no está pendiente."**: alguien la ha resuelto o la persona la retiró.
+- **"Esta campaña no acepta jugadores nuevos ahora mismo, así que no se puede aceptar la solicitud. Seguirá pendiente hasta que vuelva a aceptarlos."**: activa **Acepta nuevos jugadores** en la campaña (o sácala de **En pausa**) y vuelve a aceptarla.
+- **"Esta campaña solo admite el rol {{association_role}} y esa cuenta no lo tiene, así que no se puede aceptar la solicitud. Seguirá pendiente."**: la persona ha dejado de tener el rol {{association_role}} desde que lo pidió.
 
 [[action:filament.admin.resources.campaigns.index|Ver las campañas|if=gametables:campaigns.view_any]]

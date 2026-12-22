@@ -100,7 +100,7 @@ final class CampaignInvitationMailsTest extends ModuleTestCase
                 $mail = $notification->toMail($notifiable);
 
                 return $notifiable->routes['mail'] === 'guest@example.com'
-                    && $mail->subject === 'John Doe te invita a la campaña «Campaña de prueba»'
+                    && $mail->subject === 'John Doe te invita a la campaña "Campaña de prueba"'
                     && str_contains((string) $mail->actionUrl, '/campanas/invitaciones/'.self::TOKEN);
             },
         );
@@ -282,7 +282,7 @@ final class CampaignInvitationMailsTest extends ModuleTestCase
             function (CampaignInvitationAcceptedNotification $notification, array $channels, UserModel $notifiable): bool {
                 $mail = $notification->toMail($notifiable);
 
-                return $mail->subject === 'Mary Major ha aceptado tu invitación a «Campaña de prueba»'
+                return $mail->subject === 'Mary Major ha aceptado tu invitación a "Campaña de prueba"'
                     && str_contains((string) $mail->actionUrl, '/plantilla');
             },
         );

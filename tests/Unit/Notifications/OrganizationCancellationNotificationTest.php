@@ -33,7 +33,7 @@ final class OrganizationCancellationNotificationTest extends TestCase
 
         $this->assertSame('La organización ha cancelado tu inscripción en La tumba', $mail->subject);
         $this->assertSame('¡Hola, John!', $mail->greeting);
-        $this->assertContains('La organización ha cancelado tu inscripción en la mesa «La tumba».', $mail->introLines);
+        $this->assertContains('La organización ha cancelado tu inscripción en la mesa "La tumba".', $mail->introLines);
         $text = implode("\n", [...$mail->introLines, ...$mail->outroLines]);
         $this->assertStringContainsString('15/02/2026 18:00', $text);
         $this->assertStringContainsString('Sala de juegos', $text);

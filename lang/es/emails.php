@@ -21,7 +21,7 @@ return [
     'guest_email_confirmation' => [
         'subject' => 'Confirma tu inscripción: :tableTitle',
         'greeting' => '¡Hola, :name!',
-        'intro' => 'Hemos recibido tu inscripción en la mesa «:tableTitle». Confírmala con el botón de abajo.',
+        'intro' => 'Hemos recibido tu inscripción en la mesa ":tableTitle". Confírmala con el botón de abajo.',
         'deadline' => 'Si no la confirmas antes del :deadline, la plaza se liberará.',
         'unguaranteed' => 'Tu plaza no está garantizada hasta que la confirmes.',
         'button' => 'Confirmar inscripción',
@@ -31,7 +31,7 @@ return [
     'guest_registration_expired' => [
         'subject' => 'Inscripción caducada: :tableTitle',
         'greeting' => '¡Hola, :name!',
-        'intro' => 'No confirmaste a tiempo tu inscripción en la mesa «:tableTitle» y la plaza se ha liberado.',
+        'intro' => 'No confirmaste a tiempo tu inscripción en la mesa ":tableTitle" y la plaza se ha liberado.',
         'retry' => 'Si siguen quedando plazas, puedes volver a apuntarte.',
         'button' => 'Ver mesa',
     ],
@@ -64,7 +64,7 @@ return [
     'registration' => [
         'subject' => 'Nueva inscripción en mesa: :tableTitle',
         'greeting' => '¡Hola!',
-        'intro' => ':name se ha inscrito como :role en la mesa «:tableTitle».',
+        'intro' => ':name se ha inscrito como :role en la mesa ":tableTitle".',
         'table_title' => 'Mesa',
         'table_date' => 'Fecha',
         'table_location' => 'Ubicación',
@@ -76,7 +76,7 @@ return [
     'cancellation' => [
         'subject' => 'Baja en mesa: :tableTitle',
         'greeting' => '¡Hola!',
-        'intro' => ':name ha cancelado su inscripción en la mesa «:tableTitle».',
+        'intro' => ':name ha cancelado su inscripción en la mesa ":tableTitle".',
         'table_title' => 'Mesa',
         'table_date' => 'Fecha',
         'table_location' => 'Ubicación',
@@ -99,7 +99,7 @@ return [
     'organization_cancellation' => [
         'subject' => 'La organización ha cancelado tu inscripción en :tableTitle',
         'greeting' => '¡Hola, :name!',
-        'intro' => 'La organización ha cancelado tu inscripción en la mesa «:tableTitle».',
+        'intro' => 'La organización ha cancelado tu inscripción en la mesa ":tableTitle".',
         'details' => 'Detalles de la mesa:',
         'table_title' => 'Mesa',
         'table_date' => 'Fecha',
@@ -112,7 +112,7 @@ return [
     'waiting_list_promotion' => [
         'subject' => 'Plaza disponible en mesa: :tableTitle',
         'greeting' => '¡Hola, :name!',
-        'intro' => 'Se ha liberado una plaza en la mesa «:tableTitle» y has sido promovido/a desde la lista de espera.',
+        'intro' => 'Se ha liberado una plaza en la mesa ":tableTitle" y has sido promovido/a desde la lista de espera.',
         'table_title' => 'Mesa',
         'table_date' => 'Fecha',
         'table_location' => 'Ubicación',
@@ -124,7 +124,7 @@ return [
     'waiting_list_promotion_gm' => [
         'subject' => 'Promoción de lista de espera en mesa: :tableTitle',
         'greeting' => '¡Hola!',
-        'intro' => ':name ha sido promovido/a desde la lista de espera en la mesa «:tableTitle».',
+        'intro' => ':name ha sido promovido/a desde la lista de espera en la mesa ":tableTitle".',
         'pending' => 'La mesa tiene confirmación manual: la inscripción queda pendiente hasta que la confirmes o la rechaces en el panel.',
         'pending_manage' => 'La mesa tiene confirmación manual: la inscripción queda pendiente hasta que la apruebes o la rechaces desde la página de inscritos.',
         'table_title' => 'Mesa',
@@ -137,7 +137,7 @@ return [
     'table_cancelled' => [
         'subject' => 'Mesa cancelada: :tableTitle',
         'greeting' => '¡Hola, :name!',
-        'intro' => 'Lamentamos informarte de que la mesa «:tableTitle» ha sido cancelada.',
+        'intro' => 'Lamentamos informarte de que la mesa ":tableTitle" ha sido cancelada.',
         'details' => 'Detalles de la mesa cancelada:',
         'table_title' => 'Mesa',
         'table_date' => 'Fecha prevista',
@@ -148,7 +148,7 @@ return [
     'confirmation' => [
         'subject' => 'Inscripción confirmada: :tableTitle',
         'greeting' => '¡Hola, :name!',
-        'intro' => 'Tu inscripción en la mesa «:tableTitle» ha sido confirmada.',
+        'intro' => 'Tu inscripción en la mesa ":tableTitle" ha sido confirmada.',
         'table_title' => 'Mesa',
         'table_date' => 'Fecha',
         'table_location' => 'Ubicación',
@@ -159,7 +159,7 @@ return [
     'rejection' => [
         'subject' => 'Inscripción rechazada: :tableTitle',
         'greeting' => '¡Hola, :name!',
-        'intro' => 'Lamentamos informarte de que tu inscripción en la mesa «:tableTitle» ha sido rechazada.',
+        'intro' => 'Lamentamos informarte de que tu inscripción en la mesa ":tableTitle" ha sido rechazada.',
         'table_title' => 'Mesa',
         'table_date' => 'Fecha',
         'table_location' => 'Ubicación',
@@ -195,7 +195,7 @@ return [
     'moderation_approved' => [
         'subject' => 'Tu mesa ha sido aprobada: :tableTitle',
         'greeting' => '¡Hola, :name!',
-        'intro' => 'Tu mesa «:tableTitle» ha sido aprobada y ya está publicada.',
+        'intro' => 'Tu mesa ":tableTitle" ha sido aprobada y ya está publicada.',
         'table_title' => 'Mesa',
         'notes_label' => 'Notas del moderador',
         'view_table' => 'Ver mesa',
@@ -205,7 +205,7 @@ return [
     'moderation_rejected' => [
         'subject' => 'Tu mesa no ha sido aprobada: :tableTitle',
         'greeting' => '¡Hola, :name!',
-        'intro' => 'Lamentamos informarte de que tu mesa «:tableTitle» no ha sido aprobada.',
+        'intro' => 'Lamentamos informarte de que tu mesa ":tableTitle" no ha sido aprobada.',
         'table_title' => 'Mesa',
         'reason_label' => 'Motivo',
         'edit_table' => 'Editar mesa',
@@ -215,7 +215,7 @@ return [
     'campaign_moderation_approved' => [
         'subject' => 'Tu campaña ha sido aprobada: :campaignTitle',
         'greeting' => '¡Hola, :name!',
-        'intro' => 'Tu campaña «:campaignTitle» ha sido aprobada y ya está publicada.',
+        'intro' => 'Tu campaña ":campaignTitle" ha sido aprobada y ya está publicada.',
         'notes_label' => 'Notas del moderador',
         'view_campaign' => 'Ver campaña',
         'outro' => '¡Gracias por contribuir a la comunidad!',
@@ -224,7 +224,7 @@ return [
     'campaign_moderation_rejected' => [
         'subject' => 'Tu campaña no ha sido aprobada: :campaignTitle',
         'greeting' => '¡Hola, :name!',
-        'intro' => 'Lamentamos informarte de que tu campaña «:campaignTitle» no ha sido aprobada.',
+        'intro' => 'Lamentamos informarte de que tu campaña ":campaignTitle" no ha sido aprobada.',
         'reason_label' => 'Motivo',
         'edit_campaign' => 'Editar campaña',
         'outro' => 'Puedes modificar tu campaña y volver a enviarla para revisión.',
@@ -234,7 +234,7 @@ return [
         'subject' => 'Recordatorio: :tableTitle, :date',
         'greeting' => '¡Hola, :name!',
         'greeting_anonymous' => '¡Hola!',
-        'intro' => 'Te recordamos tu inscripción en la mesa «:tableTitle», que empieza el :date.',
+        'intro' => 'Te recordamos tu inscripción en la mesa ":tableTitle", que empieza el :date.',
         'location' => 'Ubicación',
         'view_table' => 'Ver mesa',
         'cancel' => 'Si al final no puedes venir, cancela tu inscripción desde la página de la mesa para dejar la plaza libre.',
@@ -251,8 +251,8 @@ return [
     'campaign_session_scheduled' => [
         'subject' => 'Nueva sesión de :campaignTitle: :date',
         'greeting' => '¡Hola, :name!',
-        'intro' => 'Se ha programado una nueva sesión de la campaña «:campaignTitle» y ya tienes tu plaza.',
-        'intro_waiting' => 'Se ha programado una nueva sesión de la campaña «:campaignTitle». Está completa: estás en la lista de espera, con prioridad por ser de la plantilla.',
+        'intro' => 'Se ha programado una nueva sesión de la campaña ":campaignTitle" y ya tienes tu plaza.',
+        'intro_waiting' => 'Se ha programado una nueva sesión de la campaña ":campaignTitle". Está completa: estás en la lista de espera, con prioridad por ser de la plantilla.',
         'table_title' => 'Mesa',
         'table_date' => 'Fecha',
         'table_location' => 'Ubicación',
@@ -263,34 +263,34 @@ return [
     'campaign_session_absence' => [
         'subject' => 'Ausencia anotada: :tableTitle',
         'greeting' => '¡Hola, :name!',
-        'intro' => 'Hemos anotado que no vas a ir a esta sesión de la campaña «:campaignTitle». Sigues en la campaña y en las demás sesiones.',
+        'intro' => 'Hemos anotado que no vas a ir a esta sesión de la campaña ":campaignTitle". Sigues en la campaña y en las demás sesiones.',
         'intro_no_campaign' => 'Hemos anotado que no vas a ir a esta sesión. Sigues en la campaña y en las demás sesiones.',
         'table_title' => 'Mesa',
         'table_date' => 'Fecha',
         'table_location' => 'Ubicación',
-        'rejoin_hint' => 'Si al final puedes ir, vuelve a apuntarte desde la página de la sesión con «Volver a apuntarme» mientras queden plazas libres y las inscripciones sigan abiertas.',
+        'rejoin_hint' => 'Si al final puedes ir, vuelve a apuntarte desde la página de la sesión con "Volver a apuntarme" mientras queden plazas libres y las inscripciones sigan abiertas.',
         'view_session' => 'Ver sesión',
     ],
 
     'campaign_join_request_received' => [
         'subject' => 'Solicitud para unirse a :campaignTitle',
         'greeting' => '¡Hola, :name!',
-        'intro' => ':player quiere unirse a la campaña «:campaignTitle».',
-        'message' => 'Mensaje: «:message»',
+        'intro' => ':player quiere unirse a la campaña ":campaignTitle".',
+        'message' => 'Mensaje: ":message"',
         'review_requests' => 'Revisar solicitudes',
     ],
 
     'campaign_join_request_accepted' => [
         'subject' => 'Ya formas parte de :campaignTitle',
         'greeting' => '¡Hola, :name!',
-        'intro' => 'La dirección ha aceptado tu solicitud para unirte a la campaña «:campaignTitle».',
+        'intro' => 'La dirección ha aceptado tu solicitud para unirte a la campaña ":campaignTitle".',
         'view_campaign' => 'Ver campaña',
     ],
 
     'campaign_join_request_rejected' => [
         'subject' => 'Solicitud para :campaignTitle',
         'greeting' => '¡Hola, :name!',
-        'intro' => 'La dirección no ha aceptado tu solicitud para unirte a la campaña «:campaignTitle».',
+        'intro' => 'La dirección no ha aceptado tu solicitud para unirte a la campaña ":campaignTitle".',
         'reason' => 'Motivo: :reason',
         'view_campaign' => 'Ver campaña',
     ],
@@ -298,28 +298,28 @@ return [
     'campaign_roster_added' => [
         'subject' => 'Te han añadido a :campaignTitle',
         'greeting' => '¡Hola, :name!',
-        'intro' => 'La dirección te ha añadido a la plantilla de la campaña «:campaignTitle».',
+        'intro' => 'La dirección te ha añadido a la plantilla de la campaña ":campaignTitle".',
         'view_campaign' => 'Ver campaña',
     ],
 
     'campaign_roster_removed' => [
         'subject' => 'Ya no formas parte de :campaignTitle',
         'greeting' => '¡Hola, :name!',
-        'intro' => 'La dirección te ha quitado de la plantilla de la campaña «:campaignTitle». Tus plazas en las próximas sesiones se han liberado.',
+        'intro' => 'La dirección te ha quitado de la plantilla de la campaña ":campaignTitle". Tus plazas en las próximas sesiones se han liberado.',
         'view_campaign' => 'Ver campaña',
     ],
 
     'campaign_player_left' => [
         'subject' => ':player ha salido de :campaignTitle',
         'greeting' => '¡Hola, :name!',
-        'intro' => ':player ha salido de la plantilla de la campaña «:campaignTitle». Sus plazas en las próximas sesiones se han liberado.',
+        'intro' => ':player ha salido de la plantilla de la campaña ":campaignTitle". Sus plazas en las próximas sesiones se han liberado.',
         'view_roster' => 'Ver plantilla',
     ],
 
     'campaign_invitation' => [
-        'subject' => ':inviter te invita a la campaña «:campaignTitle»',
+        'subject' => ':inviter te invita a la campaña ":campaignTitle"',
         'greeting' => '¡Hola!',
-        'intro' => ':inviter te invita a unirte a la campaña «:campaignTitle».',
+        'intro' => ':inviter te invita a unirte a la campaña ":campaignTitle".',
         'view_campaign' => 'Puedes ver la ficha de la campaña [aquí](:url).',
         'view_invitation' => 'Ver invitación',
         'reject' => 'Si no quieres unirte, abre la invitación y pulsa Rechazar: borraremos tu email al momento.',
@@ -336,9 +336,9 @@ return [
     ],
 
     'campaign_invitation_accepted' => [
-        'subject' => ':player ha aceptado tu invitación a «:campaignTitle»',
+        'subject' => ':player ha aceptado tu invitación a ":campaignTitle"',
         'greeting' => '¡Hola, :name!',
-        'intro' => ':player ha aceptado tu invitación y ya forma parte de la plantilla de la campaña «:campaignTitle».',
+        'intro' => ':player ha aceptado tu invitación y ya forma parte de la plantilla de la campaña ":campaignTitle".',
         'view_roster' => 'Ver plantilla',
     ],
     // Mail categories in the «Avisos» tab of the account settings
@@ -359,7 +359,7 @@ return [
         ],
         'direction' => [
             'label' => 'Avisos como director de juego',
-            'description' => 'Inscripciones, bajas y lista de espera de tus partidas; solicitudes, invitaciones aceptadas y salidas de tus campañas.',
+            'description' => 'Inscripciones, bajas y lista de espera de tus partidas, y solicitudes, invitaciones aceptadas y salidas de tus campañas.',
         ],
         'proposals' => [
             'label' => 'Revisión de mis propuestas',
@@ -376,7 +376,7 @@ return [
     'editable' => [
         'registration' => [
             'label' => 'Inscripción en una mesa',
-            'description' => 'Se envía en cuanto alguien se inscribe en una mesa, con cuenta o como invitado: le dice si tiene plaza, si está en lista de espera o si la dirección tiene que confirmarla. Hoy la despedida solo llega a quien tiene plaza con cuenta; una personalizada llega también a las inscripciones pendientes, a la lista de espera y a los invitados.',
+            'description' => 'Se envía en cuanto alguien se inscribe en una mesa, con cuenta o como invitado: le dice si tiene plaza, si está en lista de espera o si la dirección tiene que confirmarla. Hoy la despedida solo llega a quien tiene plaza con cuenta. Una personalizada llega también a las inscripciones pendientes, a la lista de espera y a los invitados.',
         ],
         'participant_confirmed' => [
             'label' => 'Inscripción confirmada',

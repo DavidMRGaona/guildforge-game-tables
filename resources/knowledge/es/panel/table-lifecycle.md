@@ -27,7 +27,7 @@ Abre la mesa desde **Actividades** → **Mesas**. Arriba verás, según el caso:
 | **Cancelar mesa** | La mesa no está completada ni cancelada | La pasa a **Cancelada** y anula las inscripciones |
 | **Borrar** | Siempre, con el permiso **Eliminar mesa** | La borra del todo |
 
-**Iniciar**, **Completar**, **Cancelar mesa** y **Borrar** no se pueden deshacer. Por eso piden confirmación dos veces: el aviso y una casilla que tienes que marcar, como «Entiendo que la mesa no podrá volver a «Programada»».
+**Iniciar**, **Completar**, **Cancelar mesa** y **Borrar** no se pueden deshacer. Por eso piden confirmación dos veces: el aviso y una casilla que tienes que marcar, como **Entiendo que la mesa no podrá volver a "Programada"**.
 
 ## Publicar y despublicar
 
@@ -57,10 +57,10 @@ Si tu web tiene encuestas, al completarse la mesa puede salir su encuesta al ter
 ## Cancelar
 
 1. Pulsa **Cancelar mesa**.
-2. Lee el aviso: «Esta acción cancelará la mesa y notificará a todos los participantes inscritos. Esta acción no se puede deshacer.»
+2. Lee el aviso: "Esta acción cancelará la mesa y notificará a todos los participantes inscritos. Esta acción no se puede deshacer."
 3. Marca la casilla y pulsa **Sí, cancelar mesa**.
 
-Todas las inscripciones activas (confirmadas, pendientes y en lista de espera) pasan a **Cancelado**, y cada persona con email recibe el correo «Mesa cancelada: (título)». Si tu web tiene encuestas, se descarta la encuesta preparada para el final.
+Todas las inscripciones activas (confirmadas, pendientes y en lista de espera) pasan a **Cancelado**, y cada persona con email recibe el correo "Mesa cancelada: (título)". Si tu web tiene encuestas, se descarta la encuesta preparada para el final.
 
 ## Borrar
 
@@ -71,8 +71,8 @@ Pulsa **Borrar**, marca **Entiendo que la mesa se borrará definitivamente y que
 
 ## Si algo no sale bien
 
-- **«La mesa ya no está en un estado que permita este cambio»**: alguien, o la actualización automática, cambió la mesa mientras la tenías abierta. La ficha muestra ya el estado nuevo.
-- **«Esta sesión tiene menos plazas (…) que la plantilla de la campaña (…). Sube el máximo de jugadores antes de publicarla.»**: sube el **Máximo de jugadores** y vuelve a publicar.
+- **"La mesa ya no está en un estado que permita este cambio"**: alguien, o la actualización automática, cambió la mesa mientras la tenías abierta. La ficha muestra ya el estado nuevo.
+- **"Esta sesión tiene menos plazas (…) que la plantilla de la campaña (…). Sube el máximo de jugadores antes de publicarla."**: sube el **Máximo de jugadores** y vuelve a publicar.
 - No sale **Publicar**: la mesa llegó de la web y aún no está aprobada. Si está **Pendiente de revisión**, usa **Aprobar**.
 - No sale **Despublicar**: la mesa ya empezó. Usa **Cancelar mesa**.
 

@@ -16,9 +16,9 @@ Puedes proponer tus propias partidas desde la web. Esta guía recorre el formula
 
 - Abre el formulario desde **Mis mesas** con **Crear mesa**, desde **Ajustes de la cuenta** (pestaña **Mesas**, apartado **Mis mesas**, **Crear nueva mesa**) o desde la ficha de un evento con **Crear partida**.
 - Si la web te pide verificar tu email, hazlo antes: hasta entonces no puedes crear mesas.
-- Si solo puedes crear sesiones de las campañas que diriges, el tipo queda fijado en **Sesión de campaña** y verás «Solo puedes crear sesiones de las campañas que diriges.». La guía «Añadir una sesión a tu campaña» lo explica.
+- Si solo puedes crear sesiones de las campañas que diriges, el tipo queda fijado en **Sesión de campaña** y verás "Solo puedes crear sesiones de las campañas que diriges.". La guía "Añadir una sesión a tu campaña" lo explica.
 
-El formulario tiene cuatro pestañas: **Básico**, **Participantes**, **Contenido** y **Ubicación**. Puedes moverte entre ellas sin perder nada. Si al guardar falta algo, arriba sale «No se ha podido guardar» con la lista de campos que revisar, y cada pestaña con errores lo marca.
+El formulario tiene cuatro pestañas: **Básico**, **Participantes**, **Contenido** y **Ubicación**. Puedes moverte entre ellas sin perder nada. Si al guardar falta algo, arriba sale "No se ha podido guardar" con la lista de campos que revisar, y cada pestaña con errores lo marca.
 
 ## Básico
 
@@ -27,7 +27,7 @@ El formulario tiene cuatro pestañas: **Básico**, **Participantes**, **Contenid
 | **Sistema de juego** | El juego, elegido de la lista. Obligatorio. |
 | **Título de la partida** | Entre 5 y 200 caracteres. Obligatorio. |
 | **Fecha y hora de inicio** | Tiene que ser posterior a ahora. En un evento por turnos, en su lugar eliges el **Horario de la partida**. |
-| **Duración (minutos)** | Lo que durará, por ejemplo 240 para 4 horas. Mínimo 30 minutos; el máximo lo fija la web. |
+| **Duración (minutos)** | Lo que durará, por ejemplo 240 para 4 horas. Mínimo 30 minutos. El máximo lo fija la web. |
 | **Tipo de partida** | **One-shot**, **Aventura**, **Sesión de campaña**, **Demo** o **Tutorial**. Con **Sesión de campaña** aparece el campo **Campaña**. |
 | **Formato** | **Presencial**, **Online** o **Híbrido**. Decide qué se pide en **Ubicación**. |
 | **Idioma** | El idioma de la partida. Por defecto, español. |
@@ -36,7 +36,7 @@ El formulario tiene cuatro pestañas: **Básico**, **Participantes**, **Contenid
 Si hay eventos abiertos a mesas, verás también **Contexto**:
 
 - **Mesa independiente**: una partida suelta.
-- **Parte de un evento**: elige el **Evento** de la lista. Solo salen los eventos abiertos a mesas nuevas. La guía «Crear una mesa en un evento» explica las reglas de los eventos.
+- **Parte de un evento**: elige el **Evento** de la lista. Solo salen los eventos abiertos a mesas nuevas. La guía "Crear una mesa en un evento" explica las reglas de los eventos.
 
 ## Participantes
 
@@ -44,7 +44,7 @@ Si hay eventos abiertos a mesas, verás también **Contexto**:
 
 Tú eres el **Director principal (tú)**. Puedes rellenar:
 
-- **Título personalizado**: cómo te llama la partida, por ejemplo «Dungeon Master», «Narrador» o «Keeper». Si lo dejas vacío, la ficha pone **Director principal** o **Co-director**.
+- **Título personalizado**: cómo te llama la partida, por ejemplo "Dungeon Master", "Narrador" o "Keeper". Si lo dejas vacío, la ficha pone **Director principal** o **Co-director**.
 - **Teléfono**.
 - **Mostrar nombre públicamente**: si lo desactivas, la ficha muestra solo tu título, sin tu nombre.
 
@@ -83,9 +83,9 @@ Para añadir a alguien que dirige contigo, pulsa **Añadir co-director de juego*
 
 ## Guardar
 
-Pulsa **Crear mesa** y llegarás a **Mis mesas**. Verás «Mesa creada correctamente» si queda en **Borradores**, o «Mesa creada y publicada: ya es visible.» si se publica en ese momento.
+Pulsa **Crear mesa** y llegarás a **Mis mesas**. Verás "Mesa creada correctamente" si queda en **Borradores**, o "Mesa creada y publicada: ya es visible." si se publica en ese momento.
 
-Según la configuración de la web y tu rol, la mesa se publica en ese momento o queda en **Borradores** para que la envíes a revisión. La guía «Revisión y publicación de lo que creas» explica los dos casos y qué puedes cambiar después.
+Según la configuración de la web y tu rol, la mesa se publica en ese momento o queda en **Borradores** para que la envíes a revisión. La guía "Revisión y publicación de lo que creas" explica los dos casos y qué puedes cambiar después.
 
 ## Información para los inscritos
 
@@ -110,15 +110,15 @@ Si necesitas otra cosa, pídesela a la organización de {{site_name}}.
 
 ## Si algo no sale bien
 
-- **«El título debe tener al menos 5 caracteres»**: alarga el título.
-- **«La fecha de inicio debe ser posterior a ahora»**: elige una fecha futura.
-- **«El máximo de jugadores debe ser mayor o igual al mínimo»**: sube el máximo o baja el mínimo.
-- **«El campo … es obligatorio.»** o **«El nivel de experiencia es obligatorio»**, **«El tipo de creación de personajes es obligatorio»**: rellena ese campo. La lista de arriba te lleva a él.
-- **«El campo enlace de la sesión online debe ser una URL válida.»**: copia el enlace completo.
-- **«El nombre del co-director es obligatorio.»** o **«El email del co-director es obligatorio.»**: completa el co-director o quítalo.
-- **«Confirma que tienes el consentimiento de los co-directores.»**: marca la casilla del consentimiento.
-- **«Solo puedes vincular la mesa a un evento abierto a nuevas mesas»**: el evento ya no admite mesas.
-- **«Elige la campaña de la sesión.»** o **«Solo puedes vincular la mesa a una campaña que dirijas.»**: mira la guía de añadir una sesión.
-- **«No puedes crear mesas»**: la configuración de la web no te deja crear mesas ahora. Si sale una fecha, podrás a partir de ese día.
+- **"El título debe tener al menos 5 caracteres"**: alarga el título.
+- **"La fecha de inicio debe ser posterior a ahora"**: elige una fecha futura.
+- **"El máximo de jugadores debe ser mayor o igual al mínimo"**: sube el máximo o baja el mínimo.
+- **"El campo … es obligatorio."** o **"El nivel de experiencia es obligatorio"**, **"El tipo de creación de personajes es obligatorio"**: rellena ese campo. La lista de arriba te lleva a él.
+- **"El campo enlace de la sesión online debe ser una URL válida."**: copia el enlace completo.
+- **"El nombre del co-director es obligatorio."** o **"El email del co-director es obligatorio."**: completa el co-director o quítalo.
+- **"Confirma que tienes el consentimiento de los co-directores."**: marca la casilla del consentimiento.
+- **"Solo puedes vincular la mesa a un evento abierto a nuevas mesas"**: el evento ya no admite mesas.
+- **"Elige la campaña de la sesión."** o **"Solo puedes vincular la mesa a una campaña que dirijas."**: mira la guía de añadir una sesión.
+- **"No puedes crear mesas"**: la configuración de la web no te deja crear mesas ahora. Si sale una fecha, podrás a partir de ese día.
 
 [[action:gametables.create|Crear una mesa]]

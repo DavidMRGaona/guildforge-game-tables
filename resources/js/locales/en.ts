@@ -20,7 +20,7 @@ export default {
         backToProfile: 'Back to account settings',
         // A draft's actions (DraftActions) and the moderator's reason on the drafts
         draftActions: {
-            groupLabel: 'Actions for “{title}”',
+            groupLabel: 'Actions for "{title}"',
             showMore: 'Show more',
             showLess: 'Show less',
         },
@@ -71,8 +71,8 @@ export default {
             add: 'Add information for participants',
             edit: 'Change the information for participants',
             label: 'Information for participants',
-            ofTable: 'Of the table «{title}»',
-            ofCampaign: 'Of the campaign «{title}»',
+            ofTable: 'Of the table "{title}"',
+            ofCampaign: 'Of the campaign "{title}"',
             hintTable:
                 'What people signing up should know: what to bring, how to get there, a link to the voice channel. Only people with a spot or on the waiting list and the game master see it, on the table page and in their emails. Text with links, no formatting. Saved at once, without review.',
             hintCampaign:
@@ -325,8 +325,8 @@ export default {
             manage: 'Table surveys',
             manageSession: 'Session surveys',
             manageCampaign: 'Campaign surveys',
-            respond: 'Answer “{title}”',
-            results: 'Results of “{title}”',
+            respond: 'Answer "{title}"',
+            results: 'Results of "{title}"',
         },
         myTables: {
             title: 'My tables',
@@ -372,10 +372,10 @@ export default {
             reject: 'Reject',
             approveNamed: "Approve {name}'s request",
             rejectTitle: "Reject {name}'s request",
-            rejectReason: 'Reason (optional; it will be emailed to them)',
+            rejectReason: 'Reason (optional, it will be emailed to them)',
             rejectConfirm: 'Reject request',
             autoConfirmNotice:
-                'This table confirms registrations automatically; you will have no requests to approve.',
+                'This table confirms registrations automatically, so you will have no requests to approve.',
             seats: '{confirmed} of {max} seats taken',
         },
         // Name of the tab list of the table and campaign forms
@@ -646,7 +646,7 @@ export default {
         },
         // The page behind the link of the invitation email
         invitation: {
-            title: 'Invitation to «{campaign}»',
+            title: 'Invitation to "{campaign}"',
             intro: '{inviter} invites you to join this campaign.',
             expires: 'Expires on {date}.',
             useEmail: 'Use the email {email} to sign in or create your account.',
@@ -716,7 +716,7 @@ export default {
                 cancelTitle: 'Cancel invitation',
                 cancelMessage: 'The invitation to {email} will stop being valid.',
                 tooManyPending:
-                    'There are more pending invitations than free seats; whoever accepts first gets in.',
+                    'There are more pending invitations than free seats. Whoever accepts first gets in.',
             },
             players: {
                 title: 'Players ({count})',
@@ -774,7 +774,7 @@ export default {
                 accessibleName: '{label} — {name}, {date}. {action}',
             },
             footnote:
-                "Each cell is a player's attendance to a session. Press it to mark their absence or register them again; the player receives an email.",
+                "Each cell is a player's attendance to a session. Press it to mark their absence or register them again. The player receives an email.",
         },
         // The join box of the campaign page
         join: {
@@ -791,7 +791,7 @@ export default {
             unread: '{count} unread message | {count} unread messages',
             withdraw: 'Withdraw request',
             withdrawTitle: 'Withdraw request',
-            withdrawMessage: 'Withdraw your request to join «{title}»?',
+            withdrawMessage: 'Withdraw your request to join "{title}"?',
             withdrawConfirm: 'Withdraw',
             // The request dialog
             dialogTitle: 'Ask to join {title}',
@@ -803,7 +803,7 @@ export default {
             leave: 'Leave the campaign',
             leaveTitle: 'Leave the campaign',
             leaveMessage:
-                'You will lose your seats in the upcoming sessions. Do you want to leave «{title}»?',
+                'You will lose your seats in the upcoming sessions. Do you want to leave "{title}"?',
             leaveConfirm: 'Leave',
             full: 'Roster full',
             notAccepting: 'Not accepting new players',
@@ -935,7 +935,7 @@ export default {
     },
     confirmRegistration: {
         title: 'Confirm registration',
-        intro: 'Confirm your registration for “{tableTitle}”.',
+        intro: 'Confirm your registration for "{tableTitle}".',
         button: 'Confirm registration',
         already: 'Your registration was already confirmed.',
         viewTable: 'View table',

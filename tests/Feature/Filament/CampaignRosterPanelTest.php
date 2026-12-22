@@ -238,7 +238,7 @@ final class CampaignRosterPanelTest extends ModuleTestCase
 
     public function test_the_tab_warns_when_pending_invitations_outnumber_free_seats(): void
     {
-        $warning = 'Hay más invitaciones pendientes que plazas libres; entrará quien acepte primero.';
+        $warning = 'Hay más invitaciones pendientes que plazas libres. Entrará quien acepte primero.';
         $campaign = $this->campaign(maxPlayers: 3);
         $this->member($campaign, 'Richard Roe');
         $this->invitation($campaign, 'john@example.com', CarbonImmutable::now()->addDays(3));

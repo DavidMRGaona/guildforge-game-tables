@@ -88,7 +88,7 @@ final class GameTablesSettingsLabelsTest extends ModuleTestCase
             'accounts allow' => ['settings.guest_accounts_mode.allow_guest', 'Permitir como invitado salvo que esa cuenta ya esté inscrita'],
             'per minute' => ['settings.fields.guest_rate_per_minute', 'Inscripciones de invitado por minuto y conexión'],
             'per hour' => ['settings.fields.guest_rate_per_hour', 'Inscripciones de invitado por hora y conexión'],
-            'window' => ['settings.fields.duplicate_window_hours', 'Ventana de «Posible duplicado» (horas)'],
+            'window' => ['settings.fields.duplicate_window_hours', 'Ventana de "Posible duplicado" (horas)'],
         ];
     }
 

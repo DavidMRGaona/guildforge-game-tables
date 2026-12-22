@@ -117,7 +117,7 @@ final class CampaignRosterAbsenceTest extends ModuleTestCase
 
                 return $mail->subject === 'Ausencia anotada: Sesión 1'
                     && $mail->greeting === '¡Hola, Jane Doe!'
-                    && in_array('Hemos anotado que no vas a ir a esta sesión de la campaña «La cripta olvidada». Sigues en la campaña y en las demás sesiones.', $lines, true)
+                    && in_array('Hemos anotado que no vas a ir a esta sesión de la campaña "La cripta olvidada". Sigues en la campaña y en las demás sesiones.', $lines, true)
                     && in_array(__('game-tables::emails.campaign_session_absence.rejoin_hint'), $lines, true)
                     && $mail->actionUrl === url('/mesas/'.$this->session->id);
             },

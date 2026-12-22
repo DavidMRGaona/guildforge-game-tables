@@ -283,7 +283,7 @@ final class ReviewWorkflowTest extends ModuleTestCase
 
         Livewire::test(EditGameTable::class, ['record' => $table->getRouteKey()])
             ->assertFormFieldDisabled('is_published')
-            ->assertSee('Está pendiente de revisión: apruébala o recházala con «Aprobar» o «Rechazar».')
+            ->assertSee('Está pendiente de revisión: apruébala o recházala con "Aprobar" o "Rechazar".')
             ->assertActionHidden('publish')
             ->set('data.status', 'scheduled')
             ->set('data.is_published', true)
@@ -351,7 +351,7 @@ final class ReviewWorkflowTest extends ModuleTestCase
 
         Livewire::test(EditCampaign::class, ['record' => $pending->getRouteKey()])
             ->assertFormFieldDisabled('is_published')
-            ->assertSee('Está pendiente de revisión: apruébala o recházala con «Aprobar» o «Rechazar».')
+            ->assertSee('Está pendiente de revisión: apruébala o recházala con "Aprobar" o "Rechazar".')
             ->set('data.is_published', true)
             ->call('save')
             ->assertHasNoFormErrors();
@@ -365,11 +365,11 @@ final class ReviewWorkflowTest extends ModuleTestCase
 
         Livewire::test(EditGameTable::class, ['record' => $this->table('draft')->getRouteKey()])
             ->assertSee('No se puede publicar todavía')
-            ->assertSee('Esta mesa se creó desde la web y su autor aún no la ha enviado a revisión. Se publicará cuando la envíe desde «Mis mesas» y se apruebe; hasta entonces nadie puede publicarla desde el panel, tenga el rol que tenga.');
+            ->assertSee('Esta mesa se creó desde la web y su autor aún no la ha enviado a revisión. Se publicará cuando la envíe desde "Mis mesas" y se apruebe. Hasta entonces nadie puede publicarla desde el panel, tenga el rol que tenga.');
 
         Livewire::test(EditGameTable::class, ['record' => $this->table('draft', slug: 'devuelta', notes: 'Falta la sinopsis')->getRouteKey()])
             ->assertFormFieldDisabled('is_published')
-            ->assertSee('Esta mesa se devolvió a su autor para que la corrija. Se publicará cuando la vuelva a enviar desde «Mis mesas» y se apruebe; hasta entonces nadie puede publicarla desde el panel, tenga el rol que tenga.')
+            ->assertSee('Esta mesa se devolvió a su autor para que la corrija. Se publicará cuando la vuelva a enviar desde "Mis mesas" y se apruebe. Hasta entonces nadie puede publicarla desde el panel, tenga el rol que tenga.')
             ->assertSee('Se devolvió a su autor y aún no la ha vuelto a enviar a revisión.')
             ->assertDontSee('El autor aún no la ha enviado a revisión.');
     }
@@ -394,11 +394,11 @@ final class ReviewWorkflowTest extends ModuleTestCase
 
         Livewire::test(EditCampaign::class, ['record' => $this->campaign('draft')->getRouteKey()])
             ->assertSee('No se puede publicar todavía')
-            ->assertSee('Esta campaña se creó desde la web y su autor aún no la ha enviado a revisión. Se publicará cuando la envíe desde «Mis campañas» y se apruebe; hasta entonces nadie puede publicarla desde el panel, tenga el rol que tenga.');
+            ->assertSee('Esta campaña se creó desde la web y su autor aún no la ha enviado a revisión. Se publicará cuando la envíe desde "Mis campañas" y se apruebe. Hasta entonces nadie puede publicarla desde el panel, tenga el rol que tenga.');
 
         // Rejected before rejecting went back to a draft: the same as a returned draft
         Livewire::test(EditCampaign::class, ['record' => $this->campaign('rejected', slug: 'rechazada')->getRouteKey()])
-            ->assertSee('Esta campaña se devolvió a su autor para que la corrija. Se publicará cuando la vuelva a enviar desde «Mis campañas» y se apruebe; hasta entonces nadie puede publicarla desde el panel, tenga el rol que tenga.')
+            ->assertSee('Esta campaña se devolvió a su autor para que la corrija. Se publicará cuando la vuelva a enviar desde "Mis campañas" y se apruebe. Hasta entonces nadie puede publicarla desde el panel, tenga el rol que tenga.')
             ->assertSee('Se devolvió a su autor y aún no la ha vuelto a enviar a revisión.');
 
         Livewire::test(EditCampaign::class, ['record' => $this->campaign('pending_review', slug: 'en-revision')->getRouteKey()])

@@ -62,7 +62,7 @@ final class MailCategoriesTest extends ModuleTestCase
                 GameTablesMailCategories::DIRECTION,
                 false,
                 'Avisos como director de juego',
-                'Inscripciones, bajas y lista de espera de tus partidas; solicitudes, invitaciones aceptadas y salidas de tus campañas.',
+                'Inscripciones, bajas y lista de espera de tus partidas, y solicitudes, invitaciones aceptadas y salidas de tus campañas.',
                 null,
             ],
             'proposals' => [
