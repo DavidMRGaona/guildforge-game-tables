@@ -678,7 +678,7 @@ De una mesa o campaña creada por la persona, columna a columna (solo de las suy
 | Columnas | En su copia | Al borrar la cuenta |
 |---|---|---|
 | Título, estado, fechas y si está publicada | Sí | Se quedan |
-| `synopsis` y `notes` de la mesa, `description` y `schedule_notes` de la campaña, `location` | Sí | Se quedan como contenido del sitio |
+| `synopsis` y `notes` de la mesa, `description` y `schedule_notes` de la campaña, `location`, `custom_warnings` | Sí | Se quedan como contenido del sitio |
 | `participant_information`, `online_url` | Sí | Se vacían, también si la mesa aún no se ha jugado |
 | `moderation_notes` | Sí | Se vacía |
 | `notification_email` | Sí, a quien pertenece la dirección, sea o no quien creó la mesa | Se vacía |

@@ -57,7 +57,7 @@ final class OrganizerTextsTest extends ModuleTestCase
     public function test_what_the_person_created_loses_them_even_with_another_director_and_still_to_be_played(): void
     {
         $other = $this->makeDirector(['user_id' => UserModel::factory()->create()->id]);
-        $table = $this->makeTable([...self::TEXTS, 'created_by' => $this->person->id, 'synopsis' => 'Una torre', 'notes' => 'Traed dados']);
+        $table = $this->makeTable([...self::TEXTS, 'created_by' => $this->person->id, 'synopsis' => 'Una torre', 'notes' => 'Traed dados', 'custom_warnings' => ['Arañas gigantes']]);
         $campaign = $this->makeCampaign([...self::TEXTS, 'created_by' => $this->person->id, 'description' => 'Un reino', 'schedule_notes' => 'Los jueves']);
         $this->directTable($other, $table);
         $this->directCampaign($other, $campaign);
@@ -67,6 +67,7 @@ final class OrganizerTextsTest extends ModuleTestCase
         $this->assertEmptied($table, $campaign);
         $this->assertSame(['Una torre', 'Traed dados', 'Club de rol'], [$table->synopsis, $table->notes, $table->location]);
         $this->assertSame(['Un reino', 'Los jueves', 'Club de rol'], [$campaign->description, $campaign->schedule_notes, $campaign->location]);
+        $this->assertSame(['Arañas gigantes'], $table->custom_warnings);
         $this->assertTrue($table->is_published);
     }
 

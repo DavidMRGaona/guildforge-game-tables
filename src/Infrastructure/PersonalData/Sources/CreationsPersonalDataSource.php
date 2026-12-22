@@ -27,9 +27,9 @@ use Modules\GameTables\Infrastructure\PersonalData\PersonalDataEraser;
 final readonly class CreationsPersonalDataSource implements PersonalDataSourceInterface
 {
     /** What its author wrote on a table, or was told about it: all of it is handed over */
-    private const array TABLE_TEXTS = ['synopsis', 'location', 'online_url', 'participant_information', 'notes', 'moderation_notes'];
+    private const array TABLE_TEXTS = ['synopsis', 'location', 'online_url', 'participant_information', 'notes', 'custom_warnings', 'moderation_notes'];
 
-    private const array CAMPAIGN_TEXTS = ['description', 'schedule_notes', 'location', 'online_url', 'participant_information', 'moderation_notes'];
+    private const array CAMPAIGN_TEXTS = ['description', 'schedule_notes', 'location', 'online_url', 'participant_information', 'custom_warnings', 'moderation_notes'];
 
     /** The texts above that are emptied with the account; the others stay as content of the site */
     private const array ERASED_TABLE_TEXTS = ['moderation_notes', ...PersonalDataEraser::ORGANIZER_TEXTS];
@@ -253,7 +253,10 @@ final readonly class CreationsPersonalDataSource implements PersonalDataSourceIn
 
         foreach ($columns as $column) {
             $value = $record->getAttribute($column);
-            $texts[$column] = $this->text->text(is_string($value) ? $value : null);
+            // The warnings of their own are a list of texts
+            $texts[$column] = is_array($value)
+                ? $this->text->join(array_values(array_filter($value, is_string(...))))
+                : $this->text->text(is_string($value) ? $value : null);
         }
 
         return $texts;

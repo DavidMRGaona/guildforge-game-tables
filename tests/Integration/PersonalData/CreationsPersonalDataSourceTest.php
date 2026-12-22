@@ -138,19 +138,20 @@ final class CreationsPersonalDataSourceTest extends PersonalDataSourceTestCase
     {
         $subject = $this->personalDataAccountSubject(PersonalDataPerson::make());
         $texts = ['location' => 'Calle de la autora', 'online_url' => 'https://example.test/sala', 'participant_information' => 'Mi grupo es este'];
-        $this->makeTable(['created_by' => $subject->userId(), ...$texts, 'synopsis' => 'Una torre', 'notes' => 'Traed dados']);
-        $this->makeCampaign(['created_by' => $subject->userId(), ...$texts, 'description' => 'Un reino', 'schedule_notes' => 'Los jueves']);
-        $this->makeTable(['participant_information' => 'Texto de otra persona', 'location' => 'Casa ajena']);
+        $this->makeTable(['created_by' => $subject->userId(), ...$texts, 'synopsis' => 'Una torre', 'notes' => 'Traed dados', 'custom_warnings' => ['Arañas gigantes', 'Encierros']]);
+        $this->makeCampaign(['created_by' => $subject->userId(), ...$texts, 'description' => 'Un reino', 'schedule_notes' => 'Los jueves', 'custom_warnings' => ['Pérdida de un familiar']]);
+        $this->makeTable(['custom_warnings' => ['Aviso ajeno'], 'participant_information' => 'Texto de otra persona', 'location' => 'Casa ajena']);
 
         $export = $this->personalDataSource()->exportFor($subject);
 
         foreach ([$export->data, $export->records] as $version) {
             $text = (string) json_encode($version, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-            foreach ([...array_values($texts), 'Una torre', 'Traed dados', 'Un reino', 'Los jueves'] as $own) {
+            foreach ([...array_values($texts), 'Una torre', 'Traed dados', 'Un reino', 'Los jueves', 'Arañas gigantes', 'Encierros', 'Pérdida de un familiar'] as $own) {
                 $this->assertStringContainsString($own, $text);
             }
             $this->assertStringNotContainsString('Texto de otra persona', $text);
             $this->assertStringNotContainsString('Casa ajena', $text);
+            $this->assertStringNotContainsString('Aviso ajeno', $text);
         }
     }
 
@@ -169,13 +170,13 @@ final class CreationsPersonalDataSourceTest extends PersonalDataSourceTestCase
                 'notification_email' => 'Handed over to whoever it belongs to, found by the address',
                 'published_at' => $internal, 'updated_at' => $internal, 'cancelled_at' => $internal, 'rescheduled_at' => $internal,
                 'is_published' => 'Handed over as «published»', 'frontend_creation_status' => $internal,
-                ...array_fill_keys(['duration_minutes', 'table_type', 'table_format', 'min_players', 'max_players', 'max_spectators', 'minimum_age', 'language', 'genres', 'tone', 'experience_level', 'character_creation', 'safety_tools', 'custom_warnings', 'registration_type', 'members_early_access_days', 'registration_opens_at', 'registration_closes_at', 'auto_confirm', 'accepts_registrations_in_progress', 'delegates_registrations'], $setting),
+                ...array_fill_keys(['duration_minutes', 'table_type', 'table_format', 'min_players', 'max_players', 'max_spectators', 'minimum_age', 'language', 'genres', 'tone', 'experience_level', 'character_creation', 'safety_tools', 'registration_type', 'members_early_access_days', 'registration_opens_at', 'registration_closes_at', 'auto_confirm', 'accepts_registrations_in_progress', 'delegates_registrations'], $setting),
             ],
             'gametables_campaigns' => [
                 'game_system_id' => $link, 'created_by' => 'The person themselves', 'slug' => 'The title again',
                 'image_public_id' => 'A picture of the campaign, in the media library',
                 'updated_at' => $internal, 'ended_at' => $internal, 'is_published' => 'Handed over as «published»', 'frontend_creation_status' => $internal,
-                ...array_fill_keys(['frequency', 'session_count', 'current_session', 'accepts_new_players', 'max_players', 'roster_access', 'language', 'experience_level', 'min_players', 'table_format', 'genres', 'tone', 'character_creation', 'safety_tools', 'custom_warnings'], $setting),
+                ...array_fill_keys(['frequency', 'session_count', 'current_session', 'accepts_new_players', 'max_players', 'roster_access', 'language', 'experience_level', 'min_players', 'table_format', 'genres', 'tone', 'character_creation', 'safety_tools'], $setting),
             ],
         ];
         $subject = $this->personalDataAccountSubject(PersonalDataPerson::make());

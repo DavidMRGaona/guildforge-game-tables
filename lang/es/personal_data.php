@@ -101,6 +101,7 @@ return [
         'online_url' => 'Enlace para jugar en línea',
         'participant_information' => 'Información para los inscritos',
         'schedule_notes' => 'Notas sobre el horario',
+        'custom_warnings' => 'Avisos de contenido propios',
         'moderation_notes' => 'Notas de la revisión',
         'registered_at' => 'Fecha de inscripción',
         'confirmed_at' => 'Fecha de confirmación',

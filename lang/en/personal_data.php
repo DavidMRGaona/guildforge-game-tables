@@ -101,6 +101,7 @@ return [
         'online_url' => 'Link to play online',
         'participant_information' => 'Information for participants',
         'schedule_notes' => 'Notes about the schedule',
+        'custom_warnings' => 'Content warnings of their own',
         'moderation_notes' => 'Review notes',
         'registered_at' => 'Registration date',
         'confirmed_at' => 'Confirmation date',
