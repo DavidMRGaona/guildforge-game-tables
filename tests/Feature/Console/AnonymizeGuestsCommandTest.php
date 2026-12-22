@@ -17,6 +17,11 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Testing\PendingCommand;
 use Modules\GameTables\Application\Services\GameTableServiceInterface;
 use Modules\GameTables\Console\Commands\AnonymizeGuestsCommand;
+use Modules\GameTables\Console\Commands\ExpireGuestRegistrationsCommand;
+use Modules\GameTables\Console\Commands\PruneCampaignInvitationsCommand;
+use Modules\GameTables\Console\Commands\PruneParticipantStatusLogCommand;
+use Modules\GameTables\Console\Commands\SendTableRemindersCommand;
+use Modules\GameTables\Console\Commands\UpdateTableStatusesCommand;
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\CampaignModel;
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\GameMasterModel;
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\GameTableModel;
@@ -330,6 +335,43 @@ final class AnonymizeGuestsCommandTest extends ModuleTestCase
         $this->assertSame('Ana', $broken->refresh()->first_name);
         $this->assertSame('Invitado/a', $fine->refresh()->first_name);
         $log->shouldHaveReceived('error')->once()->withArgs(static fn (string $message, array $context): bool => ! str_contains($message.json_encode($context), 'Ana'));
+    }
+
+    /**
+     * What nobody closes, and what was closed before the moment was kept, counts from the last
+     * change: a task that saved them every day would put their period off for ever.
+     */
+    public function test_no_scheduled_task_of_the_module_changes_when_an_old_table_or_campaign_was_last_changed(): void
+    {
+        config()->set('modules.settings.game-tables', ['notifications' => ['send_reminder' => true]]);
+        $open = $this->makeCampaign(['status' => 'on_hold']);
+        $closed = $this->makeCampaign(['status' => 'completed']);
+        $finished = $this->tableEndedDaysAgo(400, ['campaign_id' => $open->id]);
+        $this->guest($finished);
+        $this->guest($this->oldCancelledTable(['starts_at' => now()->subDays(400)], updatedDaysAgo: 300));
+        $this->directCampaign($this->externalDirector(), $closed);
+        foreach ([GameTableModel::query(), CampaignModel::query()] as $rows) {
+            $rows->toBase()->update(['updated_at' => '2025-01-01 10:00:00']);
+        }
+
+        $commands = [];
+        foreach ($this->app->make(Schedule::class)->events() as $task) {
+            if (preg_match('/game-tables:[a-z-]+/', (string) $task->command, $match) === 1) {
+                $commands[] = $match[0];
+            }
+        }
+        $this->assertCount(6, $commands, 'A new task of the module is checked here too.');
+
+        foreach ([UpdateTableStatusesCommand::class, ExpireGuestRegistrationsCommand::class, PruneCampaignInvitationsCommand::class, PruneParticipantStatusLogCommand::class, SendTableRemindersCommand::class] as $class) {
+            $this->app->make(Kernel::class)->registerCommand($this->app->make($class));
+        }
+        foreach ($commands as $command) {
+            $this->assertSame(Command::SUCCESS, $this->app->make(Kernel::class)->call($command), $command);
+        }
+
+        foreach (['gametables_tables', 'gametables_campaigns'] as $table) {
+            $this->assertSame(['2025-01-01 10:00:00'], DB::table($table)->distinct()->pluck('updated_at')->all(), $table);
+        }
     }
 
     public function test_it_runs_every_day(): void

@@ -27,6 +27,8 @@ final class CreationsPersonalDataSourceTest extends PersonalDataSourceTestCase
         if ($subject->isAccount()) {
             $this->makeTable(['created_by' => $subject->userId(), 'moderation_notes' => 'Hola, '.$person->firstName, 'notification_email' => $person->email]);
             $this->makeCampaign(['created_by' => $subject->userId(), 'moderation_notes' => 'Hola, '.$person->lastName]);
+            // Deleted with its image: the contract checks that a preview releases nothing
+            $this->makeTable(['created_by' => $subject->userId(), 'title' => 'La mesa de '.$person->firstName, 'image_public_id' => 'game-tables/tables/borrador.jpg', 'is_published' => false, 'frontend_creation_status' => 'draft']);
         }
 
         // Somebody else's table that sends its notices to this address
