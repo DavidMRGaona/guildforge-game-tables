@@ -20,10 +20,19 @@ final readonly class EloquentCampaignRepository implements CampaignRepositoryInt
 {
     public function save(Campaign $campaign): void
     {
-        $model = CampaignModel::query()->updateOrCreate(
-            ['id' => $campaign->id->value],
-            $this->toArray($campaign),
-        );
+        $columns = $this->toArray($campaign);
+        $changed = LoadedColumns::changed($campaign, $columns);
+
+        if ($changed === null) {
+            $model = CampaignModel::query()->updateOrCreate(['id' => $campaign->id->value], $columns);
+        } else {
+            // Deleted since it was read: never written again
+            $model = CampaignModel::query()->find($campaign->id->value)
+                ?? throw CampaignNotFoundException::withId($campaign->id->value);
+            $model->fill($changed)->save();
+        }
+
+        LoadedColumns::remember($campaign, $columns);
 
         // Null leaves them as they are: only a list (empty included) replaces the stored ones
         if ($campaign->contentWarningIds !== null) {
@@ -163,7 +172,7 @@ final readonly class EloquentCampaignRepository implements CampaignRepositoryInt
 
     public function toEntity(CampaignModel $model): Campaign
     {
-        return new Campaign(
+        $campaign = new Campaign(
             id: new CampaignId($model->id),
             gameSystemId: new GameSystemId($model->game_system_id),
             createdBy: $model->created_by,
@@ -204,6 +213,9 @@ final readonly class EloquentCampaignRepository implements CampaignRepositoryInt
                 : $model->contentWarnings()->pluck('id')->all(),
             customWarnings: $model->custom_warnings,
         );
+        LoadedColumns::remember($campaign, $this->toArray($campaign));
+
+        return $campaign;
     }
 
     /**

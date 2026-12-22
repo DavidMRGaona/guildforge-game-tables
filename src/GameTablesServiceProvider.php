@@ -27,6 +27,7 @@ use App\Application\Modules\DTOs\NavigationItemDTO;
 use App\Application\Modules\DTOs\PagePrefixDTO;
 use App\Application\Modules\DTOs\PermissionDTO;
 use App\Application\Modules\DTOs\SlotRegistrationDTO;
+use App\Application\PersonalData\Contracts\PersonalDataSourceInterface;
 use App\Application\Profiles\Contracts\ProfileSectionInterface;
 use App\Application\Profiles\Contracts\ProfileStatInterface;
 use App\Application\Proposals\Contracts\EventProposalRequestInterface;
@@ -85,6 +86,7 @@ use Modules\GameTables\Application\Services\RegistrationLockInterface;
 use Modules\GameTables\Application\Services\RegistrationServiceInterface;
 use Modules\GameTables\Application\Services\TableDirectionInterface;
 use Modules\GameTables\Application\Services\TableRegistrationsQueryInterface;
+use Modules\GameTables\Console\Commands\AnonymizeGuestsCommand;
 use Modules\GameTables\Console\Commands\ExpireGuestRegistrationsCommand;
 use Modules\GameTables\Console\Commands\GenerateSlugsCommand;
 use Modules\GameTables\Console\Commands\PruneCampaignInvitationsCommand;
@@ -190,6 +192,11 @@ use Modules\GameTables\Infrastructure\Persistence\Eloquent\Repositories\Eloquent
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Repositories\EloquentGameTableRepository;
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Repositories\EloquentGenreRepository;
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Repositories\EloquentParticipantRepository;
+use Modules\GameTables\Infrastructure\PersonalData\Sources\CampaignsPersonalDataSource;
+use Modules\GameTables\Infrastructure\PersonalData\Sources\CreationsPersonalDataSource;
+use Modules\GameTables\Infrastructure\PersonalData\Sources\DirectorsPersonalDataSource;
+use Modules\GameTables\Infrastructure\PersonalData\Sources\InvitationsPersonalDataSource;
+use Modules\GameTables\Infrastructure\PersonalData\Sources\ParticipantsPersonalDataSource;
 use Modules\GameTables\Infrastructure\Profiles\CampaignCountProfileStat;
 use Modules\GameTables\Infrastructure\Profiles\CampaignsProfileSection;
 use Modules\GameTables\Infrastructure\Profiles\PlayedTablesProfileSection;
@@ -569,6 +576,7 @@ final class GameTablesServiceProvider extends ModuleServiceProvider
     {
         if ($this->app->runningInConsole()) {
             $this->commands([
+                AnonymizeGuestsCommand::class,
                 ExpireGuestRegistrationsCommand::class,
                 GenerateSlugsCommand::class,
                 PruneCampaignInvitationsCommand::class,
@@ -602,6 +610,11 @@ final class GameTablesServiceProvider extends ModuleServiceProvider
             $schedule->command('game-tables:prune-participant-status-log')
                 ->daily()
                 ->withoutOverlapping(10);
+
+            // How long guests' data is kept is chosen in the core's «Privacidad» page
+            $schedule->command('game-tables:anonymize-guests')
+                ->daily()
+                ->withoutOverlapping(60);
 
             // Does nothing until the reminder is enabled in the module settings
             $schedule->command('game-tables:send-reminders')
@@ -1725,6 +1738,23 @@ final class GameTablesServiceProvider extends ModuleServiceProvider
         return [
             SessionActivitySource::class,
             CampaignActivitySource::class,
+        ];
+    }
+
+    /**
+     * What the module keeps about people (core contract): downloading one's data, leaving the site
+     * and erasing somebody's data from the panel go through these.
+     *
+     * @return array<class-string<PersonalDataSourceInterface>>
+     */
+    public function registerPersonalDataSources(): array
+    {
+        return [
+            ParticipantsPersonalDataSource::class,
+            DirectorsPersonalDataSource::class,
+            CampaignsPersonalDataSource::class,
+            InvitationsPersonalDataSource::class,
+            CreationsPersonalDataSource::class,
         ];
     }
 

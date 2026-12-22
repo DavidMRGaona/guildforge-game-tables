@@ -5,7 +5,7 @@ summary: Añade, confirma, rechaza, promueve y da de baja a los inscritos de una
 category: activities
 audience: panel
 order: 50
-keywords: [inscritos, inscripciones, participantes, jugadores, espectadores, confirmar, aprobar jugador, rechazar, pendiente, lista de espera, promover, subir de la lista, dar de baja, cancelar inscripción, no presentado, no vino, invitado, sin cuenta, email sin confirmar, posible duplicado, caducada, añadir participante, apuntar a alguien, historial]
+keywords: [inscritos, inscripciones, participantes, jugadores, espectadores, confirmar, aprobar jugador, rechazar, pendiente, lista de espera, promover, subir de la lista, dar de baja, cancelar inscripción, no presentado, no vino, invitado, sin cuenta, email sin confirmar, posible duplicado, caducada, añadir participante, apuntar a alguien, historial, invitado/a, anónimo, datos personales, privacidad, borrar datos]
 related: [game-tables.panel.create-table, game-tables.panel.campaign-sessions, game-tables.panel.settings, game-tables.panel.table-lifecycle]
 conditions:
   permissions:
@@ -70,6 +70,20 @@ La lista corre solo para jugadores: una plaza de jugador libre nunca se da a un 
 
 En las mesas **Abierto a todos**, quien no tiene cuenta se apunta con su nombre y su email, y recibe un enlace para confirmarlo. Mientras no lo pulsa, su inscripción lleva **Email sin confirmar**. Si no lo confirma dentro del plazo de la configuración, pasa a **Caducada**, recibe el correo "Inscripción caducada: (mesa)" y su plaza queda libre. La guía de ajustes explica si guarda plaza mientras tanto.
 
+### Cuánto se guardan sus datos
+
+Pasado un tiempo desde el final de la mesa, o desde su cancelación, los datos de las personas sin cuenta se borran solos: pasan a llamarse **Invitado/a** y se quedan sin apellidos, email, teléfono ni notas. La plaza, el estado y los recuentos no cambian, y su nombre desaparece también del historial. El plazo es **Anonimizar a los invitados tras la actividad**, en **Sistema** → **Configuración** → **Privacidad**, y ahí también se puede desactivar.
+
+Con los directores que son **Persona externa** pasa lo mismo cuando acaba todo lo que dirigen. Si dirigen una campaña, el plazo empieza cuando la campaña pasa a **Completada** o **Cancelada**. Si nadie la cierra, empieza un año después de lo último que pasó en ella: su última sesión, su última modificación o el día en que se añadió al director. Reabrir una campaña cuenta como modificación, y una sesión futura cuenta como actividad. El estado de la campaña no cambia.
+
+Si apuntas a alguien en una mesa ya pasada, cambias su fecha o quitas su cancelación, el plazo cuenta desde ese día.
+
+Cuando se borran los datos de quien creó una mesa o campaña, o de quien la dirigía sin nadie más, se vacían también **Información para los inscritos** y **URL online**, aunque la mesa aún no se haya jugado. Si queda alguien en la dirección, puede escribirlas de nuevo.
+
+Al borrar la inscripción de una persona sin cuenta, su nombre también desaparece del historial.
+
+Una inscripción así ya no se puede editar, y los datos de un director borrado no se pueden volver a escribir. Para poner a otra persona, quita su fila y añade otra.
+
 ## El historial
 
 La pestaña **Historial de inscripciones** guarda cada cambio de estado: **Fecha**, **Inscrito**, **Cambio**, **Hecho por** (**Sistema**, **El propio inscrito** o el nombre de quien lo hizo) y **Motivo**. Solo se puede leer. Se borra sola doce meses después del inicio de la mesa.
@@ -80,6 +94,7 @@ La pestaña **Historial de inscripciones** guarda cada cambio de estado: **Fecha
 - **"Esta inscripción ya no está pendiente."**: alguien la ha resuelto mientras tanto.
 - **"Ya existe una inscripción con este email"**: ya hay otra persona sin cuenta apuntada con ese email en esta mesa.
 - **"Solo se puede marcar como no presentado a un participante confirmado, una vez empezada la mesa"**: espera al inicio de la partida.
+- **"Los datos de esta persona ya no se guardan"**: su plazo ha pasado o se han borrado a petición suya. La inscripción se conserva, pero no se puede editar.
 - **"No se ha borrado: la inscripción ya no está cancelada, rechazada ni caducada"**: cancélala antes con **Cancelar inscripción**.
 
 [[action:filament.admin.resources.game-tables.index|Ver las mesas|if=gametables:gametables.view_any]]

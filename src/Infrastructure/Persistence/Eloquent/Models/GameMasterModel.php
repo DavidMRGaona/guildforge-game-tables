@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Support\Carbon;
 use Modules\GameTables\Domain\Enums\GameMasterRole;
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\Concerns\HasGameMasterAttributes;
+use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\Concerns\StaysAnonymized;
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Pivots\CampaignGameMasterPivot;
 
 /**
@@ -28,6 +29,7 @@ use Modules\GameTables\Infrastructure\Persistence\Eloquent\Pivots\CampaignGameMa
  * @property bool $notify_by_email
  * @property bool $is_name_public
  * @property string|null $notes
+ * @property Carbon|null $anonymized_at
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property-read UserModel|null $user
@@ -38,6 +40,7 @@ final class GameMasterModel extends Model
 {
     use HasGameMasterAttributes;
     use HasUuids;
+    use StaysAnonymized;
     use StoresInstantsInStorageTimezone;
 
     protected $table = 'gametables_game_masters';
@@ -52,6 +55,27 @@ final class GameMasterModel extends Model
     protected $fillable = [
         'id',
     ];
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return ['anonymized_at' => 'datetime'];
+    }
+
+    public static function personalColumns(): array
+    {
+        return ['first_name', 'last_name', 'email', 'phone', 'custom_title', 'notes'];
+    }
+
+    /**
+     * Staff gave the place of an erased external director to an account: its data starts from here.
+     */
+    protected function startsOver(): bool
+    {
+        return $this->user_id !== null && $this->user_id !== $this->getRawOriginal('user_id');
+    }
 
     /**
      * @return BelongsToMany<CampaignModel, $this, CampaignGameMasterPivot>

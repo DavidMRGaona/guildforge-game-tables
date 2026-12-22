@@ -82,6 +82,10 @@ final class ParticipantInformationPanelTest extends ModuleTestCase
         $this->assertSame('Texto nuevo de la web', $table->participant_information);
         $this->assertSame('Otro título', $table->title);
 
+        // Saved again, the text of the site still stands
+        $form->fillForm(['title' => 'Un título más'])->call('save')->assertHasNoFormErrors();
+        $this->assertSame('Texto nuevo de la web', $table->refresh()->participant_information);
+
         // Changed in the panel, it is written
         $form->fillForm(['participant_information' => 'Texto del panel'])->call('save')->assertHasNoFormErrors();
         $this->assertSame('Texto del panel', $table->refresh()->participant_information);

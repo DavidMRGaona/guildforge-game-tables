@@ -114,6 +114,8 @@ final class GameMasterRepeater
     {
         return [
             Hidden::make('id'),
+            Hidden::make('is_anonymized'),
+            self::anonymizedNotice(),
 
             Select::make('gm_type')
                 ->label(__('game-tables::messages.fields.gm_type'))
@@ -125,6 +127,7 @@ final class GameMasterRepeater
                 ->required()
                 ->live()
                 ->dehydrated(false)
+                ->disabled(fn (Get $get): bool => self::isAnonymized($get))
                 ->afterStateHydrated(function (Select $component, Get $get): void {
                     $userId = $get('user_id');
                     $component->state($userId !== null ? 'user' : 'external');
@@ -141,9 +144,11 @@ final class GameMasterRepeater
             Grid::make(2)
                 ->schema([
                     TextInput::make('first_name')
+                        ->readOnly(fn (Get $get): bool => self::isAnonymized($get))
                         ->label(__('game-tables::messages.fields.first_name'))
                         ->required(fn (Get $get): bool => $get('gm_type') === 'external'),
                     TextInput::make('last_name')
+                        ->readOnly(fn (Get $get): bool => self::isAnonymized($get))
                         ->label(__('game-tables::messages.fields.last_name')),
                 ])
                 ->visible(fn (Get $get): bool => $get('gm_type') === 'external'),
@@ -151,9 +156,11 @@ final class GameMasterRepeater
             Grid::make(2)
                 ->schema([
                     TextInput::make('email')
+                        ->readOnly(fn (Get $get): bool => self::isAnonymized($get))
                         ->label(__('game-tables::messages.fields.email'))
                         ->email(),
                     TextInput::make('phone')
+                        ->readOnly(fn (Get $get): bool => self::isAnonymized($get))
                         ->label(__('game-tables::messages.fields.phone'))
                         ->tel(),
                 ])
@@ -169,6 +176,7 @@ final class GameMasterRepeater
                         ->required(),
 
                     TextInput::make('custom_title')
+                        ->readOnly(fn (Get $get): bool => self::isAnonymized($get))
                         ->label(__('game-tables::messages.fields.custom_title'))
                         ->placeholder(__('game-tables::messages.fields.custom_title_placeholder'))
                         ->helperText(__('game-tables::messages.fields.custom_title_help'))
@@ -186,6 +194,7 @@ final class GameMasterRepeater
                 ]),
 
             Textarea::make('notes')
+                ->readOnly(fn (Get $get): bool => self::isAnonymized($get))
                 ->label(__('game-tables::messages.fields.notes'))
                 ->rows(2)
                 ->maxLength(500),
@@ -202,6 +211,8 @@ final class GameMasterRepeater
         return [
             Hidden::make('id'),
             Hidden::make('is_inherited'),
+            Hidden::make('is_anonymized'),
+            self::anonymizedNotice(),
 
             // Show inheritance notice for inherited GMs
             Flex::make([
@@ -234,7 +245,7 @@ final class GameMasterRepeater
                 ->live()
                 ->dehydrated(false)
                 ->visible(fn (Get $get): bool => ! $get('is_inherited') || ! $get('excluded'))
-                ->disabled(fn (Get $get): bool => (bool) $get('is_inherited'))
+                ->disabled(fn (Get $get): bool => (bool) $get('is_inherited') || self::isAnonymized($get))
                 ->afterStateHydrated(function (Select $component, Get $get): void {
                     $userId = $get('user_id');
                     $component->state($userId !== null ? 'user' : 'external');
@@ -252,10 +263,12 @@ final class GameMasterRepeater
             Grid::make(2)
                 ->schema([
                     TextInput::make('first_name')
+                        ->readOnly(fn (Get $get): bool => self::isAnonymized($get))
                         ->label(__('game-tables::messages.fields.first_name'))
                         ->disabled(fn (Get $get): bool => (bool) $get('is_inherited'))
                         ->required(fn (Get $get): bool => $get('gm_type') === 'external' && ! $get('is_inherited')),
                     TextInput::make('last_name')
+                        ->readOnly(fn (Get $get): bool => self::isAnonymized($get))
                         ->label(__('game-tables::messages.fields.last_name'))
                         ->disabled(fn (Get $get): bool => (bool) $get('is_inherited')),
                 ])
@@ -264,10 +277,12 @@ final class GameMasterRepeater
             Grid::make(2)
                 ->schema([
                     TextInput::make('email')
+                        ->readOnly(fn (Get $get): bool => self::isAnonymized($get))
                         ->label(__('game-tables::messages.fields.email'))
                         ->email()
                         ->disabled(fn (Get $get): bool => (bool) $get('is_inherited')),
                     TextInput::make('phone')
+                        ->readOnly(fn (Get $get): bool => self::isAnonymized($get))
                         ->label(__('game-tables::messages.fields.phone'))
                         ->tel()
                         ->disabled(fn (Get $get): bool => (bool) $get('is_inherited')),
@@ -285,6 +300,7 @@ final class GameMasterRepeater
                         ->disabled(fn (Get $get): bool => (bool) $get('is_inherited')),
 
                     TextInput::make('custom_title')
+                        ->readOnly(fn (Get $get): bool => self::isAnonymized($get))
                         ->label(__('game-tables::messages.fields.custom_title'))
                         ->placeholder(__('game-tables::messages.fields.custom_title_placeholder'))
                         ->helperText(__('game-tables::messages.fields.custom_title_help'))
@@ -307,11 +323,29 @@ final class GameMasterRepeater
                 ->visible(fn (Get $get): bool => ! $get('is_inherited') || ! $get('excluded')),
 
             Textarea::make('notes')
+                ->readOnly(fn (Get $get): bool => self::isAnonymized($get))
                 ->label(__('game-tables::messages.fields.notes'))
                 ->rows(2)
                 ->maxLength(500)
                 ->disabled(fn (Get $get): bool => (bool) $get('is_inherited'))
                 ->visible(fn (Get $get): bool => ! $get('is_inherited') || ! $get('excluded')),
         ];
+    }
+
+    /**
+     * A director whose data was erased: read only, not disabled, so the row is still sent and kept
+     * (the service drops the directors that come without a name). The model refuses new data anyway.
+     */
+    private static function isAnonymized(Get $get): bool
+    {
+        return (bool) $get('is_anonymized');
+    }
+
+    private static function anonymizedNotice(): Text
+    {
+        return Text::make(__('game-tables::personal_data.panel.director_notice'))
+            ->color('warning')
+            ->visible(fn (Get $get): bool => self::isAnonymized($get))
+            ->columnSpanFull();
     }
 }

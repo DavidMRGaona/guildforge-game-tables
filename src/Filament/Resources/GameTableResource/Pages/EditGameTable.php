@@ -22,6 +22,7 @@ use Modules\GameTables\Domain\Exceptions\InvalidStatusTransitionException;
 use Modules\GameTables\Domain\Exceptions\NotEditableException;
 use Modules\GameTables\Domain\Exceptions\SessionBelowRosterException;
 use Modules\GameTables\Filament\Concerns\KeepsParticipantInformationChangedElsewhere;
+use Modules\GameTables\Filament\Concerns\KeepsTextsErasedElsewhere;
 use Modules\GameTables\Filament\Resources\GameTableResource;
 use Modules\GameTables\Filament\Support\CampaignSessionType;
 use Modules\GameTables\Filament\Support\DelegatedDirectors;
@@ -35,6 +36,7 @@ final class EditGameTable extends EditRecord
 {
     use HasKnowledgeGuideAction;
     use KeepsParticipantInformationChangedElsewhere;
+    use KeepsTextsErasedElsewhere;
 
     protected static string $resource = GameTableResource::class;
 
@@ -84,6 +86,7 @@ final class EditGameTable extends EditRecord
                     'notify_by_email' => $gm->notify_by_email,
                     'is_name_public' => $gm->is_name_public,
                     'notes' => $gm->notes,
+                    'is_anonymized' => $gm->isAnonymized(),
                     'is_inherited' => true,
                     'excluded' => $isExcluded,
                 ];
@@ -105,6 +108,7 @@ final class EditGameTable extends EditRecord
                 'notify_by_email' => $gm->notify_by_email,
                 'is_name_public' => $gm->is_name_public,
                 'notes' => $gm->notes,
+                'is_anonymized' => $gm->isAnonymized(),
                 'is_inherited' => false,
                 'excluded' => false,
             ];
@@ -119,11 +123,13 @@ final class EditGameTable extends EditRecord
     {
         $this->loadedStatus = $this->record->status->value;
         $this->rememberParticipantInformation();
+        $this->rememberErasableTexts();
     }
 
     protected function afterSave(): void
     {
-        $this->rememberParticipantInformation();
+        $this->showParticipantInformation();
+        $this->showErasableTexts();
     }
 
     /**
@@ -172,7 +178,14 @@ final class EditGameTable extends EditRecord
         $data = CampaignSessionType::guardFormData($data);
 
         // A web-created table is published by approving it, even against a forged payload
-        return $this->dropUnchangedParticipantInformation(PublicationLock::guardFormData($this->getRecord(), $data));
+        $data = PublicationLock::guardFormData($this->getRecord(), $data);
+
+        return $this->dropUntouchedErasableTexts($this->dropUnchangedParticipantInformation($data));
+    }
+
+    protected function erasableTexts(): array
+    {
+        return ['notification_email', 'online_url'];
     }
 
     protected function handleRecordUpdate(Model $record, array $data): Model

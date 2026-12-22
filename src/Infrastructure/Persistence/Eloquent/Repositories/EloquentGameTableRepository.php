@@ -26,10 +26,19 @@ final readonly class EloquentGameTableRepository implements GameTableRepositoryI
 {
     public function save(GameTable $gameTable): void
     {
-        $model = GameTableModel::query()->updateOrCreate(
-            ['id' => $gameTable->id->value],
-            $this->toArray($gameTable),
-        );
+        $columns = $this->toArray($gameTable);
+        $changed = LoadedColumns::changed($gameTable, $columns);
+
+        if ($changed === null) {
+            $model = GameTableModel::query()->updateOrCreate(['id' => $gameTable->id->value], $columns);
+        } else {
+            // Deleted since it was read: never written again
+            $model = GameTableModel::query()->find($gameTable->id->value)
+                ?? throw GameTableNotFoundException::withId($gameTable->id->value);
+            $model->fill($changed)->save();
+        }
+
+        LoadedColumns::remember($gameTable, $columns);
 
         // Sync content warnings
         if ($gameTable->contentWarningIds !== null) {
@@ -276,7 +285,7 @@ final readonly class EloquentGameTableRepository implements GameTableRepositoryI
             ? $model->contentWarnings->pluck('id')->all()
             : $model->contentWarnings()->pluck('id')->all();
 
-        return new GameTable(
+        $gameTable = new GameTable(
             id: new GameTableId($model->id),
             gameSystemId: new GameSystemId($model->game_system_id),
             createdBy: $model->created_by,
@@ -336,6 +345,9 @@ final readonly class EloquentGameTableRepository implements GameTableRepositoryI
                 ? DateTimeImmutable::createFromInterface($model->updated_at)
                 : null,
         );
+        LoadedColumns::remember($gameTable, $this->toArray($gameTable));
+
+        return $gameTable;
     }
 
     /**

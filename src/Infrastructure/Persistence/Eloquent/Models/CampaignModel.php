@@ -56,6 +56,7 @@ use Modules\GameTables\Infrastructure\Persistence\Eloquent\Pivots\CampaignGameMa
  * @property CharacterCreation|null $character_creation
  * @property array<string>|null $safety_tools
  * @property array<string>|null $custom_warnings
+ * @property Carbon|null $ended_at
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
@@ -137,7 +138,18 @@ final class CampaignModel extends Model
             'character_creation' => CharacterCreation::class,
             'safety_tools' => 'array',
             'custom_warnings' => 'array',
+            'ended_at' => 'datetime',
         ];
+    }
+
+    protected static function booted(): void
+    {
+        // Whatever saves the status, the moment it was completed or cancelled stays with it; reopened, it goes
+        self::saving(static function (self $campaign): void {
+            if ($campaign->isDirty('status')) {
+                $campaign->ended_at = $campaign->status->isFinal() ? ($campaign->ended_at ?? Carbon::now()) : null;
+            }
+        });
     }
 
     /**

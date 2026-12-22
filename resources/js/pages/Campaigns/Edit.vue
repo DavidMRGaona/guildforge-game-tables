@@ -20,7 +20,7 @@ import type { FormTab } from '../../components/FormTabs.vue';
 import FormErrorSummary from '../../components/FormErrorSummary.vue';
 import { useFormErrorSummary } from '../../composables/useFormErrorSummary';
 import { fieldStateClass } from '../../utils/fieldStateClass';
-import { needsLocation, needsOnlineUrl } from '../../utils/placeRequirement';
+import { needsLocation, needsOnlineUrl, placeAlreadyMissing } from '../../utils/placeRequirement';
 
 type OptionsInput =
     Record<string, string> | Array<{ value: string; label: string }> | null | undefined;
@@ -176,6 +176,11 @@ const form = useForm({
     custom_warnings: [...props.campaign.custom_warnings],
 });
 
+// The link the form was opened with, sent along with it (it is no field of it): the server tells one
+// nobody touched here, and leaves it as it is stored by then
+const loadedOnlineUrl = props.campaign.online_url ?? '';
+form.transform((data) => ({ ...data, loaded_online_url: loadedOnlineUrl }));
+
 // Errors per tab (badges) and the summary shown after a failed save
 const { tabErrors, errorItems, revealErrors, focusError } = useFormErrorSummary({
     errors: () => form.errors,
@@ -193,8 +198,11 @@ const showLocation = computed(() => isInPerson.value || isHybrid.value);
 const showOnlineUrl = computed(() => isOnline.value || isHybrid.value);
 
 // Marked as the server requires them: the location in person, the link online, one of them when hybrid
-const locationRequired = computed(() => needsLocation(form.table_format, form.online_url));
-const onlineUrlRequired = computed(() => needsOnlineUrl(form.table_format));
+const placeMissing = computed(() => placeAlreadyMissing(form.table_format, props.campaign));
+const locationRequired = computed(
+    () => needsLocation(form.table_format, form.online_url) && !placeMissing.value
+);
+const onlineUrlRequired = computed(() => needsOnlineUrl(form.table_format) && !placeMissing.value);
 
 // Transform game systems for combobox
 const gameSystemOptions = computed(() =>

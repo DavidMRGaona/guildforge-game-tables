@@ -32,6 +32,8 @@ interface Props {
     surveyLinks?: SubjectSurveyLinks | null;
     // «Información para los inscritos»: its roster and direction only, [] otherwise
     participantInformation?: LinkedTextLines;
+    // Played online and nothing written: said only to whoever would read it
+    participantInformationMissing?: boolean;
     // Where its direction changes it; null for anybody else
     participantInformationEditUrl?: string | null;
 }
@@ -39,6 +41,12 @@ interface Props {
 const props = defineProps<Props>();
 
 const { t, locale } = useI18n();
+
+const informationLines = computed<LinkedTextLines>(() =>
+    props.participantInformationMissing
+        ? [[{ text: t('gameTables.participantInformation.none'), href: null }]]
+        : (props.participantInformation ?? [])
+);
 
 // Only web links become a link: the forms already refuse other schemes, this keeps it so for any stored value
 const safeOnlineUrl = computed(() =>
@@ -201,20 +209,22 @@ const imageUrl = computed(() => buildHeroImageUrl(props.campaign.imagePublicId))
                         </div>
                     </div>
 
-                    <!-- Online link: only its directors and roster get it -->
-                    <div v-if="safeOnlineUrl">
+                    <!-- Online link: only its directors and roster get it, or learn there is none -->
+                    <div v-if="safeOnlineUrl || campaign.onlineUrlMissing">
                         <h3 class="mb-1 text-sm font-semibold text-base-primary">
                             {{ t('campaigns.onlineLink') }}
                         </h3>
                         <div class="flex items-center text-base-secondary">
                             <Globe class="mr-2 h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
                             <a
+                                v-if="safeOnlineUrl"
                                 :href="safeOnlineUrl"
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 class="break-all text-primary underline underline-offset-2 hover:no-underline focus:outline-none focus:ring-2 focus:ring-primary-500"
                                 >{{ safeOnlineUrl }}</a
                             >
+                            <span v-else>{{ t('gameTables.participantInformation.none') }}</span>
                         </div>
                     </div>
 
@@ -376,16 +386,11 @@ const imageUrl = computed(() => buildHeroImageUrl(props.campaign.imagePublicId))
 
                 <!-- Information for participants, sent only to the roster and the direction -->
                 <div
-                    v-if="
-                        (participantInformation ?? []).length > 0 || participantInformationEditUrl
-                    "
+                    v-if="informationLines.length > 0 || participantInformationEditUrl"
                     data-testid="participant-information"
                     class="mb-6 space-y-3"
                 >
-                    <ParticipantInformation
-                        :lines="participantInformation ?? []"
-                        :heading-level="2"
-                    />
+                    <ParticipantInformation :lines="informationLines" :heading-level="2" />
                     <Link
                         v-if="participantInformationEditUrl"
                         :href="participantInformationEditUrl"

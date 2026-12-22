@@ -23,19 +23,18 @@ final readonly class EloquentCampaignInvitationRepository implements CampaignInv
     public function save(CampaignInvitation $invitation): void
     {
         try {
-            CampaignInvitationModel::query()->updateOrCreate(
-                ['id' => $invitation->id->value],
-                [
-                    'campaign_id' => $invitation->campaignId->value,
-                    'email' => $invitation->email,
-                    'invited_by_user_id' => $invitation->invitedBy,
-                    'inviter_name' => $invitation->inviterName,
-                    'token_hash' => $invitation->tokenHash,
-                    'expires_at' => $invitation->expiresAt,
-                    'send_count' => $invitation->sendCount,
-                    'last_sent_at' => $invitation->lastSentAt,
-                ],
-            );
+            $columns = $this->toArray($invitation);
+            $changed = LoadedColumns::changed($invitation, $columns);
+
+            if ($changed === null) {
+                CampaignInvitationModel::query()->create(['id' => $invitation->id->value, ...$columns]);
+            } else {
+                // Deleted since it was read, with the data of whoever it was about: never written again
+                $model = CampaignInvitationModel::query()->find($invitation->id->value) ?? throw RosterActionRefusedException::because('invitation_not_found');
+                $model->fill($changed)->save();
+            }
+
+            LoadedColumns::remember($invitation, $columns);
         } catch (UniqueConstraintViolationException) {
             throw RosterActionRefusedException::because('invitation_pending');
         }
@@ -126,7 +125,7 @@ final readonly class EloquentCampaignInvitationRepository implements CampaignInv
 
     private function toEntity(CampaignInvitationModel $model): CampaignInvitation
     {
-        return new CampaignInvitation(
+        $invitation = new CampaignInvitation(
             id: new CampaignInvitationId($model->id),
             campaignId: new CampaignId($model->campaign_id),
             email: $model->email,
@@ -137,5 +136,25 @@ final readonly class EloquentCampaignInvitationRepository implements CampaignInv
             sendCount: $model->send_count,
             lastSentAt: DateTimeImmutable::createFromInterface($model->last_sent_at),
         );
+        LoadedColumns::remember($invitation, $this->toArray($invitation));
+
+        return $invitation;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function toArray(CampaignInvitation $invitation): array
+    {
+        return [
+            'campaign_id' => $invitation->campaignId->value,
+            'email' => $invitation->email,
+            'invited_by_user_id' => $invitation->invitedBy,
+            'inviter_name' => $invitation->inviterName,
+            'token_hash' => $invitation->tokenHash,
+            'expires_at' => $invitation->expiresAt,
+            'send_count' => $invitation->sendCount,
+            'last_sent_at' => $invitation->lastSentAt,
+        ];
     }
 }

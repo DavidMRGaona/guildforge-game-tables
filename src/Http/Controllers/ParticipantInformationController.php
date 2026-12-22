@@ -48,7 +48,11 @@ final class ParticipantInformationController extends Controller
     {
         $table = $this->editableTable($request, $gameTable);
 
-        $this->information->updateTable($table->id, $this->validatedText($request));
+        $text = $this->validatedText($request);
+
+        if (! $this->leftUntouched($request)) {
+            $this->information->updateTable($table->id, $text);
+        }
 
         return redirect()->route('gametables.participant-information.edit', $table->id)
             ->with('success', __('game-tables::messages.participant_information.saved'));
@@ -71,7 +75,11 @@ final class ParticipantInformationController extends Controller
     {
         $campaign = $this->editableCampaign($request, $id);
 
-        $this->information->updateCampaign($campaign->id, $this->validatedText($request));
+        $text = $this->validatedText($request);
+
+        if (! $this->leftUntouched($request)) {
+            $this->information->updateCampaign($campaign->id, $text);
+        }
 
         return redirect()->route('campaigns.participant-information.edit', $campaign->id)
             ->with('success', __('game-tables::messages.participant_information.saved'));
@@ -117,6 +125,15 @@ final class ParticipantInformationController extends Controller
         $response->headers->set('Cache-Control', 'no-store, private');
 
         return $response;
+    }
+
+    /**
+     * The text the page was opened with, sent back as it was: it may have been changed or emptied since,
+     * with somebody's data among other things, and writing it would bring it back.
+     */
+    private function leftUntouched(Request $request): bool
+    {
+        return $request->has('loaded') && $request->input('loaded') === $request->input('participant_information');
     }
 
     /**

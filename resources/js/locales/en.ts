@@ -70,6 +70,7 @@ export default {
         participantInformation: {
             add: 'Add information for participants',
             edit: 'Change the information for participants',
+            none: 'No information.',
             label: 'Information for participants',
             ofTable: 'Of the table "{title}"',
             ofCampaign: 'Of the campaign "{title}"',

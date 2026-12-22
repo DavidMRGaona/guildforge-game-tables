@@ -19,18 +19,18 @@ final readonly class EloquentCampaignJoinRequestRepository implements CampaignJo
     public function save(CampaignJoinRequest $request): void
     {
         try {
-            CampaignJoinRequestModel::query()->updateOrCreate(
-                ['id' => $request->id->value],
-                [
-                    'campaign_id' => $request->campaignId->value,
-                    'user_id' => $request->userId,
-                    'status' => $request->status->value,
-                    'message' => $request->message,
-                    'decision_reason' => $request->decisionReason,
-                    'decided_by' => $request->decidedBy,
-                    'decided_at' => $request->decidedAt,
-                ],
-            );
+            $columns = $this->toArray($request);
+            $changed = LoadedColumns::changed($request, $columns);
+
+            if ($changed === null) {
+                CampaignJoinRequestModel::query()->create(['id' => $request->id->value, ...$columns]);
+            } else {
+                // Deleted since it was read, with the data of whoever it was about: never written again
+                $model = CampaignJoinRequestModel::query()->find($request->id->value) ?? throw RosterActionRefusedException::because('not_pending');
+                $model->fill($changed)->save();
+            }
+
+            LoadedColumns::remember($request, $columns);
         } catch (UniqueConstraintViolationException) {
             throw RosterActionRefusedException::because('request_pending');
         }
@@ -93,7 +93,7 @@ final readonly class EloquentCampaignJoinRequestRepository implements CampaignJo
 
     private function toEntity(CampaignJoinRequestModel $model): CampaignJoinRequest
     {
-        return new CampaignJoinRequest(
+        $request = new CampaignJoinRequest(
             id: new JoinRequestId($model->id),
             campaignId: new CampaignId($model->campaign_id),
             userId: $model->user_id,
@@ -104,5 +104,24 @@ final readonly class EloquentCampaignJoinRequestRepository implements CampaignJo
             decidedAt: $model->decided_at !== null ? DateTimeImmutable::createFromInterface($model->decided_at) : null,
             createdAt: $model->created_at !== null ? DateTimeImmutable::createFromInterface($model->created_at) : null,
         );
+        LoadedColumns::remember($request, $this->toArray($request));
+
+        return $request;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function toArray(CampaignJoinRequest $request): array
+    {
+        return [
+            'campaign_id' => $request->campaignId->value,
+            'user_id' => $request->userId,
+            'status' => $request->status->value,
+            'message' => $request->message,
+            'decision_reason' => $request->decisionReason,
+            'decided_by' => $request->decidedBy,
+            'decided_at' => $request->decidedAt,
+        ];
     }
 }

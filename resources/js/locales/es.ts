@@ -70,6 +70,7 @@ export default {
         participantInformation: {
             add: 'Añadir información para los inscritos',
             edit: 'Cambiar la información para los inscritos',
+            none: 'No hay información.',
             label: 'Información para los inscritos',
             ofTable: 'De la mesa "{title}"',
             ofCampaign: 'De la campaña "{title}"',

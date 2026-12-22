@@ -9,6 +9,7 @@ use App\Infrastructure\Persistence\Eloquent\Concerns\HasSlug;
 use App\Infrastructure\Persistence\Eloquent\Concerns\StoresInstantsInStorageTimezone;
 use App\Infrastructure\Persistence\Eloquent\Models\EventModel;
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
+use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Collection;
@@ -73,6 +74,8 @@ use Modules\GameTables\Domain\Enums\Tone;
  * @property string|null $image_public_id
  * @property FrontendCreationStatus|null $frontend_creation_status
  * @property string|null $moderation_notes
+ * @property Carbon|null $cancelled_at
+ * @property Carbon|null $rescheduled_at
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
@@ -172,8 +175,27 @@ final class GameTableModel extends Model
             'delegates_registrations' => 'boolean',
             'is_published' => 'boolean',
             'published_at' => 'datetime',
+            'cancelled_at' => 'datetime',
+            'rescheduled_at' => 'datetime',
             'frontend_creation_status' => FrontendCreationStatus::class,
         ];
+    }
+
+    protected static function booted(): void
+    {
+        // Whatever saves the status or the time, the moments the guests' retention period counts from
+        // stay with them
+        self::saving(static function (self $table): void {
+            $cancellationUndone = $table->isDirty('status') && $table->getRawOriginal('status') === TableStatus::Cancelled->value;
+
+            if ($table->exists && ($cancellationUndone || $table->isDirty(['starts_at', 'duration_minutes']))) {
+                $table->rescheduled_at = Carbon::now();
+            }
+
+            if ($table->isDirty('status')) {
+                $table->cancelled_at = $table->status === TableStatus::Cancelled ? Carbon::now() : null;
+            }
+        });
     }
 
     /**
@@ -409,12 +431,23 @@ final class GameTableModel extends Model
      */
     public function scopeDirectedBy(Builder $query, string $userId, ?bool $namePublic = null): Builder
     {
+        return $query->withDirector(static fn (Builder $gm): Builder => $gm->linkedTo($userId, $namePublic));
+    }
+
+    /**
+     * The tables one of whose game masters, by the same rule, is as `$which` says.
+     *
+     * @param  Builder<GameTableModel>  $query
+     * @param  Closure(Builder<GameMasterModel>): Builder<GameMasterModel>  $which
+     * @return Builder<GameTableModel>
+     */
+    public function scopeWithDirector(Builder $query, Closure $which): Builder
+    {
         return $query->where(fn (Builder $directed) => $directed
-            ->whereHas('localGameMasters', fn (Builder $gm) => $gm->linkedTo($userId, $namePublic))
+            ->whereHas('localGameMasters', $which)
             ->orWhere(fn (Builder $session) => $session
                 ->whereNotNull('gametables_tables.campaign_id')
-                ->whereHas('campaign.gameMasters', fn (Builder $gm) => $gm
-                    ->linkedTo($userId, $namePublic)
+                ->whereHas('campaign.gameMasters', fn (Builder $gm) => $which($gm)
                     ->whereNotIn('gametables_game_masters.id', fn (QueryBuilder $excluded) => $excluded
                         ->select('gametables_table_gm.game_master_id')
                         ->from('gametables_table_gm')

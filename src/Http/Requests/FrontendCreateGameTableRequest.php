@@ -378,6 +378,11 @@ final class FrontendCreateGameTableRequest extends FormRequest
         return $table instanceof GameTableModel && $this->user()?->can('update', $table) === true ? $table : null;
     }
 
+    protected function storedPlace(): ?GameTableModel
+    {
+        return $this->editableTable();
+    }
+
     /**
      * The {gameTable} of the route, found as the controller finds it (null on create)
      */

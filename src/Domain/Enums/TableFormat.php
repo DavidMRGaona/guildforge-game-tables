@@ -26,6 +26,19 @@ enum TableFormat: string
         return $format === self::Online;
     }
 
+    /**
+     * Whether something stored lacks the place its format asks for, and keeps that format: its link may
+     * have been emptied with the data of whoever wrote it. Saving anything else of it asks for no new one.
+     */
+    public static function placeAlreadyMissing(?self $format, ?self $storedFormat, ?string $storedOnlineUrl, ?string $storedLocation): bool
+    {
+        if ($format !== $storedFormat || trim((string) $storedOnlineUrl) !== '') {
+            return false;
+        }
+
+        return $format === self::Online || ($format === self::Hybrid && trim((string) $storedLocation) === '');
+    }
+
     public function label(): string
     {
         return match ($this) {
