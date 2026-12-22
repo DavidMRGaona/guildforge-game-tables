@@ -27,12 +27,26 @@ trait StaysAnonymized
     protected static function bootStaysAnonymized(): void
     {
         static::saving(static function (self $model): void {
-            if (! $model->exists || $model->getRawOriginal('anonymized_at') === null || $model->startsOver()) {
+            $columns = [...self::personalColumns(), 'anonymized_at'];
+
+            if (! $model->exists || ! $model->isDirty([...$columns, 'user_id'])) {
                 return;
             }
 
-            foreach ([...self::personalColumns(), 'anonymized_at'] as $column) {
-                $model->setAttribute($column, $model->getRawOriginal($column));
+            // The row as it is now, not as this instance read it: the erasure may have come in between.
+            // Locked, so inside a transaction it cannot come before this save either.
+            $stored = $model->newQuery()->whereKey($model->getKey())->lockForUpdate()->toBase()->first($columns);
+
+            if ($stored === null || $stored->anonymized_at === null) {
+                return;
+            }
+
+            $sent = array_intersect_key($model->getDirty(), array_flip(self::personalColumns()));
+            $model->setRawAttributes([...$model->getAttributes(), ...(array) $stored]);
+            $model->syncOriginalAttributes($columns);
+
+            if ($model->startsOver()) {
+                $model->forceFill([...array_fill_keys($columns, null), ...$sent]);
             }
         });
     }

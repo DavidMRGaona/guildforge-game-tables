@@ -250,7 +250,7 @@ final class GuestRegistrationExpirerTest extends ModuleTestCase
         $this->assertSame('confirmed', ParticipantModel::query()->findOrFail($failing->id)->status->value);
         $log->shouldHaveReceived('error')->once()->with(
             'game-tables: guest registration expiry failed',
-            Mockery::on(fn (array $context): bool => $context['participant_id'] === $failing->id && $context['exception'] instanceof RuntimeException),
+            Mockery::on(fn (array $context): bool => $context['participant_id'] === $failing->id && $context['exception'] === RuntimeException::class),
         );
     }
 

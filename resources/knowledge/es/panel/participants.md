@@ -74,7 +74,9 @@ En las mesas **Abierto a todos**, quien no tiene cuenta se apunta con su nombre 
 
 Pasado un tiempo desde el final de la mesa, o desde su cancelación, los datos de las personas sin cuenta se borran solos: pasan a llamarse **Invitado/a** y se quedan sin apellidos, email, teléfono ni notas. La plaza, el estado y los recuentos no cambian, y su nombre desaparece también del historial. El plazo es **Anonimizar a los invitados tras la actividad**, en **Sistema** → **Configuración** → **Privacidad**, y ahí también se puede desactivar.
 
-Con los directores que son **Persona externa** pasa lo mismo cuando acaba todo lo que dirigen. Si dirigen una campaña, el plazo empieza cuando la campaña pasa a **Completada** o **Cancelada**. Si nadie la cierra, empieza un año después de su última sesión, o de su última modificación si no tuvo ninguna. Una sesión futura cuenta como actividad. El estado de la campaña no cambia.
+Con los directores que son **Persona externa** pasa lo mismo cuando acaba todo lo que dirigen. Si dirigen una campaña, el plazo empieza cuando la campaña pasa a **Completada** o **Cancelada**. Si nadie la cierra, empieza un año después de lo último que pasó en ella: su última sesión, su última modificación o el día en que se añadió al director. Reabrir una campaña cuenta como modificación, y una sesión futura cuenta como actividad. El estado de la campaña no cambia.
+
+Si apuntas a alguien en una mesa ya pasada, cambias su fecha o quitas su cancelación, el plazo cuenta desde ese día.
 
 Al borrar la inscripción de una persona sin cuenta, su nombre también desaparece del historial.
 

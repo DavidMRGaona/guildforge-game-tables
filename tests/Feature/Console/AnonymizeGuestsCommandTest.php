@@ -30,6 +30,7 @@ use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\ParticipantSta
 use Modules\GameTables\Tests\Support\BuildsTablesAndCampaigns;
 use Tests\Support\Modules\ModuleTestCase;
 use Tests\Support\Privacy\FakeRetentionPolicy;
+use Tests\Support\Time\UsesUtcStorage;
 
 /**
  * Guests and external directors lose their names once what they took part in is past the retention
@@ -38,6 +39,7 @@ use Tests\Support\Privacy\FakeRetentionPolicy;
 final class AnonymizeGuestsCommandTest extends ModuleTestCase
 {
     use BuildsTablesAndCampaigns;
+    use UsesUtcStorage;
 
     protected ?string $moduleName = 'game-tables';
 
@@ -182,6 +184,166 @@ final class AnonymizeGuestsCommandTest extends ModuleTestCase
         $this->assertSame(['on_hold'], CampaignModel::query()->distinct()->toBase()->pluck('status')->all());
     }
 
+    public function test_a_campaign_reopened_today_does_not_lose_its_director_tonight(): void
+    {
+        $campaign = $this->makeCampaign(['status' => 'completed']);
+        $this->makeTable(['campaign_id' => $campaign->id, 'starts_at' => CarbonImmutable::parse('2025-06-10 18:00:00'), 'status' => 'completed']);
+        CampaignModel::query()->whereKey($campaign->id)->toBase()->update(['ended_at' => '2025-06-11 10:00:00', 'updated_at' => '2025-06-11 10:00:00']);
+        $director = $this->externalDirector();
+        $this->directCampaign($director, $campaign);
+
+        CampaignModel::query()->findOrFail($campaign->id)->update(['status' => 'active']);
+        $this->runCommand();
+        $this->assertSame('Ana', $director->refresh()->first_name);
+
+        // A year after it was reopened (1 December 2027) plus the 90 days
+        $this->travelTo(CarbonImmutable::parse('2028-02-29 11:00:00'));
+        $this->runCommand();
+        $this->assertSame('Ana', $director->refresh()->first_name);
+
+        $this->travelTo(CarbonImmutable::parse('2028-02-29 13:00:00'));
+        $this->runCommand();
+        $this->assertSame('Invitado/a', $director->refresh()->first_name);
+    }
+
+    public function test_a_director_given_today_to_something_long_over_waits_their_own_period(): void
+    {
+        $idle = $this->makeCampaign(['status' => 'on_hold']);
+        $closed = $this->makeCampaign(['status' => 'completed']);
+        CampaignModel::query()->toBase()->update(['ended_at' => '2024-01-01 10:00:00', 'updated_at' => '2024-01-01 10:00:00']);
+        $onIdle = $this->externalDirector();
+        $this->directCampaign($onIdle, $idle, since: '2026-12-01 09:00:00');
+        $onClosed = $this->externalDirector();
+        $this->directCampaign($onClosed, $closed, since: '2026-12-01 09:00:00');
+        $onTable = $this->externalDirector();
+        $this->directTable($onTable, $this->tableEndedDaysAgo(500), since: '2026-12-01 09:00:00');
+        // Somebody else written on a record that was there for years
+        $rewritten = $this->externalDirector(writtenAt: '2026-12-01 09:00:00');
+        $this->directTable($rewritten, $this->tableEndedDaysAgo(500));
+
+        $this->runCommand();
+        foreach ([$onIdle, $onClosed, $onTable, $rewritten] as $director) {
+            $this->assertSame('Ana', $director->refresh()->first_name);
+        }
+
+        $this->travelTo(CarbonImmutable::parse('2027-03-02 12:00:00'));
+        $this->runCommand();
+        $this->assertSame('Ana', $onIdle->refresh()->first_name, 'An open campaign waits a year more.');
+        foreach ([$onClosed, $onTable, $rewritten] as $director) {
+            $this->assertSame('Invitado/a', $director->refresh()->first_name);
+        }
+
+        $this->travelTo(CarbonImmutable::parse('2028-03-02 12:00:00'));
+        $this->runCommand();
+        $this->assertSame('Invitado/a', $onIdle->refresh()->first_name);
+    }
+
+    public function test_a_time_moved_into_the_past_counts_from_the_day_it_was_moved(): void
+    {
+        $table = $this->makeTable(['starts_at' => CarbonImmutable::parse('2026-12-20 18:00:00')]);
+        $guest = $this->guest($table);
+        // The year mistyped
+        $table->update(['starts_at' => CarbonImmutable::parse('2025-12-20 18:00:00')]);
+
+        $this->travelTo(CarbonImmutable::parse('2027-03-01 11:00:00'));
+        $this->runCommand();
+        $this->assertSame('Ana', $guest->refresh()->first_name);
+
+        $this->travelTo(CarbonImmutable::parse('2027-03-01 13:00:00'));
+        $this->runCommand();
+        $this->assertSame('Invitado/a', $guest->refresh()->first_name);
+    }
+
+    public function test_a_cancellation_undone_counts_from_the_day_it_was_undone(): void
+    {
+        $table = $this->oldCancelledTable(['starts_at' => now()->subDays(200)], updatedDaysAgo: 200);
+        $guest = $this->guest($table);
+        $table->update(['status' => 'scheduled']);
+
+        $this->runCommand();
+        $this->assertSame('Ana', $guest->refresh()->first_name);
+
+        $this->travelTo(now()->addDays(91));
+        $this->runCommand();
+        $this->assertSame('Invitado/a', $guest->refresh()->first_name);
+    }
+
+    public function test_moving_a_table_to_come_or_saving_something_else_never_lengthens_the_period(): void
+    {
+        $this->travelTo(CarbonImmutable::parse('2026-07-01 12:00:00'));
+        $table = $this->makeTable(['starts_at' => CarbonImmutable::parse('2026-08-10 18:00:00')]);
+        $guest = $this->guest($table);
+        $table->update(['starts_at' => CarbonImmutable::parse('2026-08-20 18:00:00')]);
+
+        $this->travelTo(CarbonImmutable::parse('2026-11-10 12:00:00'));
+        $table->update(['synopsis' => 'Corregida', 'status' => 'completed']);
+        $this->travelTo(CarbonImmutable::parse('2026-11-19 12:00:00'));
+        $this->runCommand();
+
+        $this->assertSame('Invitado/a', $guest->refresh()->first_name);
+    }
+
+    public function test_a_guest_written_down_today_at_an_old_table_waits_their_own_period(): void
+    {
+        $table = $this->tableEndedDaysAgo(500);
+        $old = $this->guest($table);
+        $new = $this->makeParticipant($table, ['first_name' => 'Luis', 'email' => 'luis@example.test']);
+
+        $this->runCommand();
+
+        $this->assertSame('Invitado/a', $old->refresh()->first_name);
+        $this->assertSame('Luis', $new->refresh()->first_name);
+        $this->assertSame(['Luis'], ParticipantStatusLogModel::query()->where('participant_id', $new->id)->pluck('guest_name')->all());
+    }
+
+    public function test_data_written_back_on_an_erased_row_goes_and_the_day_it_was_erased_stays(): void
+    {
+        $guest = $this->guest($this->tableEndedDaysAgo(91));
+        $director = $this->externalDirector();
+        $this->directTable($director, $this->tableEndedDaysAgo(91));
+        $this->runCommand();
+        $clean = $this->guest($this->tableEndedDaysAgo(91));
+        $this->travelTo(now()->addDay());
+        $this->runCommand();
+        $cleanBefore = $clean->refresh()->getAttributes();
+        $erasedAt = $guest->refresh()->anonymized_at;
+        // As a save that got past every guard would leave them
+        ParticipantModel::query()->whereKey($guest->id)->toBase()->update(['first_name' => 'Ana', 'phone' => '600 000 000']);
+        ParticipantStatusLogModel::query()->where('participant_id', $guest->id)->toBase()->update(['guest_name' => 'Ana García']);
+        GameMasterModel::query()->whereKey($director->id)->toBase()->update(['email' => 'ana@example.test']);
+
+        $this->travelTo(now()->addDay());
+        $this->runCommand();
+
+        $guest->refresh();
+        $this->assertSame(['Invitado/a', null], [$guest->first_name, $guest->phone]);
+        $this->assertEquals($erasedAt, $guest->anonymized_at);
+        $this->assertNull($director->refresh()->email);
+        $this->assertDatabaseMissing('gametables_participant_status_log', ['guest_name' => 'Ana García']);
+        $this->assertSame($cleanBefore, $clean->refresh()->getAttributes());
+    }
+
+    public function test_with_utc_storage_and_a_clock_change_the_period_keeps_the_time_of_day(): void
+    {
+        config()->set('app.display_timezone', 'Europe/Madrid');
+        $this->useUtcStorage();
+        // Ends at 22:00 in Madrid (20:00 UTC in summer time); 90 days later Madrid is on winter time
+        $this->travelTo(CarbonImmutable::parse('2026-09-15 12:00:00', 'UTC'));
+        $table = $this->makeTable(['starts_at' => CarbonImmutable::parse('2026-09-20 18:00:00', 'Europe/Madrid'), 'duration_minutes' => 240]);
+        $this->assertSame('2026-09-20 16:00:00', DB::table('gametables_tables')->where('id', $table->id)->value('starts_at'));
+        $guest = $this->guest($table);
+
+        // 22:00 in Madrid is 21:00 UTC now: at 20:30 UTC ninety times 24 hours have passed, not ninety days
+        $this->travelTo(CarbonImmutable::parse('2026-12-19 20:30:00', 'UTC'));
+        $this->runCommand();
+        $this->assertSame('Ana', $guest->refresh()->first_name);
+
+        $this->travelTo(CarbonImmutable::parse('2026-12-19 21:01:00', 'UTC'));
+        $this->runCommand();
+        $this->assertSame('Invitado/a', $guest->refresh()->first_name);
+        $this->assertSame('2026-12-19 21:01:00', DB::table('gametables_participants')->where('id', $guest->id)->value('anonymized_at'));
+    }
+
     public function test_an_open_campaign_without_sessions_counts_from_its_last_change(): void
     {
         $past = $this->directorOfOpenCampaign();
@@ -208,7 +370,8 @@ final class AnonymizeGuestsCommandTest extends ModuleTestCase
     {
         $table = $this->tableEndedDaysAgo(91);
         $this->guest($table);
-        $this->makeParticipant($table, ['first_name' => 'Luis', 'email' => 'luis@example.test']);
+        $second = $this->makeParticipant($table, ['first_name' => 'Luis', 'email' => 'luis@example.test']);
+        ParticipantModel::query()->whereKey($second->id)->toBase()->update(['created_at' => '2020-01-01 10:00:00']);
 
         $this->runCommand('Anonymized 2 guest registration(s) and 0 external director(s), failed 0.');
     }
@@ -255,7 +418,7 @@ final class AnonymizeGuestsCommandTest extends ModuleTestCase
     {
         $old = $this->externalDirector();
         GameMasterModel::query()->whereKey($old->id)->toBase()->update(['updated_at' => now()->subDays(91)]);
-        $recent = $this->externalDirector();
+        $recent = $this->externalDirector(writtenAt: '2026-11-20 10:00:00');
 
         $this->runCommand();
 
@@ -392,6 +555,9 @@ final class AnonymizeGuestsCommandTest extends ModuleTestCase
         foreach ($sessions as $startsAt) {
             $this->makeTable(['campaign_id' => $campaign->id, 'starts_at' => CarbonImmutable::parse($startsAt), 'duration_minutes' => 240]);
         }
+        if ($sessions !== []) {
+            CampaignModel::query()->whereKey($campaign->id)->toBase()->update(['updated_at' => '2024-01-01 10:00:00']);
+        }
 
         return $director;
     }
@@ -432,9 +598,9 @@ final class AnonymizeGuestsCommandTest extends ModuleTestCase
         return $table->refresh();
     }
 
-    private function guest(GameTableModel $table): ParticipantModel
+    private function guest(GameTableModel $table, string $writtenAt = '2020-01-01 10:00:00'): ParticipantModel
     {
-        return $this->makeParticipant($table, [
+        $guest = $this->makeParticipant($table, [
             'first_name' => 'Ana',
             'last_name' => 'García',
             'email' => 'ana@example.test',
@@ -443,14 +609,17 @@ final class AnonymizeGuestsCommandTest extends ModuleTestCase
             'cancellation_token' => hash('sha256', $table->id),
             'fingerprint' => hash('sha256', 'device'),
         ]);
+        ParticipantModel::query()->whereKey($guest->id)->toBase()->update(['created_at' => $writtenAt]);
+
+        return $guest->refresh();
     }
 
     /**
      * @param  array<string, mixed>  $overrides
      */
-    private function externalDirector(array $overrides = []): GameMasterModel
+    private function externalDirector(array $overrides = [], string $writtenAt = '2020-01-01 10:00:00'): GameMasterModel
     {
-        return $this->makeDirector([
+        $director = $this->makeDirector([
             'first_name' => 'Ana',
             'last_name' => 'García',
             'email' => 'ana@example.test',
@@ -458,5 +627,8 @@ final class AnonymizeGuestsCommandTest extends ModuleTestCase
             'notes' => 'Trae su pantalla',
             ...$overrides,
         ]);
+        GameMasterModel::query()->whereKey($director->id)->toBase()->update(['updated_at' => $writtenAt]);
+
+        return $director->refresh();
     }
 }

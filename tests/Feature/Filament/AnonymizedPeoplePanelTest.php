@@ -17,6 +17,7 @@ use Modules\GameTables\Filament\Resources\GameTableResource\Pages\EditGameTable;
 use Modules\GameTables\Filament\Resources\GameTableResource\RelationManagers\ParticipantsRelationManager;
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\GameMasterModel;
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\ParticipantModel;
+use Modules\GameTables\Infrastructure\PersonalData\Sources\CreationsPersonalDataSource;
 use Modules\GameTables\Infrastructure\PersonalData\Sources\DirectorsPersonalDataSource;
 use Modules\GameTables\Infrastructure\PersonalData\Sources\ParticipantsPersonalDataSource;
 use Modules\GameTables\Tests\Support\BuildsTablesAndCampaigns;
@@ -115,6 +116,41 @@ final class AnonymizedPeoplePanelTest extends ModuleTestCase
 
         $this->assertAnonymousDirector($director);
         $this->assertSame([$director->id], $campaign->gameMasters()->pluck('gametables_game_masters.id')->all());
+    }
+
+    public function test_a_form_opened_before_the_erasure_does_not_bring_the_address_of_the_notices_back(): void
+    {
+        $table = $this->makeTable(['location' => 'Local', 'experience_level' => 'none', 'character_creation' => 'any', 'notification_email' => 'ana@example.test']);
+        $form = Livewire::test(EditGameTable::class, ['record' => $table->getRouteKey()]);
+
+        $this->app->make(CreationsPersonalDataSource::class)->eraseFor(PersonalDataSubject::forEmail('ana@example.test'));
+        $form->fillForm(['title' => 'Título nuevo'])->call('save')->assertHasNoFormErrors();
+        $this->assertSame(['Título nuevo', null], [$table->refresh()->title, $table->notification_email]);
+
+        // One typed now is saved, and so is taking it away
+        $form->fillForm(['notification_email' => 'club@example.test'])->call('save')->assertHasNoFormErrors();
+        $this->assertSame('club@example.test', $table->refresh()->notification_email);
+        $form->fillForm(['notification_email' => null])->call('save')->assertHasNoFormErrors();
+        $this->assertNull($table->refresh()->notification_email);
+    }
+
+    public function test_a_row_read_before_the_erasure_does_not_write_the_person_back(): void
+    {
+        $guest = $this->makeParticipant($this->makeTable(), ['first_name' => 'Ana', 'email' => 'ana@example.test']);
+        $director = $this->externalDirector();
+        $readGuest = ParticipantModel::query()->findOrFail($guest->id);
+        $readDirector = GameMasterModel::query()->findOrFail($director->id);
+        $this->eraseGuest('ana@example.test');
+        $this->app->make(DirectorsPersonalDataSource::class)->eraseFor(PersonalDataSubject::forEmail('ana@example.test'));
+
+        $readGuest->update(['last_name' => 'García López', 'notes' => 'Vuelve', 'status' => 'no_show']);
+        $readDirector->update(['phone' => '611111111', 'role' => 'co_gm']);
+
+        $this->assertAnonymousGuest($guest);
+        $this->assertNull($guest->last_name);
+        $this->assertSame('no_show', $guest->status->value);
+        $this->assertAnonymousDirector($director);
+        $this->assertSame('co_gm', $director->role->value);
     }
 
     public function test_the_author_of_a_draft_cannot_write_the_codirector_back_from_the_site(): void

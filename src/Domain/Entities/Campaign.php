@@ -22,10 +22,10 @@ use Modules\GameTables\Domain\ValueObjects\GenreKey;
 final class Campaign
 {
     /**
-     * A campaign nobody closes counts as over this many years after its last session, only for how
-     * long the data of an external director is kept. Its status never changes by itself.
+     * A campaign nobody closes counts as over this many years after the last thing that happened to
+     * it, only for how long the data of an external director is kept. Its status never changes by itself.
      */
-    public const int YEARS_WITHOUT_SESSIONS_UNTIL_OVER = 1;
+    public const int YEARS_WITHOUT_ACTIVITY_UNTIL_OVER = 1;
 
     /**
      * @param  list<GenreKey>|null  $genres

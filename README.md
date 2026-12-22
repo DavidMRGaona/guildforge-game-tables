@@ -671,17 +671,34 @@ El módulo cumple el contrato de datos personales del core (`docs/modules/person
 | `game-tables.directors` | Fichas de dirección (`gametables_game_masters`) | La ficha sigue en sus mesas y campañas, sin datos. Los externos pasan a «Invitado/a» |
 | `game-tables.campaigns` | Plantillas y solicitudes para unirse | Se vacían el mensaje y el motivo |
 | `game-tables.invitations` | Invitaciones recibidas y enviadas | Las recibidas se borran, las enviadas pierden el nombre. El registro de envíos (HMAC) sigue 30 días |
-| `game-tables.creations` | Mesas y campañas creadas, notas de revisión y email de avisos | Se vacían las notas y el email. Lo que propuso desde la web, sin publicar y sin inscritos, se borra. Lo demás se queda |
+| `game-tables.creations` | Mesas y campañas creadas, notas de revisión y email de avisos | Se vacían las notas y el email. Lo que propuso desde la web, sin publicar, sin inscritos y sin otra persona con cuenta en la dirección, se borra. Lo demás se queda |
+
+De una mesa o campaña creada por la persona, columna a columna (solo de las suyas, nunca de las de otros):
+
+| Columnas | En su copia | Al borrar la cuenta |
+|---|---|---|
+| Título, estado, fechas y si está publicada | Sí | Se quedan |
+| `synopsis` y `notes` de la mesa, `description` y `schedule_notes` de la campaña | Sí | Se quedan |
+| `location`, `online_url`, `participant_information` | Sí | Se quedan |
+| `moderation_notes` | Sí | Se vacía |
+| `notification_email` | Sí, a quien pertenece la dirección, sea o no quien creó la mesa | Se vacía |
+| `created_by` | No, es la propia persona | Se queda y apunta a la cuenta anonimizada |
+| Imagen, enlaces a otros registros y opciones elegidas de una lista | No | Se quedan |
+
+Un borrador que también dirige otra persona con cuenta no se borra, porque también es suyo: se queda sin las notas de revisión y sin el email de avisos. Los textos que se vacían están en `ERASED_TABLE_TEXTS` y `ERASED_CAMPAIGN_TEXTS` de `CreationsPersonalDataSource`, y los que un formulario abierto no debe devolver, en `erasableTexts()` de cada página de edición. Una columna nueva hace fallar una prueba hasta que se decide si va en la copia.
 
 Una cuenta se busca por su id y, si su email está verificado, también por él. Un email sin cuenta solo alcanza sus filas de invitado. Nada de lo exportado nombra a otras personas ni dice que un director oculta su nombre.
 
 **Plazo de conservación.** `game-tables:anonymize-guests`, a diario, borra los datos de invitados y directores externos cuando pasa el plazo «Anonimizar a los invitados tras la actividad» de la página **Privacidad** del core. Con el plazo desactivado, o si no se puede leer, no toca nada. El plazo cuenta así (`ActivityEnd`):
 
-- **Mesa o sesión**: desde el final de su horario (inicio más duración), diga lo que diga su estado, o desde su cancelación (`cancelled_at`) si fue antes.
-- **Campaña**: desde que se completa o se cancela (`ended_at`), o desde el final de su última sesión si es posterior. Si nadie la cierra, un año después de su última sesión, o de su última modificación si no tuvo ninguna (`Campaign::YEARS_WITHOUT_SESSIONS_UNTIL_OVER`). Su estado no cambia.
-- **Director externo**: desde el final de todo lo que dirige.
+- **Mesa o sesión**: desde el final de su horario (inicio más duración), diga lo que diga su estado, o desde su cancelación (`cancelled_at`) si fue antes. Si alguien cambia el horario o quita la cancelación cuando ya había pasado, desde ese día (`rescheduled_at`).
+- **Campaña**: desde que se completa o se cancela (`ended_at`), o desde el final de su última sesión si es posterior. Si nadie la cierra, un año después de lo último que pasó en ella: su última sesión o su última modificación, también reabrirla (`Campaign::YEARS_WITHOUT_ACTIVITY_UNTIL_OVER`). Su estado no cambia.
+- **Invitado**: nunca antes de que pase el plazo desde que se apuntó.
+- **Director externo**: desde el final de todo lo que dirige, y nunca antes de que pase el plazo desde que se le añadió o se cambió su ficha. En una campaña abierta, el año también cuenta desde ese día.
 
-**No vuelven.** Una fila con `anonymized_at` no admite datos personales, la guarde quien la guarde (`StaysAnonymized`): ni un formulario que ya estaba abierto ni la sincronización de directores traen de vuelta a la persona.
+Ante la duda vale la fecha más tardía: algo se puede guardar de más, nunca borrar antes de tiempo.
+
+**No vuelven.** Una fila con `anonymized_at` no admite datos personales, la guarde quien la guarde (`StaysAnonymized`): ni un formulario que ya estaba abierto ni la sincronización de directores traen de vuelta a la persona. La fila se vuelve a leer con bloqueo antes de guardar. Los repositorios de mesas, campañas, solicitudes e invitaciones guardan solo lo que ha cambiado desde que se leyó, y nunca vuelven a crear lo que se borró entretanto. Si aun así quedara algún dato en una fila anonimizada, la tarea diaria lo quita sin cambiar su fecha.
 
 ## Comandos
 

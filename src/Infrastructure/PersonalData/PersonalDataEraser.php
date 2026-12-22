@@ -75,6 +75,37 @@ final readonly class PersonalDataEraser
     }
 
     /**
+     * Personal data written on a row after it was erased, by a save that got past every guard. The
+     * day it was erased does not change, and rows that are clean are not touched.
+     */
+    public function eraseLeftovers(): int
+    {
+        $found = 0;
+
+        foreach ([ParticipantModel::class, GameMasterModel::class] as $model) {
+            $columns = $model::personalColumns();
+            $others = array_values(array_diff($columns, ['first_name']));
+            $blank = array_fill_keys($columns, null);
+            $written = static fn (Builder $row, array $names): Builder => $row->where(static function (Builder $any) use ($names): void {
+                foreach ($names as $name) {
+                    $any->orWhereNotNull($name);
+                }
+            });
+
+            $found += $written($model::query()->whereNotNull('anonymized_at')->whereNotNull('user_id'), $columns)->update($blank);
+            $found += $model::query()->whereNotNull('anonymized_at')->whereNull('user_id')
+                ->where(fn (Builder $row): Builder => $row
+                    ->whereNull('first_name')
+                    ->orWhere('first_name', '<>', $this->guestName())
+                    ->orWhere(fn (Builder $any): Builder => $written($any, $others)))
+                ->update([...$blank, 'first_name' => $this->guestName()]);
+        }
+
+        return $found + $this->eraseHistory(ParticipantStatusLogModel::query()
+            ->whereIn('participant_id', ParticipantModel::query()->whereNotNull('anonymized_at')->select('id')));
+    }
+
+    /**
      * What stands where a name was. Stored, so every page, list and search shows it without knowing.
      */
     public function guestName(): string

@@ -124,7 +124,8 @@ final class ErasedProposalsTest extends ModuleTestCase
     {
         // It was open once: somebody asked to join and wrote to its direction
         $director = UserModel::factory()->create(['display_name' => 'Dirección']);
-        $this->directCampaign($this->makeDirector(['user_id' => $director->id]), $this->campaign);
+        $record = $this->makeDirector(['user_id' => $director->id]);
+        $this->directCampaign($record, $this->campaign);
         $player = UserModel::factory()->create(['display_name' => 'Jugadora']);
         $request = CampaignJoinRequestModel::query()->create([
             'id' => (string) Str::uuid(),
@@ -134,5 +135,7 @@ final class ErasedProposalsTest extends ModuleTestCase
             'message' => 'Quiero jugar',
         ]);
         $this->app->make(PrivateMessagesInterface::class)->postInContext($player, JoinRequestConversationContext::TYPE, $request->id, 'Hola');
+        // Somebody else with an account on it would keep the draft
+        $this->campaign->gameMasters()->detach($record->id);
     }
 }

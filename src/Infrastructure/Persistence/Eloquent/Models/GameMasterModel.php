@@ -74,14 +74,7 @@ final class GameMasterModel extends Model
      */
     protected function startsOver(): bool
     {
-        if ($this->user_id === null || $this->user_id === $this->getRawOriginal('user_id')) {
-            return false;
-        }
-
-        $this->anonymized_at = null;
-        $this->first_name = null;
-
-        return true;
+        return $this->user_id !== null && $this->user_id !== $this->getRawOriginal('user_id');
     }
 
     /**

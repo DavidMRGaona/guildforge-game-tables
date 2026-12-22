@@ -79,7 +79,8 @@ final readonly class GuestRegistrationExpirer
         } catch (Throwable $e) {
             Log::error('game-tables: guest registration expiry failed', [
                 'participant_id' => $participantId,
-                'exception' => $e,
+                // The class alone: a database error's message carries the values of the query
+                'exception' => $e::class,
             ]);
 
             return null;

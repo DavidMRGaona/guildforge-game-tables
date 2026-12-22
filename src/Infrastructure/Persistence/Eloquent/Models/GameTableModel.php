@@ -74,6 +74,7 @@ use Modules\GameTables\Domain\Enums\Tone;
  * @property FrontendCreationStatus|null $frontend_creation_status
  * @property string|null $moderation_notes
  * @property Carbon|null $cancelled_at
+ * @property Carbon|null $rescheduled_at
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
@@ -174,14 +175,22 @@ final class GameTableModel extends Model
             'is_published' => 'boolean',
             'published_at' => 'datetime',
             'cancelled_at' => 'datetime',
+            'rescheduled_at' => 'datetime',
             'frontend_creation_status' => FrontendCreationStatus::class,
         ];
     }
 
     protected static function booted(): void
     {
-        // Whatever saves the status, the moment of the cancellation stays with it
+        // Whatever saves the status or the time, the moments the guests' retention period counts from
+        // stay with them
         self::saving(static function (self $table): void {
+            $cancellationUndone = $table->isDirty('status') && $table->getRawOriginal('status') === TableStatus::Cancelled->value;
+
+            if ($table->exists && ($cancellationUndone || $table->isDirty(['starts_at', 'duration_minutes']))) {
+                $table->rescheduled_at = Carbon::now();
+            }
+
             if ($table->isDirty('status')) {
                 $table->cancelled_at = $table->status === TableStatus::Cancelled ? Carbon::now() : null;
             }

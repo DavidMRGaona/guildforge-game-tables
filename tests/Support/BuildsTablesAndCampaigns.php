@@ -99,14 +99,15 @@ trait BuildsTablesAndCampaigns
         ]);
     }
 
-    protected function directTable(GameMasterModel $director, GameTableModel $table): void
+    /** On it for years unless `$since` says otherwise: how long counts for the retention period */
+    protected function directTable(GameMasterModel $director, GameTableModel $table, string $since = '2020-01-01 10:00:00'): void
     {
-        $table->gameMasters()->attach($director->id, ['source' => 'local', 'excluded' => false, 'sort_order' => 0]);
+        $table->gameMasters()->attach($director->id, ['source' => 'local', 'excluded' => false, 'sort_order' => 0, 'created_at' => $since]);
     }
 
-    protected function directCampaign(GameMasterModel $director, CampaignModel $campaign): void
+    protected function directCampaign(GameMasterModel $director, CampaignModel $campaign, string $since = '2020-01-01 10:00:00'): void
     {
-        $campaign->gameMasters()->attach($director->id, ['sort_order' => 0]);
+        $campaign->gameMasters()->attach($director->id, ['sort_order' => 0, 'created_at' => $since]);
     }
 
     private function systemId(): string

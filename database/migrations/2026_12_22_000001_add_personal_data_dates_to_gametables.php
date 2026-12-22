@@ -23,6 +23,9 @@ return new class extends Migration
         // from. Null on rows closed before these existed, which count from their last change.
         Schema::table('gametables_tables', function (Blueprint $table): void {
             $table->dateTime('cancelled_at')->nullable();
+            // When its time was last moved or its cancellation undone: a mistyped date that puts the
+            // table in the past must not have its guests erased the same night
+            $table->dateTime('rescheduled_at')->nullable();
         });
 
         Schema::table('gametables_campaigns', function (Blueprint $table): void {
@@ -37,7 +40,7 @@ return new class extends Migration
         });
 
         Schema::table('gametables_tables', function (Blueprint $table): void {
-            $table->dropColumn('cancelled_at');
+            $table->dropColumn(['cancelled_at', 'rescheduled_at']);
         });
 
         Schema::table('gametables_game_masters', function (Blueprint $table): void {

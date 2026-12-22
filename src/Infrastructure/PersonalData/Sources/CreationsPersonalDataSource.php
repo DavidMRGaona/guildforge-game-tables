@@ -11,6 +11,7 @@ use App\Application\PersonalData\DTOs\PersonalDataExportDTO;
 use App\Application\PersonalData\DTOs\PersonalDataRecordDTO;
 use App\Domain\PersonalData\PersonalDataLegalBasis;
 use App\Domain\PersonalData\ValueObjects\PersonalDataSubject;
+use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Modules\GameTables\Domain\Enums\FrontendCreationStatus;
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\CampaignModel;
@@ -24,6 +25,16 @@ use Modules\GameTables\Infrastructure\PersonalData\ExportText;
  */
 final readonly class CreationsPersonalDataSource implements PersonalDataSourceInterface
 {
+    /** What its author wrote on a table, or was told about it: all of it is handed over */
+    private const array TABLE_TEXTS = ['synopsis', 'location', 'online_url', 'participant_information', 'notes', 'moderation_notes'];
+
+    private const array CAMPAIGN_TEXTS = ['description', 'schedule_notes', 'location', 'online_url', 'participant_information', 'moderation_notes'];
+
+    /** The texts above that are emptied with the account; the others stay as content of the site */
+    private const array ERASED_TABLE_TEXTS = ['moderation_notes'];
+
+    private const array ERASED_CAMPAIGN_TEXTS = ['moderation_notes'];
+
     public function __construct(private ExportText $text) {}
 
     public function key(): string
@@ -67,7 +78,7 @@ final readonly class CreationsPersonalDataSource implements PersonalDataSourceIn
                     'starts_at' => $this->text->iso($table->starts_at),
                     'status' => $table->status->value,
                     'published' => $table->is_published,
-                    'moderation_notes' => $table->moderation_notes,
+                    ...$table->only(self::TABLE_TEXTS),
                     'created_at' => $this->text->iso($table->created_at),
                 ];
                 $records[] = new PersonalDataRecordDTO(__('game-tables::personal_data.records.table_created'), $this->text->fields([
@@ -75,7 +86,7 @@ final readonly class CreationsPersonalDataSource implements PersonalDataSourceIn
                     'starts_at' => $this->text->when($table->starts_at),
                     'status' => $table->status->label(),
                     'published' => $this->text->yesNo($table->is_published),
-                    'moderation_notes' => $this->text->text($table->moderation_notes),
+                    ...$this->texts($table, self::TABLE_TEXTS),
                     'created_at' => $this->text->when($table->created_at),
                 ]));
             }
@@ -86,14 +97,14 @@ final readonly class CreationsPersonalDataSource implements PersonalDataSourceIn
                     'title' => $campaign->title,
                     'status' => $campaign->status->value,
                     'published' => $campaign->is_published,
-                    'moderation_notes' => $campaign->moderation_notes,
+                    ...$campaign->only(self::CAMPAIGN_TEXTS),
                     'created_at' => $this->text->iso($campaign->created_at),
                 ];
                 $records[] = new PersonalDataRecordDTO(__('game-tables::personal_data.records.campaign_created'), $this->text->fields([
                     'title' => $campaign->title,
                     'status' => $campaign->status->label(),
                     'published' => $this->text->yesNo($campaign->is_published),
-                    'moderation_notes' => $this->text->text($campaign->moderation_notes),
+                    ...$this->texts($campaign, self::CAMPAIGN_TEXTS),
                     'created_at' => $this->text->when($campaign->created_at),
                 ]));
             }
@@ -118,10 +129,10 @@ final readonly class CreationsPersonalDataSource implements PersonalDataSourceIn
     {
         // Through the base query: a table cancelled long ago counts its period from its last change
         if ($subject->userId() !== null) {
-            $this->deleteUnpublishedProposalsOf($subject->userId());
+            $this->eraseUnpublishedProposalsOf($subject->userId());
 
-            foreach ([GameTableModel::query(), CampaignModel::query()] as $created) {
-                $created->where('created_by', $subject->userId())->whereNotNull('moderation_notes')->toBase()->update(['moderation_notes' => null]);
+            foreach ([[GameTableModel::query(), self::ERASED_TABLE_TEXTS], [CampaignModel::query(), self::ERASED_CAMPAIGN_TEXTS]] as [$created, $texts]) {
+                $created->where('created_by', $subject->userId())->toBase()->update(array_fill_keys($texts, null));
             }
         }
 
@@ -134,40 +145,78 @@ final readonly class CreationsPersonalDataSource implements PersonalDataSourceIn
 
     /**
      * What the person proposed from the site and nobody approved goes, as the core does with events
-     * and articles, unless somebody signed up. Created in the panel (no review status), it belongs to
-     * the association. Through the models, one by one: each deletion releases its image and forgets
-     * its notices and conversations, all of it after the commit.
+     * and articles, unless somebody signed up or somebody else with an account directs it too: then it
+     * is theirs as well and stays, without the review notes nor the address of its notices. Created in
+     * the panel (no review status), it belongs to the association.
+     *
+     * Through the models, one by one: each deletion releases its image and forgets its notices and
+     * conversations, all of it after the commit.
      */
-    private function deleteUnpublishedProposalsOf(string $userId): void
+    private function eraseUnpublishedProposalsOf(string $userId): void
     {
-        $open = [FrontendCreationStatus::Draft->value, FrontendCreationStatus::PendingReview->value, FrontendCreationStatus::Rejected->value];
+        $this->deleteEach(
+            fn (): Builder => $this->unpublishedProposals(GameTableModel::query(), $userId)
+                ->whereDoesntHave('participants')
+                ->whereDoesntHave('gameMasters', $this->anotherAccount($userId))
+                ->whereDoesntHave('campaign.gameMasters', $this->anotherAccount($userId)),
+        );
 
-        GameTableModel::query()
+        $this->deleteEach(
+            fn (): Builder => $this->unpublishedProposals(CampaignModel::query(), $userId)
+                ->whereDoesntHave('players')
+                ->whereDoesntHave('gameTables')
+                ->whereDoesntHave('gameMasters', $this->anotherAccount($userId)),
+        );
+
+        $this->unpublishedProposals(GameTableModel::query(), $userId)->toBase()->update(['notification_email' => null]);
+    }
+
+    /**
+     * @template TModel of GameTableModel|CampaignModel
+     *
+     * @param  Builder<TModel>  $query
+     * @return Builder<TModel>
+     */
+    private function unpublishedProposals(Builder $query, string $userId): Builder
+    {
+        return $query
             ->where('created_by', $userId)
             ->where('is_published', false)
-            ->whereIn('frontend_creation_status', $open)
-            ->whereDoesntHave('participants')
-            ->with('gameMasters')
-            ->get()
-            ->each(function (GameTableModel $table): void {
-                $directors = $table->gameMasters->modelKeys();
-                $table->delete();
-                $this->deleteDirectorsOfNothing($directors);
-            });
+            ->whereIn('frontend_creation_status', [
+                FrontendCreationStatus::Draft->value,
+                FrontendCreationStatus::PendingReview->value,
+                FrontendCreationStatus::Rejected->value,
+            ]);
+    }
 
-        CampaignModel::query()
-            ->where('created_by', $userId)
-            ->where('is_published', false)
-            ->whereIn('frontend_creation_status', $open)
-            ->whereDoesntHave('players')
-            ->whereDoesntHave('gameTables')
-            ->with('gameMasters')
-            ->get()
-            ->each(function (CampaignModel $campaign): void {
-                $directors = $campaign->gameMasters->modelKeys();
-                $campaign->delete();
-                $this->deleteDirectorsOfNothing($directors);
-            });
+    /**
+     * @return Closure(Builder<GameMasterModel>): mixed
+     */
+    private function anotherAccount(string $userId): Closure
+    {
+        return static fn (Builder $director): Builder => $director->whereNotNull('user_id')->where('user_id', '<>', $userId);
+    }
+
+    /**
+     * Each one is locked and asked for again before it goes, in a query of its own: approving it and
+     * signing up hold the same row, and may have come in between.
+     *
+     * @param  Closure(): Builder<covariant GameTableModel|CampaignModel>  $deletable
+     */
+    private function deleteEach(Closure $deletable): void
+    {
+        foreach ($deletable()->orderBy('id')->pluck('id') as $id) {
+            $deletable()->getModel()->newQuery()->whereKey($id)->lockForUpdate()->value('id');
+            $record = $deletable()->whereKey($id)->with('gameMasters')->first();
+
+            if ($record === null) {
+                continue;
+            }
+
+            $directors = $record->gameMasters->modelKeys();
+            $record->delete();
+            $this->deleteDirectorsOfNothing($directors);
+        }
     }
 
     /**
@@ -191,5 +240,21 @@ final readonly class CreationsPersonalDataSource implements PersonalDataSourceIn
     private function withNoticesTo(#[\SensitiveParameter] string $email): Builder
     {
         return GameTableModel::query()->whereRaw('LOWER(TRIM(notification_email)) = ?', [$email]);
+    }
+
+    /**
+     * @param  list<string>  $columns
+     * @return array<string, string>
+     */
+    private function texts(GameTableModel|CampaignModel $record, array $columns): array
+    {
+        $texts = [];
+
+        foreach ($columns as $column) {
+            $value = $record->getAttribute($column);
+            $texts[$column] = $this->text->text(is_string($value) ? $value : null);
+        }
+
+        return $texts;
     }
 }

@@ -105,7 +105,8 @@ final readonly class GameTableStatusUpdater
             Log::error('game-tables: automatic status update failed', [
                 'game_table_id' => $id,
                 'to' => $to->value,
-                'exception' => $e,
+                // The class alone: a database error's message carries the values of the query
+                'exception' => $e::class,
             ]);
 
             return self::FAILED;
