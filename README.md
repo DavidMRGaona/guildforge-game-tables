@@ -702,7 +702,7 @@ Una cuenta se busca por su id y, si su email está verificado, también por él.
 
 Ante la duda vale la fecha más tardía: algo se puede guardar de más, nunca borrar antes de tiempo.
 
-**No vuelven.** Una fila con `anonymized_at` no admite datos personales, la guarde quien la guarde (`StaysAnonymized`): ni un formulario que ya estaba abierto ni la sincronización de directores traen de vuelta a la persona. La fila se vuelve a leer con bloqueo antes de guardar. Los repositorios de mesas, campañas, solicitudes e invitaciones guardan solo lo que ha cambiado desde que se leyó, y nunca vuelven a crear lo que se borró entretanto. Si aun así quedara algún dato en una fila anonimizada, la tarea diaria lo quita sin cambiar su fecha.
+**No vuelven.** Una fila con `anonymized_at` no admite datos personales, la guarde quien la guarde (`StaysAnonymized`): ni un formulario que ya estaba abierto ni la sincronización de directores traen de vuelta a la persona. La fila se vuelve a leer con bloqueo antes de guardar. Los repositorios de mesas, campañas, solicitudes e invitaciones guardan solo lo que ha cambiado desde que se leyó, y nunca vuelven a crear lo que se borró entretanto. Si aun así quedara algún dato en una fila anonimizada, la tarea diaria lo quita sin cambiar su fecha. Borrar dos veces no cambia nada: una fila ya limpia no se escribe, ni se mueve su `anonymized_at` ni su `updated_at`.
 
 ## Comandos
 

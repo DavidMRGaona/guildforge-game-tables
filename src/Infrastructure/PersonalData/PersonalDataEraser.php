@@ -33,8 +33,8 @@ final readonly class PersonalDataEraser
      */
     public function eraseRegistrationsOf(string $userId): void
     {
-        ParticipantModel::query()->where('user_id', $userId)->update($this->blank(ParticipantModel::personalColumns()));
-        ParticipantStatusLogModel::query()->where('participant_user_id', $userId)->update(['reason' => null]);
+        $this->eraseRows(ParticipantModel::query()->where('user_id', $userId));
+        ParticipantStatusLogModel::query()->where('participant_user_id', $userId)->whereNotNull('reason')->update(['reason' => null]);
     }
 
     /**
@@ -48,9 +48,7 @@ final readonly class PersonalDataEraser
 
         foreach ($ids->chunk(500) as $chunk) {
             $this->eraseHistory(ParticipantStatusLogModel::query()->whereIn('participant_id', $chunk->all()));
-            $erased += ParticipantModel::query()
-                ->whereKey($chunk->all())
-                ->update(['first_name' => $this->guestName(), ...$this->blank(ParticipantModel::personalColumns(), except: 'first_name')]);
+            $erased += $this->eraseRows(ParticipantModel::query()->whereKey($chunk->all()));
         }
 
         return $erased;
@@ -74,11 +72,7 @@ final readonly class PersonalDataEraser
     {
         // Read first: the update takes away what the query finds them by
         $ids = array_values($directors->whereNull('user_id')->pluck('id')->all());
-
-        // Never without a name: a form drops the directors that have neither an account nor a name
-        $erased = GameMasterModel::query()
-            ->whereKey($ids)
-            ->update(['first_name' => $this->guestName(), ...$this->blank(GameMasterModel::personalColumns(), except: 'first_name')]);
+        $erased = $this->eraseRows(GameMasterModel::query()->whereKey($ids));
         $this->eraseTextsLeftByDirectors($ids);
 
         return $erased;
@@ -88,7 +82,7 @@ final readonly class PersonalDataEraser
     {
         $ids = array_values(GameMasterModel::query()->where('user_id', $userId)->pluck('id')->all());
 
-        GameMasterModel::query()->whereKey($ids)->update($this->blank(GameMasterModel::personalColumns()));
+        $this->eraseRows(GameMasterModel::query()->whereKey($ids));
         $this->eraseTextsLeftByDirectors($ids);
     }
 
@@ -126,29 +120,10 @@ final readonly class PersonalDataEraser
      */
     public function eraseLeftovers(): int
     {
-        $found = 0;
-
-        foreach ([ParticipantModel::class, GameMasterModel::class] as $model) {
-            $columns = $model::personalColumns();
-            $others = array_values(array_diff($columns, ['first_name']));
-            $blank = array_fill_keys($columns, null);
-            $written = static fn (Builder $row, array $names): Builder => $row->where(static function (Builder $any) use ($names): void {
-                foreach ($names as $name) {
-                    $any->orWhereNotNull($name);
-                }
-            });
-
-            $found += $written($model::query()->whereNotNull('anonymized_at')->whereNotNull('user_id'), $columns)->update($blank);
-            $found += $model::query()->whereNotNull('anonymized_at')->whereNull('user_id')
-                ->where(fn (Builder $row): Builder => $row
-                    ->whereNull('first_name')
-                    ->orWhere('first_name', '<>', $this->guestName())
-                    ->orWhere(fn (Builder $any): Builder => $written($any, $others)))
-                ->update([...$blank, 'first_name' => $this->guestName()]);
-        }
-
-        return $found + $this->eraseHistory(ParticipantStatusLogModel::query()
-            ->whereIn('participant_id', ParticipantModel::query()->whereNotNull('anonymized_at')->select('id')));
+        return $this->eraseWrittenAgain(ParticipantModel::query())
+            + $this->eraseWrittenAgain(GameMasterModel::query())
+            + $this->eraseHistory(ParticipantStatusLogModel::query()
+                ->whereIn('participant_id', ParticipantModel::query()->whereNotNull('anonymized_at')->select('id')));
     }
 
     /**
@@ -160,14 +135,61 @@ final readonly class PersonalDataEraser
     }
 
     /**
-     * @param  list<string>  $columns
-     * @return array<string, Carbon|null>
+     * Erases the rows and dates it. One erased before keeps its day, and is not written at all unless
+     * somebody's data is on it again: erasing twice changes nothing.
+     *
+     * @param  Builder<ParticipantModel>|Builder<GameMasterModel>  $rows
      */
-    private function blank(array $columns, ?string $except = null): array
+    private function eraseRows(Builder $rows): int
     {
-        return [
-            ...array_fill_keys(array_values(array_diff($columns, [$except])), null),
-            'anonymized_at' => Carbon::now(),
-        ];
+        $erased = $this->eraseWrittenAgain(clone $rows);
+
+        foreach ([true, false] as $ofAccounts) {
+            $erased += (clone $rows)
+                ->whereNull('anonymized_at')
+                ->where('user_id', $ofAccounts ? '<>' : '=', null)
+                ->update([...$this->blank($rows, $ofAccounts), 'anonymized_at' => Carbon::now()]);
+        }
+
+        return $erased;
+    }
+
+    /**
+     * @param  Builder<ParticipantModel>|Builder<GameMasterModel>  $rows
+     */
+    private function eraseWrittenAgain(Builder $rows): int
+    {
+        $erased = 0;
+
+        foreach ([true, false] as $ofAccounts) {
+            $blank = $this->blank($rows, $ofAccounts);
+            $erased += (clone $rows)
+                ->whereNotNull('anonymized_at')
+                ->where('user_id', $ofAccounts ? '<>' : '=', null)
+                ->where(static function (Builder $written) use ($blank): void {
+                    foreach ($blank as $column => $value) {
+                        $value === null
+                            ? $written->orWhereNotNull($column)
+                            : $written->orWhereNull($column)->orWhere($column, '<>', $value);
+                    }
+                })
+                ->update($blank);
+        }
+
+        return $erased;
+    }
+
+    /**
+     * What an erased row holds. Without an account never without a name: a form drops the directors
+     * that have neither.
+     *
+     * @param  Builder<ParticipantModel>|Builder<GameMasterModel>  $rows
+     * @return array<string, string|null>
+     */
+    private function blank(Builder $rows, bool $ofAccounts): array
+    {
+        $blank = array_fill_keys($rows->getModel()::personalColumns(), null);
+
+        return $ofAccounts ? $blank : [...$blank, 'first_name' => $this->guestName()];
     }
 }

@@ -11,6 +11,7 @@ use App\Application\PersonalData\DTOs\PersonalDataExportDTO;
 use App\Application\PersonalData\DTOs\PersonalDataRecordDTO;
 use App\Domain\PersonalData\PersonalDataLegalBasis;
 use App\Domain\PersonalData\ValueObjects\PersonalDataSubject;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\CampaignJoinRequestModel;
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\CampaignModel;
@@ -116,6 +117,8 @@ final readonly class CampaignsPersonalDataSource implements PersonalDataSourceIn
 
         CampaignJoinRequestModel::query()
             ->where('user_id', $subject->userId())
+            // One with nothing written is not touched, nor its last change
+            ->where(static fn (Builder $written): Builder => $written->whereNotNull('message')->orWhereNotNull('decision_reason'))
             ->update(['message' => null, 'decision_reason' => null]);
 
         return PersonalDataErasureDTO::anonymized();
