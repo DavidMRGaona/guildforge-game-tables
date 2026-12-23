@@ -40,7 +40,7 @@ final readonly class CampaignMailSubjectTitleSource implements MailSubjectTitleS
 
         $query = CampaignModel::query()->whereKey($ids);
 
-        if (! $this->authorization->canAny($account, self::STAFF)) {
+        if (! $this->authorization->can($account, 'admin.access') || ! $this->authorization->canAny($account, self::STAFF)) {
             $userId = $account->id;
             $query->where(static fn (Builder $read): Builder => $read
                 ->shownOnItsPage()

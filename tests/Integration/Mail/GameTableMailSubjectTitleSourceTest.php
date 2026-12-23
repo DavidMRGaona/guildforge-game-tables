@@ -85,9 +85,14 @@ final class GameTableMailSubjectTitleSourceTest extends MailSubjectTitleSourceTe
         $director = UserModel::factory()->create();
         $campaign = $this->makeCampaign(['is_published' => false]);
         $this->directCampaign($this->makeDirector(['user_id' => $director->id]), $campaign);
+        $leftOut = $this->makeDirector(['user_id' => UserModel::factory()->create()->id]);
+        $this->directCampaign($leftOut, $campaign);
         $session = $this->makeTable(['campaign_id' => $campaign->id, 'title' => 'Sesión secreta', 'is_published' => false]);
 
+        $session->gameMasters()->attach($leftOut->id, ['source' => 'inherited', 'excluded' => true, 'sort_order' => 0]);
+
         $this->assertSame('Sesión secreta', $this->mailSubjectTitleFor($director, $session->id));
+        $this->assertNull($this->mailSubjectTitleFor(UserModel::query()->findOrFail($leftOut->user_id), $session->id));
         $this->assertNull($this->mailSubjectTitleFor(UserModel::factory()->create(), $session->id));
     }
 }
