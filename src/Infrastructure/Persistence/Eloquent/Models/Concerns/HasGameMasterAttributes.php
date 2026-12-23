@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\Concerns;
 
+use App\Domain\Profiles\PublicName;
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Modules\GameTables\Domain\Enums\GameMasterRole;
@@ -83,9 +84,7 @@ trait HasGameMasterAttributes
             return null;
         }
 
-        $name = trim($this->display_name);
-
-        return $name !== '' ? $name : null;
+        return PublicName::isMissing($this->display_name) ? null : trim($this->display_name);
     }
 
     /**

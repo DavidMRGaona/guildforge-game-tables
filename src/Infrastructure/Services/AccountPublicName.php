@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\GameTables\Infrastructure\Services;
 
+use App\Domain\Profiles\PublicName;
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
 
 /**
@@ -20,9 +21,7 @@ final class AccountPublicName
 
     public static function from(?string $publicName, ?string $accountName): string
     {
-        $publicName = trim((string) $publicName);
-
-        return $publicName !== '' ? $publicName : (string) $accountName;
+        return PublicName::isMissing($publicName) ? (string) $accountName : trim((string) $publicName);
     }
 
     /**
