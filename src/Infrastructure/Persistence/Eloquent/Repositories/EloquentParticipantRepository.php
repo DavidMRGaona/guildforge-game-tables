@@ -489,6 +489,7 @@ final readonly class EloquentParticipantRepository implements ParticipantReposit
             fingerprint: $model->fingerprint,
             fromRoster: $model->from_roster,
             cancellationReason: $model->cancellation_reason,
+            anonymizedAt: $this->immutable($model->anonymized_at),
         );
     }
 

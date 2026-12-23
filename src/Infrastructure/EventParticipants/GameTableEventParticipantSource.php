@@ -7,6 +7,7 @@ namespace Modules\GameTables\Infrastructure\EventParticipants;
 use App\Application\EventParticipants\Contracts\EventParticipantSourceInterface;
 use App\Application\EventParticipants\DTOs\EventGuestDTO;
 use App\Application\EventParticipants\DTOs\EventParticipantsDTO;
+use DateTimeImmutable;
 use Modules\GameTables\Domain\Entities\Participant;
 use Modules\GameTables\Domain\Enums\ParticipantRole;
 use Modules\GameTables\Domain\Enums\ParticipantStatus;
@@ -21,8 +22,9 @@ use Modules\GameTables\Infrastructure\Surveys\TableSurveySubject;
  * a seat, with an account or as guests whose email is confirmed (the rule of a table's own survey),
  * and whoever directs each table with an account (local game masters plus the campaign's not
  * excluded from the session). Cancelled and draft tables never took place. A fixed number of
- * queries, whatever the number of tables. Anonymized and deactivated accounts are left out by the
- * core reader, which joins every source.
+ * queries, whatever the number of tables. Accounts go whatever their state: the core reader, which
+ * joins every source, sorts out the ones nobody can reach. Guests erased once their retention period
+ * was over have no address to give, so they go as a number (core#1173).
  */
 final readonly class GameTableEventParticipantSource implements EventParticipantSourceInterface
 {
@@ -77,6 +79,19 @@ final readonly class GameTableEventParticipantSource implements EventParticipant
                 ),
                 array_filter($players, TableSurveySubject::isReachableGuest(...)),
             )),
+            unidentified: count(array_filter($players, $this->isErasedGuest(...))),
         );
+    }
+
+    /**
+     * A guest whose name and address were erased and who could be reached before: with their email
+     * confirmed. An erased registration of an account keeps its id, so it is not one of them.
+     */
+    private function isErasedGuest(Participant $player): bool
+    {
+        return $player->userId === null
+            && $player->anonymizedAt instanceof DateTimeImmutable
+            && $player->emailConfirmedAt instanceof DateTimeImmutable
+            && ! TableSurveySubject::isReachableGuest($player);
     }
 }

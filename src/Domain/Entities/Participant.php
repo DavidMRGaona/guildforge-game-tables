@@ -44,6 +44,7 @@ final class Participant
         public ?string $fingerprint = null,
         public bool $fromRoster = false,
         public ?ParticipantCancellationReason $cancellationReason = null,
+        public readonly ?DateTimeImmutable $anonymizedAt = null,
     ) {}
 
     public function confirm(): void

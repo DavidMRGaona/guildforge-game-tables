@@ -16,6 +16,7 @@ use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\GameMasterMode
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\GameSystemModel;
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\GameTableModel;
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\ParticipantModel;
+use Modules\GameTables\Infrastructure\PersonalData\PersonalDataEraser;
 use Tests\Support\Modules\ModuleTestCase;
 
 /**
@@ -119,6 +120,40 @@ final class GameTableEventParticipantSourceTest extends ModuleTestCase
             [$morning->id, $evening->id],
             array_map(static fn (EventGuestDTO $guest): string => $guest->reference, $guests),
         );
+    }
+
+    /**
+     * The attendance of a past event is the same after its guests' retention period is over (core#1173).
+     */
+    public function test_erased_guests_go_on_counting_only_if_they_counted_before(): void
+    {
+        $table = $this->table();
+        $this->guest($table, 'jane@example.test', confirmed: true);
+        $this->guest($table, 'unconfirmed@example.test', confirmed: false);
+        $this->guest($table, 'cancelled@example.test', confirmed: true)->update(['status' => 'cancelled']);
+        $ana = UserModel::factory()->create();
+        $this->participant($table, $ana, 'player', 'confirmed');
+        $before = $this->source->participantsOf($this->event->id);
+
+        $this->app->make(PersonalDataEraser::class)->eraseGuests(ParticipantModel::query()->whereNull('user_id'));
+        $after = $this->source->participantsOf($this->event->id);
+
+        $this->assertSame([1, 0], [count($before->guests), $before->unidentified]);
+        $this->assertSame([0, 1], [count($after->guests), $after->unidentified]);
+        $this->assertSame([$ana->id], $after->userIds);
+    }
+
+    /** An account whose registrations were erased still goes by its id: the core reader counts it */
+    public function test_an_erased_registration_of_an_account_is_not_a_guest(): void
+    {
+        $ana = UserModel::factory()->create();
+        $table = $this->table();
+        $this->participant($table, $ana, 'player', 'confirmed');
+        ParticipantModel::query()->where('user_id', $ana->id)->update(['email_confirmed_at' => now(), 'anonymized_at' => now()]);
+
+        $participants = $this->source->participantsOf($this->event->id);
+
+        $this->assertSame([[$ana->id], 0], [$participants->userIds, $participants->unidentified]);
     }
 
     public function test_whoever_directs_a_table_takes_part(): void
