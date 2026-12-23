@@ -290,6 +290,26 @@ Las partidas y las campañas completadas se ofrecen por el contrato de actividad
 - **Avisos de cambio**: se avisa al core, después de guardar, cada vez que pueden cambiar los datos de una mesa o campaña completada: al completarla (botón **Completar**, estado del formulario del panel o cambio de estado automático), al confirmar, cancelar o quitar a un jugador, al cambiar la dirección o el nombre público de un máster, al publicarla o retirarla, al salir del estado completada, al cambiar la plantilla de una campaña completada, al mover o borrar una sesión completada (cambia la fecha de su campaña), al renombrar su sistema de juego y al borrarla (también cuando se borra una cuenta del todo y se lleva lo suyo). Guardar sin cambiar nada de eso no avisa.
 - **Enlaces**: el título y la dirección de una mesa o campaña solo se dan si su página se puede abrir, la misma regla que la página.
 
+### Actividades para la memoria anual
+
+Las mesas y las sesiones de campaña se ofrecen también por el contrato de actividades de un periodo del core (`PeriodActivitySourceInterface`, core#1021), para el módulo que haga la memoria de la asociación. Es aparte de la actividad de arriba: se pide por fechas, cuenta a los invitados y dice lugar y acceso. Este módulo no depende de ninguno: sin uno instalado, nada cambia.
+
+| | `game-tables.table` | `game-tables.campaign_session` |
+|---|---|---|
+| **Qué es** | cada mesa sin campaña | cada sesión de una campaña |
+| **Tipo** | `GameSession` | `CampaignSession` |
+| **Campaña** | ninguna | su id y su título, solo si la campaña está publicada |
+
+- **Qué cuenta**: lo publicado que no está en borrador ni cancelado y empieza en el periodo, también lo que está por jugar. Una sesión publicada de una campaña sin publicar sale, pero sin nombrar la campaña.
+- **Asistentes**: los jugadores confirmados con cuenta y los invitados que confirmaron su correo. No cuentan los no presentados, los espectadores, los pendientes ni la lista de espera. En una mesa completada es la asistencia real. Antes de completarse son las inscripciones confirmadas.
+- **La cifra no baja**: cuentan inscripciones, no a quién se puede escribir. Borrar los datos de un invitado y desactivar o anonimizar una cuenta no la cambian. Borrar del todo la cuenta de un jugador sí, porque sus inscripciones se borran con ella.
+- **Voluntarios**: quien dirige la mesa y, en una sesión, quien dirige la campaña salvo que esté excluido de ella. Cuentan también quienes ocultan su nombre, porque de este contrato solo salen totales, y quienes no tienen cuenta, como número.
+- **Dirigir y jugar la misma mesa**: quien dirige una mesa y además tiene plaza en ella cuenta solo como voluntario.
+- **Lugar**: el de la mesa. Una mesa en línea sin lugar dice "En línea". Una híbrida sin lugar lo deja sin decir.
+- **Acceso**: `everyone` es abierta, `members_only` solo para socios e `invite` por invitación.
+- **Precio**: el módulo no lo guarda, así que va como desconocido, nunca como gratuito.
+- **La misma respuesta para cualquiera**, y nunca el nombre de una persona. Si una mesa no se puede leer, falla la fuente entera: nunca una lista a la que le falte una.
+
 ## Biblioteca de medios
 
 Las imágenes de las mesas (carpeta `game-tables/`) y de las campañas (`campaigns/`) salen en la biblioteca de medios del panel (fuentes `gametables.tables` y `gametables.campaigns`). Las dos fuentes declaran `ShowsMediaPreviews` (core#837), así que la biblioteca enseña sus miniaturas y las ofrece en «Elegir de la biblioteca».

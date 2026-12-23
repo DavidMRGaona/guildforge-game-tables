@@ -27,6 +27,7 @@ use App\Application\Modules\DTOs\NavigationItemDTO;
 use App\Application\Modules\DTOs\PagePrefixDTO;
 use App\Application\Modules\DTOs\PermissionDTO;
 use App\Application\Modules\DTOs\SlotRegistrationDTO;
+use App\Application\PeriodActivities\Contracts\PeriodActivitySourceInterface;
 use App\Application\PersonalData\Contracts\PersonalDataSourceInterface;
 use App\Application\Profiles\Contracts\ProfileSectionInterface;
 use App\Application\Profiles\Contracts\ProfileStatInterface;
@@ -174,6 +175,8 @@ use Modules\GameTables\Infrastructure\Observers\GameTableObserver;
 use Modules\GameTables\Infrastructure\Observers\GenreObserver;
 use Modules\GameTables\Infrastructure\Observers\ParticipantInformationObserver;
 use Modules\GameTables\Infrastructure\Observers\ParticipantStatusObserver;
+use Modules\GameTables\Infrastructure\PeriodActivities\CampaignSessionPeriodActivitySource;
+use Modules\GameTables\Infrastructure\PeriodActivities\TablePeriodActivitySource;
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\CampaignModel;
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\ContentWarningModel;
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\EventGameTableConfigModel;
@@ -1738,6 +1741,20 @@ final class GameTablesServiceProvider extends ModuleServiceProvider
         return [
             SessionActivitySource::class,
             CampaignActivitySource::class,
+        ];
+    }
+
+    /**
+     * Tables on their own and campaign sessions held in a period (core contract), with who played and
+     * who ran them, for the association's activity report.
+     *
+     * @return array<class-string<PeriodActivitySourceInterface>>
+     */
+    public function registerPeriodActivitySources(): array
+    {
+        return [
+            TablePeriodActivitySource::class,
+            CampaignSessionPeriodActivitySource::class,
         ];
     }
 
