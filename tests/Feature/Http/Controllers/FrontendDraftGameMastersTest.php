@@ -12,6 +12,7 @@ use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\GameMasterMode
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\GameSystemModel;
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\GameTableModel;
 use Modules\GameTables\Infrastructure\PersonalData\Sources\DirectorsPersonalDataSource;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\Modules\ModuleTestCase;
 
 /**
@@ -459,6 +460,68 @@ final class FrontendDraftGameMastersTest extends ModuleTestCase
 
         $this->save($rows, consent: true);
         $this->assertSame(1, $this->table->gameMasters()->where('email', 'mary@example.com')->count());
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function rolesOfACoDirector(): iterable
+    {
+        yield 'a co-director' => ['co_gm'];
+        // Saved as a co-director like any other
+        yield 'a second main row' => ['main'];
+    }
+
+    #[DataProvider('rolesOfACoDirector')]
+    public function test_an_account_sent_on_a_co_directors_row_does_not_spare_their_name_nor_email(string $role): void
+    {
+        $forged = ['user_id' => (string) Str::uuid(), 'is_name_public' => true, 'role' => $role];
+        $before = GameMasterModel::query()->count();
+        $errors = static fn (int $row): array => [
+            "game_masters.{$row}.first_name" => __('game-tables::messages.validation.co_director_first_name_required'),
+            "game_masters.{$row}.email" => __('game-tables::messages.validation.co_director_email_required'),
+        ];
+
+        $this->actingAs($this->author)
+            ->post('/mesas/crear', [
+                ...$this->tableData('Mesa nueva'),
+                'gm_gdpr_consent' => true,
+                'game_masters' => [$this->mainRow(), $forged],
+            ])
+            ->assertSessionHasErrors($errors(1));
+        $this->actingAs($this->author)
+            ->put("/mesas/mis-mesas/{$this->table->slug}", [
+                ...$this->tableData('Mesa corregida'),
+                'gm_gdpr_consent' => true,
+                'game_masters' => [...$this->rowsOnTheEditPage(), $forged],
+            ])
+            ->assertSessionHasErrors($errors(3));
+
+        $this->assertSame($before, GameMasterModel::query()->count());
+    }
+
+    public function test_the_authors_row_needs_only_their_account_wherever_it_comes(): void
+    {
+        $rows = $this->rowsOnTheEditPage();
+        $author = ['user_id' => $this->author->id, 'is_name_public' => true, 'role' => 'main'];
+
+        $this->save([$rows[1], $author, $rows[2]]);
+
+        $this->assertEqualsCanonicalizing([$this->authorRecord->id, $this->jane->id, $this->richard->id], $this->linkedIds($this->table));
+        $this->assertSame('jane@example.com', $this->jane->refresh()->email);
+    }
+
+    public function test_the_first_main_row_stays_the_authors_whatever_the_other_rows_carry(): void
+    {
+        $author = ['user_id' => $this->author->id, 'first_name' => 'John', 'custom_title' => 'Narrador', 'is_name_public' => true, 'role' => 'main'];
+        // A second main row: with an id, unlike the author's, it is the first one to be validated
+        $second = [...$this->coRow('Mary', 'Major', 'mary@example.com', '600 000 009', id: (string) Str::uuid()), 'custom_title' => 'Ayudante', 'role' => 'main'];
+
+        $this->save([$author, $second], consent: true);
+
+        $this->assertSame('Narrador', $this->authorRecord->refresh()->custom_title);
+        $added = $this->table->gameMasters()->where('role', 'co_gm')->sole();
+        $this->assertSame(['Mary', 'mary@example.com', 'Ayudante', null], [$added->first_name, $added->email, $added->custom_title, $added->user_id]);
     }
 
     private function erase(string $email): void
