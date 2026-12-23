@@ -831,7 +831,8 @@ final class CampaignInvitationServiceTest extends ModuleTestCase
         try {
             $this->service()->reject($token);
             $this->fail('Expected the deletion to fail');
-        } catch (RuntimeException) {
+        } catch (RuntimeException $exception) {
+            $this->assertSame('The database went away', $exception->getMessage());
         }
 
         $this->assertSame(0, $this->rejectionRows());
@@ -882,7 +883,8 @@ final class CampaignInvitationServiceTest extends ModuleTestCase
         try {
             $this->service()->reject($token);
             $this->fail('Expected the rejection record to fail');
-        } catch (RuntimeException) {
+        } catch (RuntimeException $exception) {
+            $this->assertSame('The database went away', $exception->getMessage());
         }
 
         $this->assertSame(0, $this->rejectionRows());
