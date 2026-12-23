@@ -18,6 +18,7 @@ use App\Application\Legal\DTOs\LegalMailNoticeDTO;
 use App\Application\Legal\Services\LegalMailNoticeRegistryInterface;
 use App\Application\Linking\Contracts\LinkableRecordSourceInterface;
 use App\Application\Mail\Content\Contracts\EditableMailInterface;
+use App\Application\Mail\Contracts\MailSubjectTitleSourceInterface;
 use App\Application\Mail\DTOs\MailCategoryDTO;
 use App\Application\Media\Contracts\MediaUsageSourceInterface;
 use App\Application\Messaging\Contracts\ConversationContextInterface;
@@ -163,6 +164,8 @@ use Modules\GameTables\Infrastructure\Listeners\NotifyOnCancellation;
 use Modules\GameTables\Infrastructure\Listeners\NotifyOnGuestRegistration;
 use Modules\GameTables\Infrastructure\Listeners\NotifyOnRegistration;
 use Modules\GameTables\Infrastructure\Listeners\NotifyOnWaitingListPromotion;
+use Modules\GameTables\Infrastructure\Mail\CampaignMailSubjectTitleSource;
+use Modules\GameTables\Infrastructure\Mail\GameTableMailSubjectTitleSource;
 use Modules\GameTables\Infrastructure\Mail\GameTablesMailCategories;
 use Modules\GameTables\Infrastructure\Media\CampaignMediaSource;
 use Modules\GameTables\Infrastructure\Media\GameTableMediaSource;
@@ -1739,6 +1742,16 @@ final class GameTablesServiceProvider extends ModuleServiceProvider
             SessionActivitySource::class,
             CampaignActivitySource::class,
         ];
+    }
+
+    /**
+     * What the tables and campaigns somebody muted are called now (core#1229). An older core never asks for it.
+     *
+     * @return list<class-string<MailSubjectTitleSourceInterface>>
+     */
+    public function registerMailSubjectTitleSources(): array
+    {
+        return [GameTableMailSubjectTitleSource::class, CampaignMailSubjectTitleSource::class];
     }
 
     /**
