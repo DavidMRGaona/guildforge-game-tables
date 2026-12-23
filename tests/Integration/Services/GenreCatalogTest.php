@@ -149,8 +149,9 @@ final class GenreCatalogTest extends ModuleTestCase
         try {
             $catalog->active();
             $this->fail('The first read should have failed');
-        } catch (RuntimeException) {
+        } catch (RuntimeException $exception) {
             // The caller decides what to do with it
+            $this->assertSame('The database is not reachable', $exception->getMessage());
         }
 
         $this->assertSame(['fantasy', 'horror', 'mystery'], $this->keys($catalog->active()));
