@@ -69,7 +69,7 @@ function toggleDraftsSection(): void {
             <Link
                 v-else-if="canCreate"
                 :href="createUrl"
-                class="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-primary-700 focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 focus:ring-offset-surface"
+                class="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-primary-700 focus:outline-hidden focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 focus:ring-offset-surface"
             >
                 <Plus class="h-4 w-4" aria-hidden="true" />
                 {{ t('gameTables.profile.created.createNew') }}
