@@ -79,6 +79,20 @@ final class PlayerPublicNameTest extends ModuleTestCase
         $this->assertStringNotContainsString('Ana Account', (string) $response->getContent());
     }
 
+    public function test_a_player_whose_public_name_is_only_special_spaces_goes_by_the_account_name(): void
+    {
+        $this->ana->forceFill(['display_name' => "\u{A0}\u{3000}"])->save();
+        $table = $this->table();
+        $row = $this->player($table, $this->ana, 'pending');
+        $campaign = $this->campaign();
+        app(CampaignRosterRepositoryInterface::class)->add(new CampaignId($campaign->id), $this->ana->id, CarbonImmutable::parse('2026-10-01 12:00:00', 'Europe/Madrid'));
+
+        $this->assertSame('Ana Account', app(NotificationRecipientResolverInterface::class)->getParticipantDisplayName($row->id));
+        $this->actingAs($this->director)->get('/campanas/mis-campanas/'.$campaign->id.'/plantilla')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->where('players.0.name', 'Ana Account'));
+    }
+
     public function test_the_roster_names_members_and_join_requests_by_their_public_name(): void
     {
         $campaign = $this->campaign();

@@ -14,6 +14,7 @@ use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\CampaignModel;
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\GameMasterModel;
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\GameSystemModel;
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\GameTableModel;
+use PHPUnit\Framework\Attributes\TestWith;
 use Tests\Support\Modules\ModuleTestCase;
 
 /**
@@ -66,6 +67,21 @@ final class GameMasterPublicNameTest extends ModuleTestCase
     {
         $table = $this->table('la-cripta');
         $this->attachToTable($table, $this->director($this->account('Ana Account', null), public: true));
+
+        $this->get('/mesas/la-cripta')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('table.gameMasters.0.displayName', 'Ana Account')
+                ->where('table.mainGameMasterName', 'Ana Account'));
+    }
+
+    #[TestWith(['   '])]
+    #[TestWith(["\u{A0}"])]
+    #[TestWith(["\t\u{A0}\u{3000} "])]
+    public function test_a_public_name_of_nothing_but_spaces_of_any_kind_counts_as_none(string $blank): void
+    {
+        $table = $this->table('la-cripta');
+        $this->attachToTable($table, $this->director($this->account('Ana Account', $blank), public: true));
 
         $this->get('/mesas/la-cripta')
             ->assertOk()
@@ -255,13 +271,15 @@ final class GameMasterPublicNameTest extends ModuleTestCase
         );
     }
 
-    public function test_a_director_shown_publicly_without_any_name_is_not_marked_public(): void
+    #[TestWith([''])]
+    #[TestWith(["\u{A0}"])]
+    public function test_a_director_shown_publicly_without_any_name_is_not_marked_public(string $firstName): void
     {
         $table = $this->table('la-cripta');
         $external = GameMasterModel::create([
             'id' => (string) Str::uuid(),
             'user_id' => null,
-            'first_name' => '',
+            'first_name' => $firstName,
             'last_name' => '',
             'role' => GameMasterRole::Main,
             'notify_by_email' => false,
