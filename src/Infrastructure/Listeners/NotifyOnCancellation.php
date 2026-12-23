@@ -47,6 +47,7 @@ final readonly class NotifyOnCancellation
             tableDate: $tableDate,
             tableLocation: $tableLocation,
             participantUserId: $event->userId,
+            participantId: $event->participantId,
         );
 
         $recipients = [];

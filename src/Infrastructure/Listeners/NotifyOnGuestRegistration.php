@@ -47,6 +47,7 @@ final readonly class NotifyOnGuestRegistration
             tableLocation: $tableLocation,
             role: $event->role,
             manageUrl: $manageUrl,
+            participantId: $event->participantId,
         ));
     }
 }
