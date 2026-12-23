@@ -7,6 +7,7 @@ namespace Modules\GameTables\Infrastructure\EventParticipants;
 use App\Application\EventParticipants\Contracts\EventParticipantSourceInterface;
 use App\Application\EventParticipants\DTOs\EventGuestDTO;
 use App\Application\EventParticipants\DTOs\EventParticipantsDTO;
+use DateTimeImmutable;
 use Modules\GameTables\Domain\Entities\Participant;
 use Modules\GameTables\Domain\Enums\ParticipantRole;
 use Modules\GameTables\Domain\Enums\ParticipantStatus;
@@ -21,8 +22,9 @@ use Modules\GameTables\Infrastructure\Surveys\TableSurveySubject;
  * a seat, with an account or as guests whose email is confirmed (the rule of a table's own survey),
  * and whoever directs each table with an account (local game masters plus the campaign's not
  * excluded from the session). Cancelled and draft tables never took place. A fixed number of
- * queries, whatever the number of tables. Anonymized and deactivated accounts are left out by the
- * core reader, which joins every source.
+ * queries, whatever the number of tables. Accounts go whatever their state: the core reader, which
+ * joins every source, sorts out the ones nobody can reach. Guests with a seat and no address to write to,
+ * erased or never right, go as a number (core#1173).
  */
 final readonly class GameTableEventParticipantSource implements EventParticipantSourceInterface
 {
@@ -77,6 +79,19 @@ final readonly class GameTableEventParticipantSource implements EventParticipant
                 ),
                 array_filter($players, TableSurveySubject::isReachableGuest(...)),
             )),
+            unidentified: count(array_filter($players, $this->isUnreachableGuest(...))),
         );
+    }
+
+    /**
+     * A guest whose registration is vouched for and who cannot be written to: the organisation added
+     * them with a mistyped address, or their data was erased once their retention period was over.
+     * One who never followed the link sent to them is not one.
+     */
+    private function isUnreachableGuest(Participant $player): bool
+    {
+        return $player->userId === null
+            && $player->emailConfirmedAt instanceof DateTimeImmutable
+            && ! TableSurveySubject::isReachableGuest($player);
     }
 }

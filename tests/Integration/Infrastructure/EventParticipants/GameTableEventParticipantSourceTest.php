@@ -5,7 +5,11 @@ declare(strict_types=1);
 namespace Modules\GameTables\Tests\Integration\Infrastructure\EventParticipants;
 
 use App\Application\EventParticipants\DTOs\EventGuestDTO;
+use App\Application\EventParticipants\Enums\EventParticipantsOutcome;
+use App\Application\EventParticipants\Services\EventParticipantsInterface;
 use App\Application\EventParticipants\Services\EventParticipantSourceRegistryInterface;
+use App\Application\PersonalData\Services\PersonalDataReaderInterface;
+use App\Domain\PersonalData\ValueObjects\PersonalDataSubject;
 use App\Infrastructure\Persistence\Eloquent\Models\EventModel;
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
 use Illuminate\Support\Str;
@@ -16,7 +20,10 @@ use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\GameMasterMode
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\GameSystemModel;
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\GameTableModel;
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\ParticipantModel;
+use Modules\GameTables\Infrastructure\PersonalData\NamedParticipants;
+use Modules\GameTables\Infrastructure\PersonalData\PersonalDataEraser;
 use Tests\Support\Modules\ModuleTestCase;
+use Tests\Support\SiteNotifications\AssertsNamedPeople;
 
 /**
  * Who took part in an event through its tables (core#1004): the players who confirmed, with an
@@ -24,6 +31,8 @@ use Tests\Support\Modules\ModuleTestCase;
  */
 final class GameTableEventParticipantSourceTest extends ModuleTestCase
 {
+    use AssertsNamedPeople;
+
     protected ?string $moduleName = 'game-tables';
 
     protected bool $autoEnableModule = true;
@@ -119,6 +128,65 @@ final class GameTableEventParticipantSourceTest extends ModuleTestCase
             [$morning->id, $evening->id],
             array_map(static fn (EventGuestDTO $guest): string => $guest->reference, $guests),
         );
+    }
+
+    /**
+     * Whoever has a seat and cannot be written to counts from the start (core#1173), so the figure of
+     * the event does not change once its guests' retention period is over.
+     */
+    public function test_guests_count_the_same_before_and_after_their_data_is_erased(): void
+    {
+        $table = $this->table();
+        $this->guest($table, 'jane@example.test', confirmed: true);
+        $this->guest($table, 'unconfirmed@example.test', confirmed: false);
+        $this->guest($table, 'not-an-address', confirmed: true);
+        $this->guest($table, 'cancelled@example.test', confirmed: true)->update(['status' => 'cancelled']);
+        $ana = UserModel::factory()->create();
+        $this->participant($table, $ana, 'player', 'confirmed');
+        $before = $this->source->participantsOf($this->event->id);
+
+        $this->app->make(PersonalDataEraser::class)->eraseGuests(ParticipantModel::query()->whereNull('user_id'));
+        $after = $this->source->participantsOf($this->event->id);
+
+        $this->assertSame([1, 1], [count($before->guests), $before->unidentified]);
+        $this->assertSame([0, 2], [count($after->guests), $after->unidentified]);
+        $this->assertSame([$ana->id], $after->userIds);
+    }
+
+    /** Their notices go with their data and their place does not: still somebody nobody can name */
+    public function test_a_guest_erased_by_request_leaves_the_notices_and_stays_in_the_total(): void
+    {
+        $table = $this->table();
+        $guest = $this->guest($table, 'jane@example.test', confirmed: true);
+        $this->guest($table, 'john@example.test', confirmed: true);
+        $named = NamedParticipants::reference($guest->id);
+        $this->keepNoticesNaming($named);
+        $attendance = fn (): array => [
+            ($read = $this->app->make(EventParticipantsInterface::class)->participantsOf($this->event->id))->outcome,
+            count($read->guests),
+            $read->unidentified,
+            $read->totalCount(),
+        ];
+        $this->assertSame([EventParticipantsOutcome::Read, 2, 0, 2], $attendance());
+
+        $erased = $this->app->make(PersonalDataReaderInterface::class)->eraseFor(PersonalDataSubject::forEmail('jane@example.test'));
+
+        $this->assertSame([], $erased->failedSources);
+        $this->assertNoNoticeNames($named);
+        $this->assertSame([EventParticipantsOutcome::Read, 1, 1, 2], $attendance());
+    }
+
+    /** An account whose registrations were erased still goes by its id: the core reader counts it */
+    public function test_an_erased_registration_of_an_account_is_not_a_guest(): void
+    {
+        $ana = UserModel::factory()->create();
+        $table = $this->table();
+        $this->participant($table, $ana, 'player', 'confirmed');
+        ParticipantModel::query()->where('user_id', $ana->id)->update(['email_confirmed_at' => now(), 'anonymized_at' => now()]);
+
+        $participants = $this->source->participantsOf($this->event->id);
+
+        $this->assertSame([[$ana->id], 0], [$participants->userIds, $participants->unidentified]);
     }
 
     public function test_whoever_directs_a_table_takes_part(): void
