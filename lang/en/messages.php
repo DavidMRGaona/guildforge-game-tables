@@ -27,7 +27,7 @@ return [
 
     'routes' => [
         'tables' => 'Game tables',
-        'tables_calendar' => 'Table calendar',
+        'tables_calendar' => 'Game table calendar',
         'campaigns' => 'Campaigns',
     ],
 
@@ -307,8 +307,8 @@ return [
         'inherited_badge' => '(inherited)',
         'excluded_badge' => '(excluded)',
         'inherited_from_campaign' => 'Inherited from the campaign',
-        'exclude_from_table' => 'Leave out of this table',
-        'exclude_from_table_help' => 'The director stays in the campaign but will not appear at this table',
+        'exclude_from_table' => 'Exclude from this table',
+        'exclude_from_table_help' => 'The game master stays in the campaign but will not appear at this table',
 
         // Image
         'image' => 'Image',
