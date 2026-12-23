@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace Modules\GameTables\Tests\Feature\Http\Controllers;
 
+use App\Domain\PersonalData\ValueObjects\PersonalDataSubject;
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\GameMasterModel;
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\GameSystemModel;
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\GameTableModel;
+use Modules\GameTables\Infrastructure\PersonalData\Sources\DirectorsPersonalDataSource;
 use Tests\Support\Modules\ModuleTestCase;
 
 /**
@@ -106,6 +108,7 @@ final class FrontendDraftGameMastersTest extends ModuleTestCase
                         'custom_title' => 'Narrador',
                         'is_name_public' => true,
                         'role' => 'main',
+                        'is_anonymized' => false,
                     ],
                     [
                         'id' => $this->jane->id,
@@ -117,6 +120,7 @@ final class FrontendDraftGameMastersTest extends ModuleTestCase
                         'custom_title' => 'Ayudante',
                         'is_name_public' => false,
                         'role' => 'co_gm',
+                        'is_anonymized' => false,
                     ],
                     [
                         'id' => $this->richard->id,
@@ -128,6 +132,7 @@ final class FrontendDraftGameMastersTest extends ModuleTestCase
                         'custom_title' => '',
                         'is_name_public' => true,
                         'role' => 'co_gm',
+                        'is_anonymized' => false,
                     ],
                 ]));
     }
@@ -152,6 +157,7 @@ final class FrontendDraftGameMastersTest extends ModuleTestCase
                     'custom_title' => '',
                     'is_name_public' => true,
                     'role' => 'main',
+                    'is_anonymized' => false,
                 ]]));
     }
 
@@ -349,6 +355,126 @@ final class FrontendDraftGameMastersTest extends ModuleTestCase
         $this->assertNull($this->jane->user_id);
         $this->assertSame('co_gm', $this->jane->role->value);
         $this->assertSame($this->author->id, $this->table->gameMasters()->where('role', 'main')->firstOrFail()->user_id);
+    }
+
+    public function test_a_draft_whose_co_director_erased_their_data_is_saved_without_asking_for_it(): void
+    {
+        $this->erase('jane@example.com');
+        $rows = $this->rowsOnTheEditPage();
+        $this->assertSame(['Invitado/a', '', true], [$rows[1]['first_name'], $rows[1]['email'], $rows[1]['is_anonymized']]);
+        $this->assertSame([false, false], [$rows[0]['is_anonymized'], $rows[2]['is_anonymized']]);
+
+        // Without the consent: nobody new is added
+        $this->save($rows);
+
+        $this->assertSame('Mesa corregida', $this->table->refresh()->title);
+        $this->assertSame([$this->authorRecord->id, $this->jane->id, $this->richard->id], $this->linkedIds($this->table));
+        $this->assertJaneIsErased();
+    }
+
+    public function test_nothing_typed_on_the_row_of_an_erased_co_director_is_validated_nor_kept(): void
+    {
+        // A form opened before the erasure, changed and saved after it
+        $rows = $this->rowsOnTheEditPage();
+        $this->erase('jane@example.com');
+        $rows[1] = [...$rows[1], 'email' => 'not an email', 'custom_title' => str_repeat('a', 101), 'is_name_public' => true, 'user_id' => $this->author->id];
+
+        $this->save($rows);
+
+        $this->assertSame([$this->authorRecord->id, $this->jane->id, $this->richard->id], $this->linkedIds($this->table));
+        $this->assertJaneIsErased();
+    }
+
+    public function test_an_erased_co_director_can_be_removed(): void
+    {
+        $this->erase('jane@example.com');
+        $rows = $this->rowsOnTheEditPage();
+        unset($rows[1]);
+
+        $this->save(array_values($rows));
+
+        $this->assertSame([$this->authorRecord->id, $this->richard->id], $this->linkedIds($this->table));
+        $this->assertNull(GameMasterModel::query()->find($this->jane->id));
+    }
+
+    public function test_the_browser_cannot_say_that_a_co_director_erased_their_data(): void
+    {
+        $rows = $this->rowsOnTheEditPage();
+        $rows[1] = [...$rows[1], 'email' => '', 'is_anonymized' => true];
+        $rows[] = [...$this->coRow('Invitado/a', '', '', ''), 'is_anonymized' => true];
+
+        $this->actingAs($this->author)
+            ->put("/mesas/mis-mesas/{$this->table->slug}", [
+                ...$this->tableData('Mesa corregida'),
+                'gm_gdpr_consent' => true,
+                'game_masters' => $rows,
+            ])
+            ->assertSessionHasErrors(['game_masters.1.email', 'game_masters.3.email'])
+            ->assertSessionDoesntHaveErrors(['game_masters.0.email', 'game_masters.2.email']);
+
+        $this->assertSame('jane@example.com', $this->jane->refresh()->email);
+    }
+
+    public function test_the_id_of_somebody_erased_on_another_table_still_needs_their_data(): void
+    {
+        $otherTable = $this->draftTable($this->author, 'otra-mesa');
+        $foreign = $this->record(['first_name' => 'Mary', 'email' => 'mary@example.com', 'role' => 'co_gm']);
+        $this->link($otherTable, $foreign, 1);
+        $this->erase('mary@example.com');
+        $row = $this->coRow('', '', '', '', id: $foreign->id);
+
+        $this->actingAs($this->author)
+            ->put("/mesas/mis-mesas/{$this->table->slug}", [
+                ...$this->tableData('Mesa corregida'),
+                'gm_gdpr_consent' => true,
+                'game_masters' => [...$this->rowsOnTheEditPage(), $row],
+            ])
+            ->assertSessionHasErrors([
+                'game_masters.3.first_name' => __('game-tables::messages.validation.co_director_first_name_required'),
+                'game_masters.3.email' => __('game-tables::messages.validation.co_director_email_required'),
+            ]);
+
+        // Nor when a table is created
+        $this->actingAs($this->author)
+            ->post('/mesas/crear', [
+                ...$this->tableData('Mesa nueva'),
+                'gm_gdpr_consent' => true,
+                'game_masters' => [$this->mainRow(), $row],
+            ])
+            ->assertSessionHasErrors(['game_masters.1.first_name', 'game_masters.1.email']);
+    }
+
+    public function test_adding_somebody_next_to_an_erased_co_director_still_asks_for_the_consent(): void
+    {
+        $this->erase('jane@example.com');
+        $rows = [...$this->rowsOnTheEditPage(), $this->coRow('Mary', 'Major', 'mary@example.com', '')];
+
+        $this->actingAs($this->author)
+            ->put("/mesas/mis-mesas/{$this->table->slug}", [
+                ...$this->tableData('Mesa corregida'),
+                'gm_gdpr_consent' => false,
+                'game_masters' => $rows,
+            ])
+            ->assertSessionHasErrors(['gm_gdpr_consent']);
+
+        $this->save($rows, consent: true);
+        $this->assertSame(1, $this->table->gameMasters()->where('email', 'mary@example.com')->count());
+    }
+
+    private function erase(string $email): void
+    {
+        app(DirectorsPersonalDataSource::class)->eraseFor(PersonalDataSubject::forEmail($email));
+    }
+
+    private function assertJaneIsErased(): void
+    {
+        $this->jane->refresh();
+
+        $this->assertTrue($this->jane->isAnonymized());
+        $this->assertSame(['Invitado/a', null, null, null, null, false, null], [
+            $this->jane->first_name, $this->jane->last_name, $this->jane->email, $this->jane->phone,
+            $this->jane->custom_title, $this->jane->is_name_public, $this->jane->user_id,
+        ]);
     }
 
     /**

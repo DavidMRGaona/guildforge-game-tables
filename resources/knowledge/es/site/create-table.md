@@ -52,6 +52,8 @@ Estos tres datos se aplican a todas las mesas que diriges.
 
 Para añadir a alguien que dirige contigo, pulsa **Añadir co-director de juego** y rellena su **Nombre** y su **Email** (obligatorios), y si quieres **Apellidos**, **Teléfono**, **Título personalizado** y **Mostrar nombre públicamente**. Los co-directores que añades desde la web figuran con esos datos, sin una cuenta del sitio vinculada. Al añadir alguno, marca **Confirmo que tengo el consentimiento de los co-directores para compartir sus datos personales (nombre, email y teléfono) en esta plataforma.** Para quitar uno, pulsa su papelera y confirma con **Eliminar**.
 
+Si un co-director borra sus datos, al editar la mesa sale como **Invitado/a**, con sus campos bloqueados. Puedes guardar la mesa sin rellenarlos o quitarlo. Para poner a alguien en su lugar, quítalo y añade otro co-director.
+
 ### Detalles
 
 | Campo | Qué poner |
