@@ -18,10 +18,17 @@ return [
         'tables' => 'Tables',
         'campaigns' => 'Campaigns',
         'game_systems' => 'Game systems',
+        'publishers' => 'Publishers',
         'content_warnings' => 'Content warnings',
         'genres' => 'Genres',
         'settings' => 'Tables',
         'config' => 'Configuration',
+    ],
+
+    'routes' => [
+        'tables' => 'Game tables',
+        'tables_calendar' => 'Table calendar',
+        'campaigns' => 'Campaigns',
     ],
 
     // Panel media library (core): origin and role of the images of tables and campaigns
@@ -99,6 +106,10 @@ return [
             'singular' => 'Game system',
             'plural' => 'Game systems',
         ],
+        'publisher' => [
+            'singular' => 'Publisher',
+            'plural' => 'Publishers',
+        ],
         'content_warning' => [
             'singular' => 'Content warning',
             'plural' => 'Content warnings',
@@ -120,6 +131,8 @@ return [
         'edit_campaign' => 'Edit campaign',
         'create_game_system' => 'Create game system',
         'edit_game_system' => 'Edit game system',
+        'create_publisher' => 'Create publisher',
+        'edit_publisher' => 'Edit publisher',
         'create_content_warning' => 'Create content warning',
         'edit_content_warning' => 'Edit content warning',
         'create_genre' => 'Create genre',
@@ -169,6 +182,7 @@ return [
         'color' => 'Colour',
         'usage' => 'Uses',
         'created_at' => 'Created',
+        // GameSystem fields
         'name' => 'Name',
         'slug' => 'Slug',
         'description' => 'Description',
@@ -178,9 +192,17 @@ return [
         'logo_url' => 'Logo',
         'website_url' => 'Website',
         'is_active' => 'Active',
+
+        // Publisher fields
+        'country' => 'Country',
+        'game_systems_count' => 'Systems',
+
+        // ContentWarning fields
         'label' => 'Label',
         'severity' => 'Severity',
         'icon' => 'Icon',
+
+        // GameTable fields
         'title' => 'Title',
         'game_system' => 'Game system',
         'campaign' => 'Campaign',
@@ -212,11 +234,13 @@ return [
         'registration_opens_at' => 'Registration opens',
         'registration_closes_at' => 'Registration closes',
         'registration_closes_at_help' => 'At the latest, the start of the table (or its end, if it admits registrations in play). Participants can always cancel only until the start.',
+        'auto_confirm' => 'Auto confirm',
         'accepts_registrations_in_progress' => 'Allow registrations during the session',
         'accepts_registrations_in_progress_help' => 'Admits registrations from the start to the end of the session, even if "Start" was not pressed, only with free seats: no waiting list and no cancellations',
         'delegates_registrations' => 'The director manages registrations',
         'delegates_registrations_help' => 'Directors with an account can see who registered and approve or reject pending requests on the website. Staff keep all their permissions.',
-        'auto_confirm' => 'Auto confirm',
+        'notification_email' => 'Notification email',
+        'notification_email_help' => 'Email address that gets the notices of registrations and cancellations',
         'is_published' => 'Published',
         'is_published_help' => 'Controls the public visibility of the table. Registrations open automatically based on configured dates.',
         'is_published_campaign_help' => 'Controls the public visibility of the campaign.',
@@ -225,6 +249,8 @@ return [
         'is_published_returned' => 'It was returned to its author, who has not sent it to review again yet.',
         'published_at' => 'Published date',
         'notes' => 'Notes',
+
+        // Campaign fields
         'schedule_notes' => 'Schedule notes',
         'session_count' => 'Session count',
         'session_count_help' => 'Total number of planned sessions. Leave empty if not defined.',
@@ -236,6 +262,8 @@ return [
         'accepts_new_players_help' => 'Indicates if the campaign is actively looking for new players.',
         'roster_access' => 'Who can request',
         'roster_access_help' => 'Who can ask to join the roster from the website.',
+
+        // Participant fields
         'user' => 'User',
         'participant_role' => 'Role',
         'participant_status' => 'Status',
@@ -276,9 +304,20 @@ return [
 
         // Game masters
         'game_masters' => 'Game masters',
+        'inherited_badge' => '(inherited)',
+        'excluded_badge' => '(excluded)',
+        'inherited_from_campaign' => 'Inherited from the campaign',
+        'exclude_from_table' => 'Leave out of this table',
+        'exclude_from_table_help' => 'The director stays in the campaign but will not appear at this table',
 
         // Image
         'image' => 'Image',
+
+        // Moderation fields
+        'frontend_creation_status' => 'Moderation status',
+        'moderation_notes' => 'Moderation notes',
+        'created_from_web' => 'Created from the website',
+        'rejection_reason' => 'Reason for the rejection',
     ],
 
     /*
@@ -309,6 +348,7 @@ return [
     'enums' => [
         'table_type' => [
             'one_shot' => 'One-shot',
+            'adventure' => 'Adventure',
             'campaign_session' => 'Campaign session',
             'demo' => 'Demo',
             'tutorial' => 'Tutorial',
@@ -421,6 +461,17 @@ return [
             'moderate' => 'Moderate',
             'severe' => 'Severe',
         ],
+        'creation_access_level' => [
+            'registered' => 'Registered users',
+            'role' => 'Users with a specific role',
+            'permission' => 'Users with a permission',
+        ],
+        'frontend_creation_status' => [
+            'draft' => 'Draft not sent',
+            'pending_review' => 'Pending review',
+            'approved' => 'Approved',
+            'rejected' => 'Rejected',
+        ],
         'language' => [
             'es' => 'Spanish',
             'en' => 'English',
@@ -491,6 +542,8 @@ return [
             'campaign_notifications' => 'Campaign notifications',
             'campaign_notifications_description' => 'Emails about campaign rosters. Rosters start empty: nothing is sent until someone uses them.',
             'limits' => 'Limits',
+            'frontend_creation' => 'Creation from the website',
+            'frontend_creation_description' => 'Lets users create tables and campaigns from the public website',
         ],
         'fields' => [
             'membership_enabled' => 'Early access for the :role role',
@@ -534,10 +587,29 @@ return [
             'guest_rate_per_minute' => 'Guest registrations per minute and connection',
             'guest_rate_per_hour' => 'Guest registrations per hour and connection',
             'duplicate_window_hours' => '"Possible duplicate" window (hours)',
+            // Frontend creation fields
+            'frontend_creation_enabled' => 'Allow creation from the website',
+            'frontend_creation_enabled_help' => 'Lets users create tables from the public website',
+            'allowed_content' => 'Allowed content',
+            'access_level' => 'Access level',
+            'access_level_help' => 'Who can create content from the website',
+            'allowed_roles' => 'Allowed roles',
+            'allowed_roles_help' => 'Only people with one of these roles can create from the website',
+            'required_permission' => 'Required permission',
+            'required_permission_help' => 'Only people with this permission can create from the website',
+            'publication_mode' => 'Publication mode',
+            'publication_mode_help' => 'How the tables created by users are published',
             'auto_publish_roles' => 'Roles that publish without review',
             'auto_publish_roles_help' => 'What people with any of these roles create on the site is published when they send it. Everybody else\'s goes to review.',
             'auto_publish_permissions' => 'Permissions that publish without review',
             'auto_publish_permissions_help' => 'What people with any of these permissions create is published without review too.',
+        ],
+        'validation' => [
+            'auto_publish_needs_one' => 'Choose at least one role or permission that publishes without review.',
+            'above_players_limit' => 'It cannot exceed the maximum players limit (:limit)',
+            'above_spectators_limit' => 'It cannot exceed the maximum spectators limit (:limit)',
+            'above_duration_limit' => 'It cannot exceed the maximum duration (:limit minutes)',
+            'min_above_max_players' => 'It cannot exceed the default maximum players (:limit)',
         ],
         'guest_confirmation_mode' => [
             'hold' => 'Holds the seat with a deadline',
@@ -547,12 +619,20 @@ return [
             'require_login' => 'Ask them to sign in',
             'allow_guest' => 'Allow as a guest unless that account is already registered',
         ],
-        'validation' => [
-            'auto_publish_needs_one' => 'Choose at least one role or permission that publishes without review.',
-            'above_players_limit' => 'It cannot exceed the maximum players limit (:limit)',
-            'above_spectators_limit' => 'It cannot exceed the maximum spectators limit (:limit)',
-            'above_duration_limit' => 'It cannot exceed the maximum duration (:limit minutes)',
-            'min_above_max_players' => 'It cannot exceed the default maximum players (:limit)',
+        'allowed_content' => [
+            'tables' => 'Tables only',
+            'campaigns' => 'Campaigns only',
+            'both' => 'Tables and campaigns',
+        ],
+        'access_level' => [
+            'registered' => 'Registered users',
+            'role' => 'Users with a specific role',
+            'permission' => 'Users with a specific permission',
+        ],
+        'publication_mode' => [
+            'auto' => 'Automatic publication',
+            'approval' => 'Needs approval',
+            'role_based' => 'Depending on the user\'s role',
         ],
     ],
 
@@ -650,16 +730,6 @@ return [
         'campaign_rejection_reason_placeholder' => 'Explain why this campaign is rejected...',
     ],
 
-    'notifications' => [
-        'table_cancelled' => 'Table cancelled successfully',
-        'table_approved' => 'Table approved successfully',
-        'table_rejected' => 'Table rejected successfully',
-        'campaign_approved' => 'Campaign approved successfully',
-        'campaign_rejected' => 'Campaign rejected successfully',
-        'status_already_changed' => 'The table is no longer in a status that allows this change',
-        'campaign_status_already_changed' => 'The campaign is no longer in a status that allows this change',
-    ],
-
     /*
     |--------------------------------------------------------------------------
     | Messages
@@ -740,9 +810,13 @@ return [
         'table_full' => 'The table is full',
         'spectators_full' => 'No spectator seats are left',
         'already_registered' => 'You are already registered for this table',
+        'guest_already_registered' => 'This email is already registered for this table',
+        'email_registered_as_guest' => 'There is already a registration with your email.',
+        'email_has_account' => 'This email belongs to an account. Sign in to register.',
         'members_only' => 'This table is only for the :role role',
         'invitation_only' => 'This table is by invitation only: the organisation registers the players',
         'campaign_roster_only' => 'Only for the campaign roster',
+        'guests_not_allowed' => 'This table does not allow guest registrations',
         'minimum_age' => 'You do not meet the minimum age requirement',
         'not_found' => 'Registration not found',
         'cannot_cancel' => 'Unable to cancel registration at this time',
@@ -750,10 +824,6 @@ return [
         'cannot_mark_no_show' => 'Only a confirmed participant can be marked as a no-show, once the table has started',
         'table_not_found' => 'Table not found',
         'campaign_not_found' => 'Campaign not found',
-        'guest_already_registered' => 'This email is already registered for this table',
-        'email_registered_as_guest' => 'There is already a registration with your email.',
-        'email_has_account' => 'This email belongs to an account. Sign in to register.',
-        'guests_not_allowed' => 'This table does not allow guest registrations',
         'invalid_token' => 'The cancellation link is invalid or has expired',
         'invalid_confirmation' => 'This link is no longer valid. If there are seats left, you can register again.',
         'confirmation_closed' => 'Registrations have already closed.',
@@ -765,9 +835,9 @@ return [
 
     'success' => [
         'registered' => 'You have successfully registered',
-        'cancelled' => 'Registration cancelled successfully',
         'waiting_list' => 'You have joined the waiting list (position :position). If a seat is freed before the table starts (or before registrations close, if that comes first), you will take it automatically and we will let you know by email.',
         'waiting_list_manual' => 'You have joined the waiting list (position :position). If a seat is freed before the table starts (or before registrations close, if that comes first), you will take it pending confirmation by the game master and we will let you know by email.',
+        'cancelled' => 'Registration cancelled successfully',
         'guest_email_confirmed' => 'Your registration is confirmed. We have sent you an email with the details.',
         'guest_email_already_confirmed' => 'Your registration was already confirmed.',
         'guest_email_confirmed_pending' => 'You have confirmed your email. Your registration is pending approval by the organisation: we will let you know by email.',
@@ -778,6 +848,21 @@ return [
         'guest_confirmation_sent' => 'We have sent you an email to confirm the registration. Confirm it before :deadline or the seat will be released.',
         'guest_confirmation_sent_waiting_list' => 'We have sent you an email to confirm the registration. Confirm it before :deadline to keep your place :position on the waiting list.',
         'guest_confirmation_sent_unguaranteed' => 'We have sent you an email to confirm the registration. Your seat is not guaranteed until you confirm it.',
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Filament Notifications
+    |--------------------------------------------------------------------------
+    */
+    'notifications' => [
+        'table_cancelled' => 'Table cancelled successfully',
+        'table_approved' => 'Table approved successfully',
+        'table_rejected' => 'Table rejected successfully',
+        'campaign_approved' => 'Campaign approved successfully',
+        'campaign_rejected' => 'Campaign rejected successfully',
+        'status_already_changed' => 'The table is no longer in a status that allows this change',
+        'campaign_status_already_changed' => 'The campaign is no longer in a status that allows this change',
     ],
 
     'game_system_deletion' => [
@@ -845,26 +930,15 @@ return [
     |--------------------------------------------------------------------------
     */
     'validation' => [
-        'first_name' => [
-            'required' => 'Name is required',
-            'max' => 'Name cannot exceed :max characters',
-        ],
-        'email' => [
-            'required' => 'Email is required',
-            'email' => 'Enter a valid email address',
-            'max' => 'Email cannot exceed :max characters',
-        ],
-        'phone' => [
-            'max' => 'Phone cannot exceed :max characters',
-        ],
-        'role' => [
-            'required' => 'You must select a role',
-            'in' => 'The selected role is invalid',
-        ],
-        'gdpr_consent' => [
-            'required' => 'You must accept the privacy policy',
-            'accepted' => 'You must accept the privacy policy',
-        ],
+        'invalid_role' => 'The selected role is not valid',
+        'notes_max' => 'The notes cannot be longer than 500 characters',
+        'first_name_required' => 'The name is required',
+        'first_name_max' => 'The name cannot be longer than 100 characters',
+        'email_required' => 'The email is required.',
+        'email_invalid' => 'The email is not valid.',
+        'invitation_consent_required' => 'Confirm that this person has given you permission to invite them.',
+        'phone_max' => 'The phone cannot be longer than 20 characters',
+        'gdpr_consent_required' => 'You must accept the privacy policy to continue',
         'title_required' => 'Title is required',
         'title_min' => 'Title must be at least 5 characters',
         'starts_at_future' => 'Start date must be in the future',
@@ -878,9 +952,6 @@ return [
         'campaign_required' => 'Choose the campaign of the session.',
         'location_or_online_url_required' => 'Give the location or the online session link.',
         'co_director_first_name_required' => 'The co-GM first name is required.',
-        'email_required' => 'The email is required.',
-        'email_invalid' => 'The email is not valid.',
-        'invitation_consent_required' => 'Confirm that this person has given you permission to invite them.',
         'co_director_email_required' => 'The co-GM email is required.',
         'co_directors_consent_required' => 'Confirm that you have the co-GMs\' consent.',
         'campaign_not_owned' => 'You can only link the table to a campaign you direct.',
@@ -1131,8 +1202,8 @@ return [
             'table_closed' => 'This table has already ended or been cancelled.',
         ],
         'success' => [
-            'approved' => "You approved :name's registration.",
-            'rejected' => "You rejected :name's request.",
+            'approved' => 'You approved :name\'s registration.',
+            'rejected' => 'You rejected :name\'s request.',
         ],
     ],
 

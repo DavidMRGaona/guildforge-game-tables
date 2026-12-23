@@ -134,11 +134,28 @@ return [
         'manage' => 'Manage registrations',
     ],
 
-    /*
-    |--------------------------------------------------------------------------
-    | Moderation Emails
-    |--------------------------------------------------------------------------
-    */
+    'table_cancelled' => [
+        'subject' => 'Table cancelled: :tableTitle',
+        'greeting' => 'Hello :name,',
+        'intro' => 'We are sorry to tell you that the table ":tableTitle" has been cancelled.',
+        'details' => 'Details of the cancelled table:',
+        'table_title' => 'Table',
+        'table_date' => 'Planned date',
+        'table_location' => 'Location',
+        'outro' => 'Sorry for the inconvenience. We hope to see you at future sessions.',
+    ],
+
+    'confirmation' => [
+        'subject' => 'Registration confirmed: :tableTitle',
+        'greeting' => 'Hello :name,',
+        'intro' => 'Your registration for the table ":tableTitle" has been confirmed.',
+        'table_title' => 'Table',
+        'table_date' => 'Date',
+        'table_location' => 'Location',
+        'view_table' => 'View table',
+        'outro' => 'See you at the session!',
+    ],
+
     'rejection' => [
         'subject' => 'Registration rejected: :tableTitle',
         'greeting' => 'Hello, :name!',
@@ -150,6 +167,11 @@ return [
         'outro' => 'We hope to see you at future games.',
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Moderation Emails
+    |--------------------------------------------------------------------------
+    */
     'moderation_submitted' => [
         'subject' => 'New table pending moderation: :tableTitle',
         'greeting' => 'Hello,',
@@ -319,7 +341,7 @@ return [
         'intro' => ':player has accepted your invitation and is now on the roster of the campaign ":campaignTitle".',
         'view_roster' => 'View roster',
     ],
-    // Mail categories in the "Avisos" tab of the account settings
+    // Mail categories in the «Avisos» tab of the account settings
     'categories' => [
         'section' => 'Game tables',
         'sign_ups' => [
