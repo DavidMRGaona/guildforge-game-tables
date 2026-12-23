@@ -234,10 +234,11 @@ final class FrontendCreateGameTableRequest extends FormRequest
             'game_masters' => ['nullable', 'array', 'min:1'],
             // Only a co-director without an account already on the edited table keeps its id (FrontendCreationService)
             'game_masters.*.id' => ['nullable', 'uuid'],
+            // Counts only on the author's row: any other is a director without an account
             'game_masters.*.user_id' => ['nullable', 'uuid'],
-            'game_masters.*.first_name' => $this->directorData(['required_without:game_masters.*.user_id', 'nullable', 'string', 'max:100']),
+            'game_masters.*.first_name' => $this->directorData(['string', 'max:100'], required: true),
             'game_masters.*.last_name' => $this->directorData(['nullable', 'string', 'max:100']),
-            'game_masters.*.email' => $this->directorData(['required_without:game_masters.*.user_id', 'nullable', 'email', 'max:255']),
+            'game_masters.*.email' => $this->directorData(['email', 'max:255'], required: true),
             'game_masters.*.phone' => $this->directorData(['nullable', 'string', 'max:30']),
             'game_masters.*.custom_title' => $this->directorData(['nullable', 'string', 'max:100']),
             'game_masters.*.is_name_public' => $this->directorData(['boolean']),
@@ -263,6 +264,8 @@ final class FrontendCreateGameTableRequest extends FormRequest
             'experience_level.required' => __('game-tables::messages.validation.experience_level_required'),
             'character_creation.required' => __('game-tables::messages.validation.character_creation_required'),
             'campaign_id.required_if' => __('game-tables::messages.validation.campaign_required'),
+            'game_masters.*.first_name.required' => __('game-tables::messages.validation.co_director_first_name_required'),
+            'game_masters.*.email.required' => __('game-tables::messages.validation.co_director_email_required'),
             'game_masters.*.first_name.required_without' => __('game-tables::messages.validation.co_director_first_name_required'),
             'game_masters.*.email.required_without' => __('game-tables::messages.validation.co_director_email_required'),
             'gm_gdpr_consent.accepted' => __('game-tables::messages.validation.co_directors_consent_required'),
@@ -336,15 +339,57 @@ final class FrontendCreateGameTableRequest extends FormRequest
      * was erased: nothing is asked for there and whatever was sent is dropped, since the record
      * takes no data again (FrontendCreationService keeps it as it is).
      *
+     * What is required of a director is not of the author, whose account says it.
+     *
      * @param  list<string>  $rules
      */
-    private function directorData(array $rules): NestedRules
+    private function directorData(array $rules, bool $required = false): NestedRules
     {
-        return Rule::forEach(function (mixed $value, string $attribute) use ($rules): array {
-            $id = $this->input(Str::beforeLast($attribute, '.').'.id');
+        return Rule::forEach(function (mixed $value, string $attribute) use ($rules, $required): array {
+            $row = Str::beforeLast($attribute, '.');
 
-            return in_array($id, $this->anonymizedCoDirectorIds(), true) ? ['exclude'] : $rules;
+            return match (true) {
+                in_array($this->input($row.'.id'), $this->anonymizedCoDirectorIds(), true) => ['exclude'],
+                ! $required => $rules,
+                $row === 'game_masters.'.$this->authorRow() => ["required_without:{$row}.user_id", 'nullable', ...$rules],
+                default => ['required', ...$rules],
+            };
         });
+    }
+
+    /**
+     * The directors in the order they were sent. Laravel puts the validated data together rule by
+     * rule, so a row with an id would come before the author's, which has none, and
+     * FrontendCreationService would take it for the author's.
+     *
+     * @param  array<int, string>|int|string|null  $key
+     */
+    public function validated($key = null, $default = null): mixed
+    {
+        $validated = parent::validated();
+        $sent = $this->input('game_masters');
+
+        if (is_array($validated['game_masters'] ?? null) && is_array($sent)) {
+            $validated['game_masters'] = array_replace(
+                array_intersect_key($sent, $validated['game_masters']),
+                $validated['game_masters'],
+            );
+        }
+
+        return data_get($validated, $key, $default);
+    }
+
+    /**
+     * The position of the author's row, the first main one, as FrontendCreationService tells it.
+     * Every other row is a co-director, a second main one too. Null when there is none.
+     */
+    private function authorRow(): int|string|null
+    {
+        $rows = $this->input('game_masters');
+
+        return is_array($rows)
+            ? array_find_key($rows, static fn (mixed $row): bool => is_array($row) && ($row['role'] ?? null) === GameMasterRole::Main->value)
+            : null;
     }
 
     /**
@@ -382,17 +427,10 @@ final class FrontendCreateGameTableRequest extends FormRequest
         $keptIds = $table instanceof GameTableModel
             ? app(FrontendCreationServiceInterface::class)->editableCoDirectorIds($table->id)
             : [];
-        $mainSeen = false;
+        $authorRow = $this->authorRow();
 
-        foreach ($rows as $row) {
-            if (! is_array($row)) {
-                continue;
-            }
-
-            // The first main row is the author (FrontendCreationService); any other row is a co-director
-            if (! $mainSeen && ($row['role'] ?? null) === GameMasterRole::Main->value) {
-                $mainSeen = true;
-
+        foreach ($rows as $position => $row) {
+            if (! is_array($row) || $position === $authorRow) {
                 continue;
             }
 
