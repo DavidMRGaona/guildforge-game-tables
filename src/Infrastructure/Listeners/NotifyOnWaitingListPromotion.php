@@ -69,6 +69,7 @@ final readonly class NotifyOnWaitingListPromotion
             confirmed: $event->confirmed,
             manageUrl: $manageUrl,
             participantUserId: $event->userId,
+            participantId: $event->participantId,
         ));
     }
 }

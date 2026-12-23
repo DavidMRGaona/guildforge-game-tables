@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\GameTables\Infrastructure\PersonalData;
 
+use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\CampaignModel;
@@ -17,6 +18,9 @@ use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\ParticipantSta
  * seats, statuses, places in the waiting list and who directs what do not change. The one place
  * that does it, for an erasure somebody asked for and for the guests' retention period alike.
  *
+ * The notices of other people that name a participant go with their data (NamedParticipants), so every
+ * caller runs in a transaction.
+ *
  * Query updates on purpose: nothing listens to these columns, and the rows stop naming anybody even
  * if a listener would fail.
  */
@@ -28,13 +32,18 @@ final readonly class PersonalDataEraser
      */
     public const array ORGANIZER_TEXTS = ['participant_information', 'online_url'];
 
+    public function __construct(private NamedParticipants $named) {}
+
     /**
      * Registrations of an account: they stay tied to it, since the core makes it anonymous.
      */
     public function eraseRegistrationsOf(string $userId): void
     {
-        $this->eraseRows(ParticipantModel::query()->where('user_id', $userId));
+        /** @var list<string> $ids */
+        $ids = ParticipantModel::query()->where('user_id', $userId)->pluck('id')->all();
+        $this->eraseRows(ParticipantModel::query()->whereKey($ids));
         ParticipantStatusLogModel::query()->where('participant_user_id', $userId)->whereNotNull('reason')->update(['reason' => null]);
+        $this->named->forget($ids);
     }
 
     /**
@@ -50,6 +59,8 @@ final readonly class PersonalDataEraser
             $this->eraseHistory(ParticipantStatusLogModel::query()->whereIn('participant_id', $chunk->all()));
             $erased += $this->eraseRows(ParticipantModel::query()->whereKey($chunk->all()));
         }
+
+        $this->named->forget(array_values($ids->all()));
 
         return $erased;
     }
@@ -120,10 +131,23 @@ final readonly class PersonalDataEraser
      */
     public function eraseLeftovers(): int
     {
-        return $this->eraseWrittenAgain(ParticipantModel::query())
+        /** @var list<string> $participants */
+        $participants = ParticipantModel::query()
+            ->whereNotNull('anonymized_at')
+            ->where(fn (Builder $any): Builder => $any
+                ->where(fn (Builder $guest): Builder => $guest->whereNull('user_id')->where($this->writtenAgain($this->blank(ParticipantModel::query(), false))))
+                ->orWhere(fn (Builder $own): Builder => $own->whereNotNull('user_id')->where($this->writtenAgain($this->blank(ParticipantModel::query(), true)))))
+            ->pluck('id')
+            ->all();
+
+        $erased = $this->eraseWrittenAgain(ParticipantModel::query())
             + $this->eraseWrittenAgain(GameMasterModel::query())
             + $this->eraseHistory(ParticipantStatusLogModel::query()
                 ->whereIn('participant_id', ParticipantModel::query()->whereNotNull('anonymized_at')->select('id')));
+        // With their name back on the row, a notice may have taken it
+        $this->named->forget($participants);
+
+        return $erased;
     }
 
     /**
@@ -166,17 +190,28 @@ final readonly class PersonalDataEraser
             $erased += (clone $rows)
                 ->whereNotNull('anonymized_at')
                 ->where('user_id', $ofAccounts ? '<>' : '=', null)
-                ->where(static function (Builder $written) use ($blank): void {
-                    foreach ($blank as $column => $value) {
-                        $value === null
-                            ? $written->orWhereNotNull($column)
-                            : $written->orWhereNull($column)->orWhere($column, '<>', $value);
-                    }
-                })
+                ->where($this->writtenAgain($blank))
                 ->update($blank);
         }
 
         return $erased;
+    }
+
+    /**
+     * That a row erased before holds somebody's data again.
+     *
+     * @param  array<string, string|null>  $blank  what it should hold
+     * @return Closure(Builder<covariant ParticipantModel|GameMasterModel>): void
+     */
+    private function writtenAgain(array $blank): Closure
+    {
+        return static function (Builder $written) use ($blank): void {
+            foreach ($blank as $column => $value) {
+                $value === null
+                    ? $written->orWhereNotNull($column)
+                    : $written->orWhereNull($column)->orWhere($column, '<>', $value);
+            }
+        };
     }
 
     /**

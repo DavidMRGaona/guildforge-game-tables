@@ -17,10 +17,12 @@ use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 use Modules\GameTables\Infrastructure\Mail\GameTablesMailCategories;
 use Modules\GameTables\Infrastructure\Mail\GameTablesMailSubjects;
+use Modules\GameTables\Notifications\Concerns\NamesAParticipant;
 use Modules\GameTables\Notifications\Concerns\ShowsOnSite;
 
 final class ParticipantCancelledNotification extends Notification implements HasMailCategory, HasMailSubject, HasSiteNotification, ShouldQueue
 {
+    use NamesAParticipant;
     use Queueable;
     use ShowsOnSite;
 
@@ -32,6 +34,8 @@ final class ParticipantCancelledNotification extends Notification implements Has
         private readonly ?string $tableLocation,
         // The participant's account (null for a guest), so anonymizing it forgets the notice
         public readonly ?string $participantUserId = null,
+        // Their registration, the only trace of a guest
+        public readonly ?string $participantId = null,
     ) {}
 
     public function mailCategory(): string
@@ -49,7 +53,7 @@ final class ParticipantCancelledNotification extends Notification implements Has
         $account = $this->account($notifiable);
         $name = $this->participantName !== '' ? $this->participantName : __('game-tables::notices.direction.someone');
 
-        return $account instanceof UserModel ? $this->siteNotice(
+        return $account instanceof UserModel && $this->namesSomebody() ? $this->siteNotice(
             $this->targets()->directedTable($account, $this->tableId, false),
             __('game-tables::notices.direction.cancelled', ['name' => $name, 'table' => $this->tableTitle]),
             $this->details($this->tableDate, $this->tableLocation),
@@ -57,6 +61,7 @@ final class ParticipantCancelledNotification extends Notification implements Has
             $this->directionGroup('table', $this->tableId),
             $this->participantUserId ?? null,
             $this->directionGroupedTitle($name, $this->tableTitle),
+            $this->namedPeople(),
         ) : null;
     }
 

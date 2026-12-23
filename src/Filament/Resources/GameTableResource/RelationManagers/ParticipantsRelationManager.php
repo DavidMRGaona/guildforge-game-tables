@@ -46,6 +46,7 @@ use Modules\GameTables\Domain\ValueObjects\GameTableId;
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\GameTableModel;
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\ParticipantModel;
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\ParticipantStatusLogModel;
+use Modules\GameTables\Infrastructure\PersonalData\NamedParticipants;
 use Modules\GameTables\Infrastructure\PersonalData\PersonalDataEraser;
 use Modules\GameTables\Infrastructure\Services\GameTableSettingsReader;
 use Throwable;
@@ -313,6 +314,8 @@ final class ParticipantsRelationManager extends RelationManager
 
             if ($deleted) {
                 $eraser->eraseHistory(ParticipantStatusLogModel::query()->whereKey($history));
+                // Nor the notices of other people that name them
+                app(NamedParticipants::class)->forget([(string) $record->getKey()]);
             }
 
             return $deleted;

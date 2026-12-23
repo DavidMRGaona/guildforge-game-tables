@@ -49,6 +49,7 @@ final readonly class NotifyOnRegistration
             role: $event->role,
             manageUrl: $manageUrl,
             participantUserId: $event->userId,
+            participantId: $event->participantId,
         ));
     }
 }

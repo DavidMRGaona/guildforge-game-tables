@@ -131,6 +131,10 @@ final readonly class ParticipantsPersonalDataSource implements PersonalDataSourc
 
     public function eraseFor(PersonalDataSubject $subject): PersonalDataErasureDTO
     {
+        // All of them first and by id: each step below forgets notices too, and whoever deletes one
+        // from the panel takes the registration before its notices
+        $this->registrationsOf($subject)->orderBy('id')->lockForUpdate()->pluck('id');
+
         if ($subject->userId() !== null) {
             $this->eraser->eraseRegistrationsOf($subject->userId());
         }
