@@ -23,8 +23,8 @@ use Modules\GameTables\Infrastructure\Surveys\TableSurveySubject;
  * and whoever directs each table with an account (local game masters plus the campaign's not
  * excluded from the session). Cancelled and draft tables never took place. A fixed number of
  * queries, whatever the number of tables. Accounts go whatever their state: the core reader, which
- * joins every source, sorts out the ones nobody can reach. Guests erased once their retention period
- * was over have no address to give, so they go as a number (core#1173).
+ * joins every source, sorts out the ones nobody can reach. Guests with a seat and no address to write to,
+ * erased or never right, go as a number (core#1173).
  */
 final readonly class GameTableEventParticipantSource implements EventParticipantSourceInterface
 {
@@ -79,18 +79,18 @@ final readonly class GameTableEventParticipantSource implements EventParticipant
                 ),
                 array_filter($players, TableSurveySubject::isReachableGuest(...)),
             )),
-            unidentified: count(array_filter($players, $this->isErasedGuest(...))),
+            unidentified: count(array_filter($players, $this->isUnreachableGuest(...))),
         );
     }
 
     /**
-     * A guest whose name and address were erased and who could be reached before: with their email
-     * confirmed. An erased registration of an account keeps its id, so it is not one of them.
+     * A guest whose registration is vouched for and who cannot be written to: the organisation added
+     * them with a mistyped address, or their data was erased once their retention period was over.
+     * One who never followed the link sent to them is not one.
      */
-    private function isErasedGuest(Participant $player): bool
+    private function isUnreachableGuest(Participant $player): bool
     {
         return $player->userId === null
-            && $player->anonymizedAt instanceof DateTimeImmutable
             && $player->emailConfirmedAt instanceof DateTimeImmutable
             && ! TableSurveySubject::isReachableGuest($player);
     }

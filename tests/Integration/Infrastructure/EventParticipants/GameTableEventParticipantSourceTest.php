@@ -123,13 +123,15 @@ final class GameTableEventParticipantSourceTest extends ModuleTestCase
     }
 
     /**
-     * The attendance of a past event is the same after its guests' retention period is over (core#1173).
+     * Whoever has a seat and cannot be written to counts from the start (core#1173), so the figure of
+     * the event does not change once its guests' retention period is over.
      */
-    public function test_erased_guests_go_on_counting_only_if_they_counted_before(): void
+    public function test_guests_count_the_same_before_and_after_their_data_is_erased(): void
     {
         $table = $this->table();
         $this->guest($table, 'jane@example.test', confirmed: true);
         $this->guest($table, 'unconfirmed@example.test', confirmed: false);
+        $this->guest($table, 'not-an-address', confirmed: true);
         $this->guest($table, 'cancelled@example.test', confirmed: true)->update(['status' => 'cancelled']);
         $ana = UserModel::factory()->create();
         $this->participant($table, $ana, 'player', 'confirmed');
@@ -138,8 +140,8 @@ final class GameTableEventParticipantSourceTest extends ModuleTestCase
         $this->app->make(PersonalDataEraser::class)->eraseGuests(ParticipantModel::query()->whereNull('user_id'));
         $after = $this->source->participantsOf($this->event->id);
 
-        $this->assertSame([1, 0], [count($before->guests), $before->unidentified]);
-        $this->assertSame([0, 1], [count($after->guests), $after->unidentified]);
+        $this->assertSame([1, 1], [count($before->guests), $before->unidentified]);
+        $this->assertSame([0, 2], [count($after->guests), $after->unidentified]);
         $this->assertSame([$ana->id], $after->userIds);
     }
 
