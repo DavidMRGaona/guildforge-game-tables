@@ -89,7 +89,7 @@ final class FrontendTableFormDataTest extends ModuleTestCase
 
         // Each director's row: the inputs of GameMasterSection
         foreach (['id', 'first_name', 'last_name', 'email', 'phone', 'custom_title', 'is_name_public', 'role', 'user_id'] as $field) {
-            $this->assertStringContainsString("'game_masters.*.{$field}' => [", $request, $field);
+            $this->assertStringContainsString("'game_masters.*.{$field}' => ", $request, $field);
         }
     }
 

@@ -32,6 +32,8 @@ interface Props {
     modelValue: GameMaster[];
     currentUser: CurrentUser;
     gdprConsent?: boolean;
+    /** Ids of the co-directors whose data was erased: shown as a guest, locked, and only removable */
+    anonymizedIds?: string[];
     disabled?: boolean;
     error?: string | undefined;
     /** Errors of each director's fields (`game_masters.<i>.<field>`, `i` in the full list) and of `gm_gdpr_consent`;
@@ -41,6 +43,7 @@ interface Props {
 
 const props = withDefaults(defineProps<Props>(), {
     gdprConsent: false,
+    anonymizedIds: () => [],
     disabled: false,
     error: undefined,
     errors: () => ({}),
@@ -80,11 +83,33 @@ watch(
 // Main GM (current user, always first)
 const mainGm = computed(() => props.modelValue.find((gm) => gm.role === 'main'));
 
-// Additional GMs
-const additionalGms = computed(() => props.modelValue.filter((gm) => gm.role !== 'main'));
+// Whether this co-director's data was erased (their record takes no data again)
+function isAnonymized(gm: GameMaster): boolean {
+    return gm.id !== undefined && props.anonymizedIds.includes(gm.id);
+}
 
-// GDPR consent is required when there are additional GMs
-const showGdprConsent = computed(() => additionalGms.value.length > 0);
+// Additional GMs. One whose data was erased is drawn as a guest: the form may have been opened before
+// it was, and still hold what they were called
+const additionalGms = computed(() =>
+    props.modelValue
+        .filter((gm) => gm.role !== 'main')
+        .map((gm) =>
+            isAnonymized(gm)
+                ? {
+                      ...gm,
+                      first_name: t('gameTables.create.gameMasters.anonymizedName'),
+                      last_name: '',
+                      email: '',
+                      phone: '',
+                      custom_title: '',
+                      anonymized: true,
+                  }
+                : { ...gm, anonymized: false }
+        )
+);
+
+// GDPR consent is required when there are additional GMs whose data is still kept
+const showGdprConsent = computed(() => additionalGms.value.some((gm) => !gm.anonymized));
 
 // Position in the full list of the main GM and of each additional GM: the errors are keyed by it
 const mainGmIndex = computed(() => props.modelValue.findIndex((gm) => gm.role === 'main'));
@@ -368,6 +393,10 @@ function cancelRemoveGm(): void {
                     </button>
                 </div>
 
+                <p v-if="gm.anonymized" class="mb-4 text-sm text-base-secondary">
+                    {{ t('gameTables.create.gameMasters.anonymizedNotice') }}
+                </p>
+
                 <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <!-- First name -->
                     <div>
@@ -376,7 +405,7 @@ function cancelRemoveGm(): void {
                             class="block text-sm font-medium text-base-secondary mb-1"
                         >
                             {{ t('gameTables.create.gameMasters.firstName') }}
-                            <span class="text-error">*</span>
+                            <span v-if="!gm.anonymized" class="text-error">*</span>
                         </label>
                         <input
                             :id="fieldId(fullIndexOf(index), 'first_name')"
@@ -385,7 +414,7 @@ function cancelRemoveGm(): void {
                             :aria-invalid="!!fieldError(fullIndexOf(index), 'first_name')"
                             :aria-describedby="errorId(fullIndexOf(index), 'first_name')"
                             :value="gm.first_name"
-                            :disabled="disabled"
+                            :disabled="disabled || gm.anonymized"
                             :class="fieldStateClass(!!fieldError(fullIndexOf(index), 'first_name'))"
                             class="w-full rounded-md border bg-surface px-3 py-2 text-sm text-base-primary placeholder-base-muted focus:outline-none focus:ring-1 disabled:opacity-50"
                             @input="
@@ -420,7 +449,7 @@ function cancelRemoveGm(): void {
                             :aria-invalid="!!fieldError(fullIndexOf(index), 'last_name')"
                             :aria-describedby="errorId(fullIndexOf(index), 'last_name')"
                             :value="gm.last_name"
-                            :disabled="disabled"
+                            :disabled="disabled || gm.anonymized"
                             :class="fieldStateClass(!!fieldError(fullIndexOf(index), 'last_name'))"
                             class="w-full rounded-md border bg-surface px-3 py-2 text-sm text-base-primary placeholder-base-muted focus:outline-none focus:ring-1 disabled:opacity-50"
                             @input="
@@ -447,7 +476,7 @@ function cancelRemoveGm(): void {
                             class="block text-sm font-medium text-base-secondary mb-1"
                         >
                             {{ t('gameTables.create.gameMasters.email') }}
-                            <span class="text-error">*</span>
+                            <span v-if="!gm.anonymized" class="text-error">*</span>
                         </label>
                         <input
                             :id="fieldId(fullIndexOf(index), 'email')"
@@ -456,7 +485,7 @@ function cancelRemoveGm(): void {
                             :aria-invalid="!!fieldError(fullIndexOf(index), 'email')"
                             :aria-describedby="errorId(fullIndexOf(index), 'email')"
                             :value="gm.email"
-                            :disabled="disabled"
+                            :disabled="disabled || gm.anonymized"
                             :class="fieldStateClass(!!fieldError(fullIndexOf(index), 'email'))"
                             class="w-full rounded-md border bg-surface px-3 py-2 text-sm text-base-primary placeholder-base-muted focus:outline-none focus:ring-1 disabled:opacity-50"
                             @input="
@@ -491,8 +520,12 @@ function cancelRemoveGm(): void {
                             :aria-invalid="!!fieldError(fullIndexOf(index), 'phone')"
                             :aria-describedby="errorId(fullIndexOf(index), 'phone')"
                             :value="gm.phone"
-                            :placeholder="t('gameTables.create.gameMasters.phonePlaceholder')"
-                            :disabled="disabled"
+                            :placeholder="
+                                gm.anonymized
+                                    ? ''
+                                    : t('gameTables.create.gameMasters.phonePlaceholder')
+                            "
+                            :disabled="disabled || gm.anonymized"
                             :class="fieldStateClass(!!fieldError(fullIndexOf(index), 'phone'))"
                             class="w-full rounded-md border bg-surface px-3 py-2 text-sm text-base-primary placeholder-base-muted focus:outline-none focus:ring-1 disabled:opacity-50"
                             @input="
@@ -527,8 +560,12 @@ function cancelRemoveGm(): void {
                             :aria-invalid="!!fieldError(fullIndexOf(index), 'custom_title')"
                             :aria-describedby="errorId(fullIndexOf(index), 'custom_title')"
                             :value="gm.custom_title"
-                            :placeholder="t('gameTables.create.gameMasters.customTitlePlaceholder')"
-                            :disabled="disabled"
+                            :placeholder="
+                                gm.anonymized
+                                    ? ''
+                                    : t('gameTables.create.gameMasters.customTitlePlaceholder')
+                            "
+                            :disabled="disabled || gm.anonymized"
                             :class="
                                 fieldStateClass(!!fieldError(fullIndexOf(index), 'custom_title'))
                             "
@@ -555,7 +592,7 @@ function cancelRemoveGm(): void {
                         <FormToggle
                             :model-value="gm.is_name_public"
                             :label="t('gameTables.create.gameMasters.showNamePublicly')"
-                            :disabled="disabled"
+                            :disabled="disabled || gm.anonymized"
                             @update:model-value="
                                 updateAdditionalGm(index, 'is_name_public', $event)
                             "

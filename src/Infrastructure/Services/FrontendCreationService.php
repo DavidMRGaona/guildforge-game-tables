@@ -666,6 +666,14 @@ final readonly class FrontendCreationService implements FrontendCreationServiceI
             ->all());
     }
 
+    public function anonymizedCoDirectorIds(string $tableId): array
+    {
+        return array_values($this->localGameMasters($tableId)
+            ->filter(fn (GameMasterModel $gm): bool => $this->isEditableCoDirector($gm) && $gm->isAnonymized())
+            ->map(fn (GameMasterModel $gm): string => (string) $gm->id)
+            ->all());
+    }
+
     public function getAuthorGameMasterProfile(string $authorId): array
     {
         $record = $this->authorsSharedRecord($authorId);
@@ -1072,8 +1080,10 @@ final readonly class FrontendCreationService implements FrontendCreationServiceI
      *
      * On an edit ($tableId given) a row keeps its `id` only when it names a co-director without an
      * account already on this table, so the same record is updated; any other id is dropped and the
-     * row becomes a new director. The table's directors the form does not show (another account,
-     * or a main director other than the author, both linked by staff) are added back unchanged.
+     * row becomes a new director. The row of a co-director whose data was erased only keeps their
+     * record in its place: nothing it carries is read. The table's directors the form does not show
+     * (another account, or a main director other than the author, both linked by staff) are added
+     * back unchanged.
      *
      * @param  array<int, array<string, mixed>>  $rows
      * @return non-empty-list<array<string, mixed>> the author's main row first
@@ -1081,8 +1091,7 @@ final readonly class FrontendCreationService implements FrontendCreationServiceI
     private function authorOwnedRows(array $rows, string $authorId, ?string $tableId = null): array
     {
         $local = $tableId !== null ? $this->localGameMasters($tableId) : null;
-        $editableIds = $local?->filter(fn (GameMasterModel $gm): bool => $this->isEditableCoDirector($gm))
-            ->modelKeys() ?? [];
+        $editable = $local?->filter(fn (GameMasterModel $gm): bool => $this->isEditableCoDirector($gm))->keyBy('id');
         $authorRow = null;
         $coRows = [];
 
@@ -1098,7 +1107,13 @@ final readonly class FrontendCreationService implements FrontendCreationServiceI
                 continue;
             }
 
-            if (! in_array($row['id'] ?? null, $editableIds, true)) {
+            $record = isset($row['id']) ? $editable?->get($row['id']) : null;
+            if ($record instanceof GameMasterModel && $record->isAnonymized()) {
+                $coRows[] = $this->unchangedRow($record);
+
+                continue;
+            }
+            if ($record === null) {
                 unset($row['id']);
             }
             // A second main row is a co-director like any other
@@ -1116,12 +1131,21 @@ final readonly class FrontendCreationService implements FrontendCreationServiceI
 
         foreach ($local ?? [] as $gm) {
             if (! $this->isEditableCoDirector($gm) && ! $this->isAuthorsMainRecord($gm, $authorId)) {
-                // The same values: the record is kept linked and left as it is
-                $result[] = ['id' => $gm->id, 'user_id' => $gm->user_id, 'first_name' => $gm->first_name, 'email' => $gm->email];
+                $result[] = $this->unchangedRow($gm);
             }
         }
 
         return $result;
+    }
+
+    /**
+     * The same values: the record is kept linked and left as it is.
+     *
+     * @return array{id: string, user_id: string|null, first_name: string|null, email: string|null}
+     */
+    private function unchangedRow(GameMasterModel $gm): array
+    {
+        return ['id' => $gm->id, 'user_id' => $gm->user_id, 'first_name' => $gm->first_name, 'email' => $gm->email];
     }
 
     /**
@@ -1146,7 +1170,7 @@ final readonly class FrontendCreationService implements FrontendCreationServiceI
     }
 
     /**
-     * @return array{id: string|null, user_id: string|null, first_name: string, last_name: string, email: string, phone: string, custom_title: string, is_name_public: bool, role: string}
+     * @return array{id: string|null, user_id: string|null, first_name: string, last_name: string, email: string, phone: string, custom_title: string, is_name_public: bool, role: string, is_anonymized: bool}
      */
     private function editableRow(GameMasterModel $gm): array
     {
@@ -1160,6 +1184,7 @@ final readonly class FrontendCreationService implements FrontendCreationServiceI
             'custom_title' => $gm->custom_title ?? '',
             'is_name_public' => (bool) $gm->is_name_public,
             'role' => $gm->role->value,
+            'is_anonymized' => $gm->isAnonymized(),
         ];
     }
 
@@ -1168,7 +1193,7 @@ final readonly class FrontendCreationService implements FrontendCreationServiceI
      * create form: the first word of the account name, then the rest; custom title, phone and name
      * visibility from their shared record).
      *
-     * @return array{id: string|null, user_id: string|null, first_name: string, last_name: string, email: string, phone: string, custom_title: string, is_name_public: bool, role: string}
+     * @return array{id: string|null, user_id: string|null, first_name: string, last_name: string, email: string, phone: string, custom_title: string, is_name_public: bool, role: string, is_anonymized: bool}
      */
     private function newAuthorRow(string $authorId): array
     {
@@ -1184,6 +1209,7 @@ final readonly class FrontendCreationService implements FrontendCreationServiceI
             // Saving writes them to the author's shared record: they start from it
             ...$this->getAuthorGameMasterProfile($authorId),
             'role' => GameMasterRole::Main->value,
+            'is_anonymized' => false,
         ];
     }
 

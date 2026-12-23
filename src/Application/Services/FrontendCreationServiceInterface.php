@@ -130,9 +130,10 @@ interface FrontendCreationServiceInterface
      * The directors of a draft as its author edits them on the web: the author as main director
      * (their own record on the table, or a new row from their account) and the co-directors without
      * an account, in order. Directors with another account (only staff link them) are left out and
-     * kept as they are on save.
+     * kept as they are on save. `is_anonymized` marks a co-director whose data was erased: the form
+     * shows them as a guest and only lets the author remove them.
      *
-     * @return list<array{id: string|null, user_id: string|null, first_name: string, last_name: string, email: string, phone: string, custom_title: string, is_name_public: bool, role: string}>
+     * @return list<array{id: string|null, user_id: string|null, first_name: string, last_name: string, email: string, phone: string, custom_title: string, is_name_public: bool, role: string, is_anonymized: bool}>
      */
     public function getDraftGameMasters(string $tableId, string $authorId): array;
 
@@ -143,6 +144,14 @@ interface FrontendCreationServiceInterface
      * @return list<string>
      */
     public function editableCoDirectorIds(string $tableId): array;
+
+    /**
+     * The ones of editableCoDirectorIds() whose data was erased: a save keeps their record as it is,
+     * whatever the row carries, or removes it when the row is gone.
+     *
+     * @return list<string>
+     */
+    public function anonymizedCoDirectorIds(string $tableId): array;
 
     /**
      * The author's own values as main director, kept on the director record every table they

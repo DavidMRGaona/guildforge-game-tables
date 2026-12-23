@@ -359,6 +359,8 @@ export interface EditableGameMaster {
     custom_title: string;
     is_name_public: boolean;
     role: 'main' | 'co_gm';
+    /** Their data was erased: the form shows a guest and only lets the author remove them */
+    is_anonymized: boolean;
 }
 
 /**

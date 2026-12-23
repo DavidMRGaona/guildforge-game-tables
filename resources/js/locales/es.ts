@@ -491,6 +491,9 @@ export default {
                 addGm: 'Añadir co-director',
                 addGmLong: 'Añadir co-director de juego',
                 cogmNumber: 'Co-director #{n}',
+                anonymizedName: 'Invitado/a',
+                anonymizedNotice:
+                    'Esta persona borró sus datos y no se pueden volver a escribir. Puedes dejarla así o quitarla. Para poner a alguien en su lugar, quítala y añade otro co-director.',
                 firstName: 'Nombre',
                 lastName: 'Apellidos',
                 email: 'Email',

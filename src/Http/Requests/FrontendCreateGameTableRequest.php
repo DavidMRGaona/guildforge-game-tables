@@ -12,6 +12,7 @@ use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Str;
+use Illuminate\Validation\NestedRules;
 use Illuminate\Validation\Rule;
 use Modules\GameTables\Application\Services\EventGameTableConfigServiceInterface;
 use Modules\GameTables\Application\Services\FrontendCreationServiceInterface;
@@ -47,6 +48,9 @@ final class FrontendCreateGameTableRequest extends FormRequest
     private ?array $allowedCampaignIds = null;
 
     private ?RedirectResponse $lockedAuthorRedirect = null;
+
+    /** @var list<string>|null */
+    private ?array $anonymizedCoDirectorIds = null;
 
     /**
      * Runs before validation: the author of a table that is no longer theirs to change gets the
@@ -97,7 +101,7 @@ final class FrontendCreateGameTableRequest extends FormRequest
     }
 
     /**
-     * @return array<string, array<int, mixed>>
+     * @return array<string, array<int, mixed>|NestedRules>
      */
     public function rules(): array
     {
@@ -231,12 +235,12 @@ final class FrontendCreateGameTableRequest extends FormRequest
             // Only a co-director without an account already on the edited table keeps its id (FrontendCreationService)
             'game_masters.*.id' => ['nullable', 'uuid'],
             'game_masters.*.user_id' => ['nullable', 'uuid'],
-            'game_masters.*.first_name' => ['required_without:game_masters.*.user_id', 'nullable', 'string', 'max:100'],
-            'game_masters.*.last_name' => ['nullable', 'string', 'max:100'],
-            'game_masters.*.email' => ['required_without:game_masters.*.user_id', 'nullable', 'email', 'max:255'],
-            'game_masters.*.phone' => ['nullable', 'string', 'max:30'],
-            'game_masters.*.custom_title' => ['nullable', 'string', 'max:100'],
-            'game_masters.*.is_name_public' => ['boolean'],
+            'game_masters.*.first_name' => $this->directorData(['required_without:game_masters.*.user_id', 'nullable', 'string', 'max:100']),
+            'game_masters.*.last_name' => $this->directorData(['nullable', 'string', 'max:100']),
+            'game_masters.*.email' => $this->directorData(['required_without:game_masters.*.user_id', 'nullable', 'email', 'max:255']),
+            'game_masters.*.phone' => $this->directorData(['nullable', 'string', 'max:30']),
+            'game_masters.*.custom_title' => $this->directorData(['nullable', 'string', 'max:100']),
+            'game_masters.*.is_name_public' => $this->directorData(['boolean']),
             'game_masters.*.role' => ['required', 'string', Rule::in(GameMasterRole::values())],
             // Asked only when the save adds a co-director: the ones already on the table were consented to
             'gm_gdpr_consent' => [Rule::when(fn (): bool => $this->addsCoDirector(), ['accepted'], ['nullable', 'boolean'])],
@@ -325,6 +329,40 @@ final class FrontendCreateGameTableRequest extends FormRequest
         }
 
         return $this->allowedCampaignIds = $campaignIds;
+    }
+
+    /**
+     * The rules of a director's field, except on the row of a co-director of this table whose data
+     * was erased: nothing is asked for there and whatever was sent is dropped, since the record
+     * takes no data again (FrontendCreationService keeps it as it is).
+     *
+     * @param  list<string>  $rules
+     */
+    private function directorData(array $rules): NestedRules
+    {
+        return Rule::forEach(function (mixed $value, string $attribute) use ($rules): array {
+            $id = $this->input(Str::beforeLast($attribute, '.').'.id');
+
+            return in_array($id, $this->anonymizedCoDirectorIds(), true) ? ['exclude'] : $rules;
+        });
+    }
+
+    /**
+     * Told by the records of the table being edited, never by the form (none on create)
+     *
+     * @return list<string>
+     */
+    private function anonymizedCoDirectorIds(): array
+    {
+        if ($this->anonymizedCoDirectorIds !== null) {
+            return $this->anonymizedCoDirectorIds;
+        }
+
+        $table = $this->editableTable();
+
+        return $this->anonymizedCoDirectorIds = $table instanceof GameTableModel
+            ? app(FrontendCreationServiceInterface::class)->anonymizedCoDirectorIds($table->id)
+            : [];
     }
 
     /**

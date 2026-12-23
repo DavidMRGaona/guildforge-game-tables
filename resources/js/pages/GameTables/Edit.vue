@@ -249,6 +249,11 @@ const form = useForm({
     gm_gdpr_consent: false,
 });
 
+// Co-directors whose data was erased, as the server tells it: never part of what the form sends
+const anonymizedDirectorIds = computed(() =>
+    props.gameMasters.flatMap((gm) => (gm.is_anonymized && gm.id !== null ? [gm.id] : []))
+);
+
 // The link the form was opened with, sent along with it (it is no field of it): the server tells one
 // nobody touched here, and leaves it as it is stored by then
 const loadedOnlineUrl = props.table.online_url ?? '';
@@ -856,6 +861,7 @@ function cancel(): void {
                                 v-model="form.game_masters"
                                 v-model:gdpr-consent="form.gm_gdpr_consent"
                                 :current-user="props.currentUser"
+                                :anonymized-ids="anonymizedDirectorIds"
                                 :disabled="form.processing"
                                 :error="form.errors.game_masters"
                                 :errors="gameMasterErrors"

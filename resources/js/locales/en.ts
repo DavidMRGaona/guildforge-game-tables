@@ -491,6 +491,9 @@ export default {
                 addGm: 'Add co-GM',
                 addGmLong: 'Add co-game master',
                 cogmNumber: 'Co-GM #{n}',
+                anonymizedName: 'Guest',
+                anonymizedNotice:
+                    'This person deleted their data and it cannot be entered again. You can leave them as they are or remove them. To put somebody in their place, remove them and add another co-GM.',
                 firstName: 'First name',
                 lastName: 'Last name',
                 email: 'Email',
