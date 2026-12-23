@@ -21,6 +21,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\Pivot;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Modules\GameTables\Domain\Enums\CharacterCreation;
 use Modules\GameTables\Domain\Enums\ExperienceLevel;
@@ -31,6 +32,7 @@ use Modules\GameTables\Domain\Enums\TableFormat;
 use Modules\GameTables\Domain\Enums\TableStatus;
 use Modules\GameTables\Domain\Enums\TableType;
 use Modules\GameTables\Domain\Enums\Tone;
+use Modules\GameTables\Infrastructure\PersonalData\NamedParticipants;
 
 /**
  * @property string $id
@@ -195,6 +197,23 @@ final class GameTableModel extends Model
             if ($table->isDirty('status')) {
                 $table->cancelled_at = $table->status === TableStatus::Cancelled ? Carbon::now() : null;
             }
+        });
+    }
+
+    /**
+     * The database takes its registrations with it, unseen: the notices that name them go here, or
+     * nothing does.
+     */
+    public function delete(): ?bool
+    {
+        return DB::transaction(function (): ?bool {
+            self::query()->whereKey($this->id)->lockForUpdate()->value('id');
+            /** @var list<string> $participants */
+            $participants = $this->participants()->pluck('id')->all();
+            $deleted = parent::delete();
+            app(NamedParticipants::class)->forget($participants);
+
+            return $deleted;
         });
     }
 

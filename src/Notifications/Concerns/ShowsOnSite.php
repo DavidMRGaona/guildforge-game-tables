@@ -7,6 +7,7 @@ namespace Modules\GameTables\Notifications\Concerns;
 use App\Application\SiteNotifications\Contracts\HasSiteNotification;
 use App\Application\SiteNotifications\DTOs\SiteNotificationDTO;
 use App\Application\SiteNotifications\DTOs\SiteNotificationGroupDTO;
+use App\Domain\PersonalData\ValueObjects\PersonReference;
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
 use Closure;
 use Modules\GameTables\Infrastructure\SiteNotifications\SiteNoticeTargets;
@@ -43,6 +44,7 @@ trait ShowsOnSite
     /**
      * @param  string  $icon  One of the core's closed list; the module's dice by default
      * @param  (Closure(SiteNotificationGroupDTO): string)|null  $groupedTitle
+     * @param  list<PersonReference>  $namedPeople  Everybody the texts name besides the actor's account
      */
     protected function siteNotice(
         ?string $path,
@@ -52,6 +54,7 @@ trait ShowsOnSite
         ?string $groupKey = null,
         ?string $actorId = null,
         ?Closure $groupedTitle = null,
+        array $namedPeople = [],
     ): ?SiteNotificationDTO {
         if ($path === null) {
             return null;
@@ -65,6 +68,7 @@ trait ShowsOnSite
             groupKey: $groupKey,
             actorId: $actorId !== null && $actorId !== '' ? $actorId : null,
             groupedTitle: $groupedTitle,
+            namedPeople: $namedPeople,
         );
     }
 

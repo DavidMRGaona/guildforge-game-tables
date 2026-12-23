@@ -10,6 +10,7 @@ use DateTimeImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Modules\GameTables\Domain\Entities\Participant;
 use Modules\GameTables\Domain\Enums\GuestConfirmationMode;
 use Modules\GameTables\Domain\Enums\ParticipantRole;
@@ -20,6 +21,7 @@ use Modules\GameTables\Domain\Repositories\ParticipantRepositoryInterface;
 use Modules\GameTables\Domain\ValueObjects\GameTableId;
 use Modules\GameTables\Domain\ValueObjects\ParticipantId;
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\ParticipantModel;
+use Modules\GameTables\Infrastructure\PersonalData\NamedParticipants;
 
 final readonly class EloquentParticipantRepository implements ParticipantRepositoryInterface
 {
@@ -86,7 +88,11 @@ final readonly class EloquentParticipantRepository implements ParticipantReposit
 
     public function delete(ParticipantId $id): void
     {
-        ParticipantModel::query()->where('id', $id->value)->delete();
+        // With the notices that name them, or not at all: afterwards nobody could tell whose they were
+        DB::transaction(static function () use ($id): void {
+            ParticipantModel::query()->where('id', $id->value)->delete();
+            app(NamedParticipants::class)->forget([$id->value]);
+        });
     }
 
     public function findByTableAndUser(GameTableId $gameTableId, string $userId): ?Participant
