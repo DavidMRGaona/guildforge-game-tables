@@ -54,6 +54,7 @@ use Modules\GameTables\Domain\Repositories\ParticipantRepositoryInterface;
 use Modules\GameTables\Domain\ValueObjects\CampaignId;
 use Modules\GameTables\Domain\ValueObjects\GameTableId;
 use Modules\GameTables\Domain\ValueObjects\ParticipantId;
+use Modules\GameTables\Infrastructure\Errors\WithheldFailures;
 use Modules\GameTables\Jobs\TellOfReleasedSeat;
 use Throwable;
 
@@ -1686,7 +1687,10 @@ final readonly class RegistrationService implements RegistrationServiceInterface
                 $notifyGuest,
             );
         } catch (Throwable $exception) {
-            report($exception);
+            WithheldFailures::report($exception, 'The expiry of a registration could not be told', [
+                'participant_id' => $participant->id->value,
+                'game_table_id' => $participant->gameTableId->value,
+            ]);
         }
     }
 

@@ -8,7 +8,6 @@ use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
 use Carbon\CarbonImmutable;
 use Closure;
 use Illuminate\Support\Facades\Event;
-use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 use Modules\GameTables\Application\DTOs\RegisterParticipantDTO;
@@ -30,7 +29,7 @@ use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\CampaignModel;
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\GameSystemModel;
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\GameTableModel;
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\ParticipantModel;
-use RuntimeException;
+use Modules\GameTables\Tests\Support\ReadsReportedFailures;
 use Tests\Support\Modules\ModuleTestCase;
 
 /**
@@ -39,6 +38,8 @@ use Tests\Support\Modules\ModuleTestCase;
  */
 final class CampaignRosterExitTest extends ModuleTestCase
 {
+    use ReadsReportedFailures;
+
     protected ?string $moduleName = 'game-tables';
 
     protected bool $autoEnableModule = true;
@@ -255,9 +256,9 @@ final class CampaignRosterExitTest extends ModuleTestCase
 
     public function test_a_failing_session_sync_still_removes_and_announces(): void
     {
-        Exceptions::fake();
+        $this->readReportedFailures();
         $sync = $this->createStub(CampaignRosterSessionSyncInterface::class);
-        $sync->method('onMemberLeft')->willThrowException(new RuntimeException('Sync failed'));
+        $sync->method('onMemberLeft')->willThrowException($this->failureNamingSomebody());
         $this->app->instance(CampaignRosterSessionSyncInterface::class, $sync);
 
         $this->service()->removeMember($this->campaign->id, $this->john->id, $this->mary->id);
@@ -266,7 +267,10 @@ final class CampaignRosterExitTest extends ModuleTestCase
         $this->assertSame(0, $this->roster()->count($this->campaignId));
         Event::assertDispatched(CampaignRosterMemberRemoved::class);
         Event::assertDispatched(CampaignRosterMemberLeft::class);
-        Exceptions::assertReported(RuntimeException::class);
+        $this->assertFailuresReportedNamingNobody([
+            ['campaign_id' => $this->campaign->id, 'user_id' => $this->john->id],
+            ['campaign_id' => $this->campaign->id, 'user_id' => $this->jane->id],
+        ]);
     }
 
     // A row left by leaving the roster (or an absence) is reused by any later registration: only
@@ -329,7 +333,7 @@ final class CampaignRosterExitTest extends ModuleTestCase
 
     public function test_one_failing_session_does_not_stop_the_others_when_joining(): void
     {
-        Exceptions::fake();
+        $this->readReportedFailures();
         $this->registrationsFailingOn($this->s1);
 
         $this->service()->addUser($this->campaign->id, $this->richard->id, $this->mary->id);
@@ -342,12 +346,12 @@ final class CampaignRosterExitTest extends ModuleTestCase
             fn (CampaignRosterMemberAdded $event): bool => $event->userId === $this->richard->id
                 && $event->sessions === [['game_table_id' => $this->s2->id, 'waiting' => false]],
         );
-        Exceptions::assertReported(fn (RuntimeException $e): bool => $e->getMessage() === 'Session sync failed');
+        $this->assertFailuresReportedNamingNobody([['game_table_id' => $this->s1->id, 'user_id' => $this->richard->id]]);
     }
 
     public function test_one_failing_session_does_not_keep_the_leaver_in_the_others(): void
     {
-        Exceptions::fake();
+        $this->readReportedFailures();
         $this->registrationsFailingOn($this->s1);
 
         $this->service()->leave($this->campaign->id, $this->jane->id);
@@ -359,7 +363,7 @@ final class CampaignRosterExitTest extends ModuleTestCase
             $this->assertSame('left_roster', $row->getRawOriginal('cancellation_reason'), $session->title);
         }
         Event::assertDispatched(CampaignRosterMemberLeft::class);
-        Exceptions::assertReported(fn (RuntimeException $e): bool => $e->getMessage() === 'Session sync failed');
+        $this->assertFailuresReportedNamingNobody([['game_table_id' => $this->s1->id, 'user_id' => $this->jane->id]]);
     }
 
     public function test_settings_change_without_review(): void
@@ -422,12 +426,12 @@ final class CampaignRosterExitTest extends ModuleTestCase
         $double = $this->createStub(RegistrationServiceInterface::class);
         $double->method('enrollRoster')->willReturnCallback(
             fn (string $gameTableId, ?string $onlyUserId = null): array => $gameTableId === $failing->id
-                ? throw new RuntimeException('Session sync failed')
+                ? throw $this->failureNamingSomebody()
                 : $real->enrollRoster($gameTableId, $onlyUserId),
         );
         $double->method('withdrawRosterMember')->willReturnCallback(
             fn (string $gameTableId, string $userId): bool => $gameTableId === $failing->id
-                ? throw new RuntimeException('Session sync failed')
+                ? throw $this->failureNamingSomebody()
                 : $real->withdrawRosterMember($gameTableId, $userId),
         );
         $this->app->instance(RegistrationServiceInterface::class, $double);

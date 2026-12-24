@@ -8,7 +8,6 @@ use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
 use Carbon\CarbonImmutable;
 use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Support\Facades\Event;
-use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
@@ -24,7 +23,7 @@ use Modules\GameTables\Notifications\GuestEmailConfirmationRequest;
 use Modules\GameTables\Notifications\GuestRegistrationConfirmation;
 use Modules\GameTables\Notifications\ParticipantRegisteredNotification;
 use Modules\GameTables\Notifications\WaitingListPromotionNotification;
-use RuntimeException;
+use Modules\GameTables\Tests\Support\ReadsReportedFailures;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\Modules\ModuleTestCase;
 
@@ -33,6 +32,8 @@ use Tests\Support\Modules\ModuleTestCase;
  */
 final class GuestConfirmationControllerTest extends ModuleTestCase
 {
+    use ReadsReportedFailures;
+
     protected ?string $moduleName = 'game-tables';
 
     protected bool $autoEnableModule = true;
@@ -283,14 +284,14 @@ final class GuestConfirmationControllerTest extends ModuleTestCase
     // A failing expiry email never costs the promoted player their notice, nor the guest the page
     public function test_a_failing_expiry_announcement_keeps_the_promotion_notice_and_the_page(): void
     {
-        Exceptions::fake();
+        $this->readReportedFailures();
         config()->set('modules.settings.game-tables.registration.waiting_list_enabled', true);
         $this->table->update(['max_players' => 1]);
         $row = $this->submitGuest();
         $waiting = $this->registerUser();
         $this->assertSame('waiting_list', $waiting->status->value);
-        Event::listen(GuestRegistrationExpired::class, static function (): void {
-            throw new RuntimeException('Mail transport down');
+        Event::listen(GuestRegistrationExpired::class, function (): void {
+            throw $this->failureNamingSomebody();
         });
 
         $this->travelTo(CarbonImmutable::parse('2026-11-02 12:01:00'));
@@ -299,7 +300,7 @@ final class GuestConfirmationControllerTest extends ModuleTestCase
         $this->assertResult($response, 'error', 'Este enlace ya no es válido. Si quedan plazas, puedes volver a apuntarte.', 'Caducada');
         $this->assertSame('confirmed', ParticipantModel::query()->findOrFail($waiting->id)->status->value);
         Notification::assertSentTo(UserModel::query()->findOrFail($waiting->userId), WaitingListPromotionNotification::class);
-        Exceptions::assertReported(RuntimeException::class);
+        $this->assertFailuresReportedNamingNobody([['participant_id' => $row->id, 'game_table_id' => $this->table->id]]);
     }
 
     public function test_the_link_is_rate_limited(): void

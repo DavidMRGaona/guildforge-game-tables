@@ -9,7 +9,6 @@ use Carbon\CarbonImmutable;
 use Filament\Notifications\NotificationMailbox;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
-use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
@@ -31,7 +30,7 @@ use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\CampaignModel;
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\GameSystemModel;
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\GameTableModel;
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\ParticipantModel;
-use RuntimeException;
+use Modules\GameTables\Tests\Support\ReadsReportedFailures;
 use Tests\Support\Modules\InteractsWithModulePanel;
 use Tests\Support\Modules\ModuleTestCase;
 
@@ -43,6 +42,7 @@ use Tests\Support\Modules\ModuleTestCase;
 final class RosterOnPublicationTest extends ModuleTestCase
 {
     use InteractsWithModulePanel;
+    use ReadsReportedFailures;
 
     protected ?string $moduleName = 'game-tables';
 
@@ -326,16 +326,16 @@ final class RosterOnPublicationTest extends ModuleTestCase
     // The save has already been committed when the roster is enrolled: a failure there is reported, never thrown
     public function test_an_enrolment_failure_is_reported_without_breaking_the_save(): void
     {
-        Exceptions::fake();
+        $this->readReportedFailures();
         $sync = $this->createStub(CampaignRosterSessionSyncInterface::class);
-        $sync->method('onSessionPublished')->willThrowException(new RuntimeException('Enrolment failed'));
+        $sync->method('onSessionPublished')->willThrowException($this->failureNamingSomebody());
         $this->app->instance(CampaignRosterSessionSyncInterface::class, $sync);
         $session = $this->campaignSession();
 
         $session->update(['is_published' => true, 'status' => 'scheduled']);
 
         $this->assertTrue($session->refresh()->is_published);
-        Exceptions::assertReported(fn (RuntimeException $e): bool => $e->getMessage() === 'Enrolment failed');
+        $this->assertFailuresReportedNamingNobody([['game_table_id' => $session->id]]);
     }
 
     public function test_publishing_a_session_below_the_roster_is_refused(): void

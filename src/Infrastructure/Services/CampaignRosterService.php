@@ -29,6 +29,7 @@ use Modules\GameTables\Domain\Repositories\CampaignRepositoryInterface;
 use Modules\GameTables\Domain\Repositories\CampaignRosterRepositoryInterface;
 use Modules\GameTables\Domain\ValueObjects\CampaignId;
 use Modules\GameTables\Domain\ValueObjects\JoinRequestId;
+use Modules\GameTables\Infrastructure\Errors\WithheldFailures;
 use Modules\GameTables\Infrastructure\Messaging\JoinRequestConversationContext;
 use Modules\GameTables\Infrastructure\Messaging\JoinRequestConversations;
 use Throwable;
@@ -273,7 +274,7 @@ final readonly class CampaignRosterService implements CampaignRosterServiceInter
         try {
             $this->sessions->onMemberLeft($campaignId, $userId);
         } catch (Throwable $e) {
-            report($e);
+            WithheldFailures::report($e, 'A member who left could not be taken out of the sessions of the campaign', ['campaign_id' => $campaignId, 'user_id' => $userId]);
         }
     }
 
@@ -289,7 +290,7 @@ final readonly class CampaignRosterService implements CampaignRosterServiceInter
         try {
             $sessions = $this->sessions->onMemberJoined($campaignId, $userId);
         } catch (Throwable $e) {
-            report($e);
+            WithheldFailures::report($e, 'A new member could not be enrolled in the sessions of the campaign', ['campaign_id' => $campaignId, 'user_id' => $userId]);
 
             return [];
         }

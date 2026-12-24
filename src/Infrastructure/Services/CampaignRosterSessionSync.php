@@ -21,6 +21,7 @@ use Modules\GameTables\Domain\Repositories\GameTableRepositoryInterface;
 use Modules\GameTables\Domain\Repositories\ParticipantRepositoryInterface;
 use Modules\GameTables\Domain\ValueObjects\CampaignId;
 use Modules\GameTables\Domain\ValueObjects\GameTableId;
+use Modules\GameTables\Infrastructure\Errors\WithheldFailures;
 use Throwable;
 
 final readonly class CampaignRosterSessionSync implements CampaignRosterSessionSyncInterface
@@ -68,7 +69,7 @@ final readonly class CampaignRosterSessionSync implements CampaignRosterSessionS
             try {
                 $placed = $this->registrations->enrollRoster($session->id->value, $userId);
             } catch (Throwable $e) {
-                report($e);
+                WithheldFailures::report($e, 'A new member could not be enrolled in a session', ['game_table_id' => $session->id->value, 'user_id' => $userId]);
 
                 continue;
             }
@@ -101,7 +102,7 @@ final readonly class CampaignRosterSessionSync implements CampaignRosterSessionS
                     $cancelled++;
                 }
             } catch (Throwable $e) {
-                report($e);
+                WithheldFailures::report($e, 'A member who left could not be taken out of a session', ['game_table_id' => $session->id->value, 'user_id' => $userId]);
             }
         }
 

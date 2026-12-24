@@ -9,7 +9,6 @@ use Carbon\CarbonImmutable;
 use Closure;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
-use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 use Modules\GameTables\Application\Services\CampaignRosterServiceInterface;
@@ -31,8 +30,8 @@ use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\CampaignModel;
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\GameSystemModel;
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\GameTableModel;
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\ParticipantModel;
+use Modules\GameTables\Tests\Support\ReadsReportedFailures;
 use PHPUnit\Framework\Attributes\DataProvider;
-use RuntimeException;
 use Tests\Support\Modules\ModuleTestCase;
 
 /**
@@ -41,6 +40,8 @@ use Tests\Support\Modules\ModuleTestCase;
  */
 final class CampaignRosterServiceTest extends ModuleTestCase
 {
+    use ReadsReportedFailures;
+
     protected ?string $moduleName = 'game-tables';
 
     protected bool $autoEnableModule = true;
@@ -519,9 +520,9 @@ final class CampaignRosterServiceTest extends ModuleTestCase
 
     public function test_a_failing_session_sync_keeps_the_new_member_and_still_announces_it(): void
     {
-        Exceptions::fake();
+        $this->readReportedFailures();
         $sync = $this->createStub(CampaignRosterSessionSyncInterface::class);
-        $sync->method('onMemberJoined')->willThrowException(new RuntimeException('Sync failed'));
+        $sync->method('onMemberJoined')->willThrowException($this->failureNamingSomebody());
         $this->app->instance(CampaignRosterSessionSyncInterface::class, $sync);
         $this->service()->requestToJoin($this->campaign->id, $this->john->id, null);
         $request = $this->pendingOf($this->john);
@@ -539,7 +540,10 @@ final class CampaignRosterServiceTest extends ModuleTestCase
             CampaignRosterMemberAdded::class,
             fn (CampaignRosterMemberAdded $event): bool => $event->userId === $this->jane->id && $event->sessions === [],
         );
-        Exceptions::assertReported(RuntimeException::class);
+        $this->assertFailuresReportedNamingNobody([
+            ['campaign_id' => $this->campaign->id, 'user_id' => $this->john->id],
+            ['campaign_id' => $this->campaign->id, 'user_id' => $this->jane->id],
+        ]);
     }
 
     public function test_a_closed_campaign_says_so_before_saying_it_is_full(): void
