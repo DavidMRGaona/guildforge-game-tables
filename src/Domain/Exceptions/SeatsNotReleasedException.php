@@ -16,4 +16,9 @@ final class SeatsNotReleasedException extends RuntimeException
     {
         return new self(sprintf('%d places of the account %s could not be released.', $failed, $userId));
     }
+
+    public static function notTold(string $participantId): self
+    {
+        return new self(sprintf('The release of the registration %s could not be told.', $participantId));
+    }
 }

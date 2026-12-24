@@ -86,7 +86,9 @@ Una inscripción así ya no se puede editar, y los datos de un director borrado 
 
 ## Cuando alguien se da de baja de la web
 
-Al darse de baja una cuenta, o al desactivarla desde el panel, sus inscripciones en las mesas que aún no han empezado se cancelan solas: confirmadas, pendientes y en lista de espera. Si se había apuntado sin iniciar sesión con el email verificado de su cuenta, esa inscripción también se cancela.
+Al darse de baja una cuenta, o al desactivarla desde el panel, sus inscripciones en las mesas que aún no han empezado se cancelan solas: confirmadas, pendientes y en lista de espera.
+
+Si se había apuntado a otra mesa sin iniciar sesión, con el email verificado y el nombre de su cuenta, esa inscripción también se cancela. Con otro nombre no, porque puede ser de otra persona que usa el mismo email. Si sabes que no va a venir, cancélala tú con **Cancelar inscripción**.
 
 - Su plaza pasa al primero de la lista de espera, con las mismas reglas que cualquier otra cancelación. Quien la recibe se entera por correo y en la web.
 - Los directores reciben el aviso de cancelación de siempre, si está activado. La persona que se va no recibe nada.

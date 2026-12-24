@@ -265,7 +265,8 @@ interface RegistrationServiceInterface
      * the seat to the next person waiting, in one transaction with every notice. The participant is told
      * nothing. Called holding the account (AccountPresenceInterface).
      *
+     * @param  bool  $tellAfterCommit  while the account is being erased: the notices wait for the caller's commit
      * @return bool whether there was something to release
      */
-    public function releaseSeat(string $participantId): bool;
+    public function releaseSeat(string $participantId, bool $tellAfterCommit = false): bool;
 }

@@ -61,6 +61,7 @@ final class GoneDirectorTest extends ModuleTestCase
             'deactivated, helping' => ['deactivate', 'co_gm'],
             'anonymized' => ['anonymize', 'main'],
             'both, one after the other' => ['both', 'main'],
+            'both at once' => ['at once', 'main'],
         ];
     }
 
@@ -191,6 +192,13 @@ final class GoneDirectorTest extends ModuleTestCase
 
     private function leave(string $way): void
     {
+        if ($way === 'at once') {
+            // As when the administration deletes an account in use
+            DB::transaction(fn () => $this->leave('both'));
+
+            return;
+        }
+
         if ($way !== 'anonymize') {
             $this->gone->delete();
         }

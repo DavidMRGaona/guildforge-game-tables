@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace Modules\GameTables\Tests\Integration\GoneAccounts;
 
+use App\Application\PersonalData\Services\PersonalDataReaderInterface;
 use App\Application\Services\UserServiceInterface;
 use App\Application\SiteNotifications\DTOs\SiteNotificationDTO;
 use App\Domain\Events\UserDeactivated;
+use App\Domain\PersonalData\ValueObjects\PersonalDataSubject;
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
 use Carbon\CarbonImmutable;
 use Illuminate\Events\CallQueuedListener;
@@ -31,6 +33,7 @@ use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\CampaignModel;
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\GameTableModel;
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\ParticipantModel;
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\ParticipantStatusLogModel;
+use Modules\GameTables\Jobs\TellOfReleasedSeat;
 use Modules\GameTables\Listeners\ReleaseSeatsOfGoneAccount;
 use Modules\GameTables\Notifications\CampaignPlayerLeftNotification;
 use Modules\GameTables\Notifications\ParticipantCancelledNotification;
@@ -72,7 +75,7 @@ final class GoneAccountSeatsTest extends ModuleTestCase
      */
     public static function waysOfLeaving(): array
     {
-        return ['deactivated' => ['deactivate'], 'anonymized' => ['anonymize'], 'both, one after the other' => ['both']];
+        return ['deactivated' => ['deactivate'], 'anonymized' => ['anonymize'], 'both, one after the other' => ['both'], 'both at once' => ['at once']];
     }
 
     #[DataProvider('waysOfLeaving')]
@@ -167,6 +170,137 @@ final class GoneAccountSeatsTest extends ModuleTestCase
         $this->assertStatus('confirmed', $somebodyElses);
         // Not even to the address of the guest: it is the account that went
         Notification::assertNothingSent();
+    }
+
+    /**
+     * @return array<string, array{array<string, string|null>}>
+     */
+    public static function guestsWhoMayBeSomebodyElse(): array
+    {
+        return [
+            'another name' => [['first_name' => 'Luis', 'last_name' => 'Ruiz']],
+            'the surname only' => [['first_name' => 'Ruiz', 'last_name' => null]],
+            'one more surname' => [['first_name' => 'Ana', 'last_name' => 'Ruiz Gil']],
+        ];
+    }
+
+    /**
+     * @param  array<string, string|null>  $name
+     */
+    #[DataProvider('guestsWhoMayBeSomebodyElse')]
+    public function test_a_guest_with_the_same_address_and_another_name_keeps_the_seat(array $name): void
+    {
+        $family = $this->makeParticipant($this->makeTable(), ['email' => 'ana@example.test', ...$name]);
+
+        $this->leave('both');
+
+        $this->assertStatus('confirmed', $family);
+    }
+
+    #[DataProvider('waysOfLeaving')]
+    public function test_a_guest_at_a_table_where_the_account_had_its_own_seat_is_somebody_else(string $way): void
+    {
+        $table = $this->makeTable();
+        $own = $this->seat($table, $this->gone);
+        $guest = $this->makeParticipant($table, ['email' => 'ana@example.test', 'first_name' => 'Ana']);
+
+        $this->leave($way);
+        $this->releaseAgain();
+
+        $this->assertStatus('cancelled', $own);
+        $this->assertStatus('confirmed', $guest);
+    }
+
+    /**
+     * Its data goes in the same transaction that deactivates it, or without deactivating it at all, so
+     * the jobs find neither name nor address.
+     *
+     * @return array<string, array{string}>
+     */
+    public static function erasedAtOnce(): array
+    {
+        return ['deactivated and anonymized at once' => ['at once'], 'anonymized only' => ['anonymize']];
+    }
+
+    #[DataProvider('erasedAtOnce')]
+    public function test_the_guest_seat_of_an_account_erased_at_once_is_for_the_next_person_waiting(string $way): void
+    {
+        [$own, $asGuest] = [$this->makeTable(['max_players' => 1]), $this->makeTable(['max_players' => 1])];
+        $director = UserModel::factory()->create();
+        $this->directTable($this->makeDirector(['user_id' => $director->id]), $asGuest);
+        $seats = [
+            $this->seat($own, $this->gone),
+            $this->makeParticipant($asGuest, ['email' => 'Ana@example.test', 'first_name' => 'ANA ', 'last_name' => 'Ruíz']),
+        ];
+        $next = [$this->seat($own, status: 'waiting_list', position: 1), $this->seat($asGuest, status: 'waiting_list', position: 1)];
+
+        $this->leave($way);
+
+        foreach ($seats as $i => $seat) {
+            $this->assertStatus('cancelled', $seat);
+            $this->assertStatus('confirmed', $next[$i]);
+            Notification::assertSentToTimes($next[$i]->user, WaitingListPromotionNotification::class, 1);
+        }
+        $this->assertNull($seats[1]->email);
+        Notification::assertSentToTimes($director, ParticipantCancelledNotification::class, 1);
+        Notification::assertSentTo($director, function (ParticipantCancelledNotification $notification) use ($director): bool {
+            $this->assertStringNotContainsStringIgnoringCase('Ruíz', (string) $notification->toMail($director)->render());
+
+            return true;
+        });
+    }
+
+    public function test_looking_at_what_would_go_releases_no_seat_and_tells_nobody(): void
+    {
+        $table = $this->makeTable(['max_players' => 1]);
+        $seat = $this->makeParticipant($table, ['email' => 'ana@example.test', 'first_name' => 'Ana']);
+        $next = $this->seat($table, status: 'waiting_list', position: 1);
+        $before = $this->everything();
+        Queue::fake();
+
+        $this->assertTrue(app(PersonalDataReaderInterface::class)->previewErasure(PersonalDataSubject::forAccount($this->gone->id, 'ana@example.test'))->isRead());
+
+        $this->assertEquals($before, $this->everything());
+        $this->assertStatus('confirmed', $seat);
+        $this->assertStatus('waiting_list', $next);
+        Queue::assertNotPushed(TellOfReleasedSeat::class);
+        Notification::assertNothingSent();
+    }
+
+    public function test_a_notice_that_fails_undoes_no_erasure_and_is_tried_again(): void
+    {
+        $table = $this->makeTable(['max_players' => 1]);
+        $seat = $this->makeParticipant($table, ['email' => 'ana@example.test', 'first_name' => 'Ana']);
+        $next = $this->seat($table, status: 'waiting_list', position: 1);
+        Queue::fake();
+        $this->leave('anonymize');
+
+        /** @var TellOfReleasedSeat $job */
+        $job = Queue::pushed(TellOfReleasedSeat::class)->sole();
+        $this->assertSame([3, [30, 120]], [$job->tries, $job->backoff]);
+        $this->assertStringNotContainsString('ana@', serialize($job));
+        $this->assertStatus('cancelled', $seat);
+        $this->assertStatus('confirmed', $next);
+        Notification::assertNothingSent();
+
+        $this->listenerFails = true;
+        Event::listen(ParticipantPromotedFromWaitingList::class, function (): void {
+            if ($this->listenerFails) {
+                throw new RuntimeException('Fallo con ana@example.test dentro');
+            }
+        });
+
+        try {
+            $job->handle();
+            $this->fail('It should have asked for another try');
+        } catch (SeatsNotReleasedException $exception) {
+            $this->assertStringNotContainsString('ana@', $exception->getMessage());
+            $this->assertNull($exception->getPrevious());
+        }
+
+        $this->listenerFails = false;
+        $job->handle();
+        Notification::assertSentTo($next->user, WaitingListPromotionNotification::class);
     }
 
     public function test_an_address_nobody_verified_proves_nothing(): void
@@ -479,6 +613,13 @@ final class GoneAccountSeatsTest extends ModuleTestCase
 
     private function leave(string $way): void
     {
+        if ($way === 'at once') {
+            // As when the administration deletes an account in use
+            DB::transaction(fn () => $this->leave('both'));
+
+            return;
+        }
+
         if ($way !== 'anonymize') {
             $this->gone->delete();
         }

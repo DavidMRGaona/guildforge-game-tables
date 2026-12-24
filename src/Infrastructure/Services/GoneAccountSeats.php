@@ -8,7 +8,6 @@ use App\Application\Services\TimezoneServiceInterface;
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
 use Carbon\CarbonImmutable;
 use Closure;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Modules\GameTables\Application\Services\AccountPresenceInterface;
@@ -51,6 +50,7 @@ final readonly class GoneAccountSeats
         private CampaignJoinRequestRepositoryInterface $requests,
         private JoinRequestConversations $conversations,
         private TimezoneServiceInterface $timezone,
+        private GuestSeatsOfAccount $guests,
     ) {}
 
     /**
@@ -131,30 +131,24 @@ final readonly class GoneAccountSeats
     }
 
     /**
-     * The active registrations in what has not started: the account's own, and a guest's made with its
-     * verified address, which proves they are the same person (as when an account takes one over).
+     * The active registrations in what has not started: the account's own, and those it took as a guest.
      *
      * @return list<string>
      */
     private function seatsOf(string $userId): array
     {
-        $account = UserModel::query()->withTrashed()->whereNull('anonymized_at')->whereNotNull('email_verified_at')->find($userId, ['id', 'email']);
-        $address = $account instanceof UserModel ? mb_strtolower(trim($account->email)) : null;
-
-        /** @var list<string> $ids */
-        $ids = ParticipantModel::query()
+        /** @var list<string> $own */
+        $own = ParticipantModel::query()
+            ->where('user_id', $userId)
             ->whereIn('status', [ParticipantStatus::Pending->value, ParticipantStatus::Confirmed->value, ParticipantStatus::WaitingList->value])
-            ->where(static fn (Builder $theirs): Builder => $theirs
-                ->where('user_id', $userId)
-                ->when($address !== null, static fn (Builder $query): Builder => $query->orWhere(static fn (Builder $guest): Builder => $guest
-                    ->whereNull('user_id')
-                    ->whereRaw('lower(trim(email)) = ?', [$address]))))
             ->whereIn('game_table_id', GameTableModel::query()->select('id')->where('starts_at', '>', $this->timezone->toStorage(CarbonImmutable::now())))
             ->orderBy('game_table_id')
             ->orderBy('id')
             ->pluck('id')
             ->all();
+        // None once it is anonymized: its erasure released them, while it still knew the address
+        $account = UserModel::query()->withTrashed()->whereNull('anonymized_at')->whereNotNull('email_verified_at')->find($userId, ['id', 'email']);
 
-        return $ids;
+        return [...$own, ...$this->guests->of($userId, $account?->email)];
     }
 }

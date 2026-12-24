@@ -52,6 +52,7 @@ use Modules\GameTables\Domain\Repositories\ParticipantRepositoryInterface;
 use Modules\GameTables\Domain\ValueObjects\CampaignId;
 use Modules\GameTables\Domain\ValueObjects\GameTableId;
 use Modules\GameTables\Domain\ValueObjects\ParticipantId;
+use Modules\GameTables\Jobs\TellOfReleasedSeat;
 use Throwable;
 
 /**
@@ -998,10 +999,10 @@ final readonly class RegistrationService implements RegistrationServiceInterface
         return $this->toResponse($participant);
     }
 
-    public function releaseSeat(string $participantId): bool
+    public function releaseSeat(string $participantId, bool $tellAfterCommit = false): bool
     {
         // The site's doing, whoever deactivated the account
-        return $this->actor->run(null, __('game-tables::messages.gone_account.reason'), fn (): bool => $this->lock->forParticipant($participantId, function () use ($participantId): bool {
+        return $this->actor->run(null, __('game-tables::messages.gone_account.reason'), fn (): bool => $this->lock->forParticipant($participantId, function () use ($participantId, $tellAfterCommit): bool {
             $participant = $this->participantRepository->find(new ParticipantId($participantId));
 
             // Whoever directs from a registration keeps it, as any other director
@@ -1022,13 +1023,23 @@ final readonly class RegistrationService implements RegistrationServiceInterface
                 $participant->fromRoster ? ParticipantCancellationReason::LeftRoster : null,
             );
 
+            // The direction hears once that they left the campaign, not of each of its sessions
+            $news = $participant->fromRoster ? [] : [$this->cancellationOf($participant, $participant->userId, $wasConfirmed, accountGone: true)];
+
+            if ($promoted instanceof Participant) {
+                $news[] = $this->promotionOf($promoted);
+            }
+
+            if ($tellAfterCommit) {
+                TellOfReleasedSeat::afterCommit($participantId, $news);
+
+                return true;
+            }
+
             // Told before the commit, unlike any other cancellation: nobody is waiting for the answer,
             // and a seat given to someone who never hears of it could not be told by a second try
-            if (! $participant->fromRoster) {
-                $this->announceCancellation($participant, $participant->userId, $wasConfirmed, $promoted, accountGone: true);
-            } elseif ($promoted instanceof Participant) {
-                // The direction hears once that they left the campaign
-                $this->announcePromotion($promoted);
+            foreach ($news as $event) {
+                event($event);
             }
 
             return true;
@@ -1062,9 +1073,9 @@ final readonly class RegistrationService implements RegistrationServiceInterface
         return [$participant, $wasConfirmed, $promoted];
     }
 
-    private function announceCancellation(Participant $participant, ?string $userId, bool $wasConfirmed, ?Participant $promoted, bool $byOrganization = false, bool $accountGone = false): void
+    private function cancellationOf(Participant $participant, ?string $userId, bool $wasConfirmed, bool $byOrganization = false, bool $accountGone = false): ParticipantCancelled
     {
-        ParticipantCancelled::dispatch(
+        return new ParticipantCancelled(
             $participant->id->value,
             $participant->gameTableId->value,
             $userId,
@@ -1073,6 +1084,11 @@ final readonly class RegistrationService implements RegistrationServiceInterface
             $participant->cancellationReason,
             $accountGone,
         );
+    }
+
+    private function announceCancellation(Participant $participant, ?string $userId, bool $wasConfirmed, ?Participant $promoted, bool $byOrganization = false): void
+    {
+        event($this->cancellationOf($participant, $userId, $wasConfirmed, $byOrganization));
 
         if ($promoted instanceof Participant) {
             $this->announcePromotion($promoted);
@@ -1139,7 +1155,12 @@ final readonly class RegistrationService implements RegistrationServiceInterface
 
     private function announcePromotion(Participant $participant): void
     {
-        ParticipantPromotedFromWaitingList::dispatch(
+        event($this->promotionOf($participant));
+    }
+
+    private function promotionOf(Participant $participant): ParticipantPromotedFromWaitingList
+    {
+        return new ParticipantPromotedFromWaitingList(
             $participant->id->value,
             $participant->gameTableId->value,
             $participant->userId,
