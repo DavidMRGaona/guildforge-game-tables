@@ -9,6 +9,7 @@ use App\Infrastructure\Persistence\Eloquent\Models\RoleModel;
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
 use Filament\Actions\Testing\TestAction;
 use Filament\Notifications\Notification;
+use Illuminate\Contracts\Debug\ExceptionHandler;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Livewire\Features\SupportTesting\Testable;
@@ -19,6 +20,7 @@ use Modules\GameTables\Filament\Resources\GameTableResource\RelationManagers\Par
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\GameSystemModel;
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\GameTableModel;
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\ParticipantModel;
+use Modules\GameTables\Tests\Support\ReadsReportedFailures;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\Modules\InteractsWithModulePanel;
 use Tests\Support\Modules\ModuleTestCase;
@@ -31,6 +33,7 @@ use Tests\Support\Modules\ModuleTestCase;
 final class ParticipantsDeleteTest extends ModuleTestCase
 {
     use InteractsWithModulePanel;
+    use ReadsReportedFailures;
 
     protected ?string $moduleName = 'game-tables';
 
@@ -176,6 +179,30 @@ final class ParticipantsDeleteTest extends ModuleTestCase
 
         $this->assertModelExists($confirmed);
         $this->assertSame('confirmed', $confirmed->refresh()->status->value);
+    }
+
+    // The others are deleted all the same, and what failed names nobody in the log
+    public function test_a_row_that_fails_in_a_bulk_delete_is_reported_and_the_rest_go_on(): void
+    {
+        $this->readReportedFailures();
+        $table = $this->table();
+        $failing = $this->participant($table, 'cancelled');
+        $deleted = $this->participant($table, 'cancelled');
+        $handler = app(ExceptionHandler::class);
+        DB::connection()->beforeExecuting(function (string $query, array $bindings) use ($failing, $handler): void {
+            if (str_starts_with($query, 'delete from "gametables_participants"') && in_array($failing->id, $bindings, true)) {
+                // Livewire's test requests run with a handler that reports nothing
+                $this->app->instance(ExceptionHandler::class, $handler);
+
+                throw $this->failureNamingSomebody();
+            }
+        });
+
+        $this->participants($table)->callTableBulkAction('delete', [$failing, $deleted]);
+
+        $this->assertModelExists($failing);
+        $this->assertModelMissing($deleted);
+        $this->assertFailuresReportedNamingNobody([['participant_id' => $failing->id]]);
     }
 
     // A re-registration reactivates the same row (placeUser/placeGuest): if it lands after the

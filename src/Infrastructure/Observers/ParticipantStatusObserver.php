@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\GameTables\Infrastructure\Observers;
 
 use Modules\GameTables\Application\Services\ParticipantActorContextInterface;
+use Modules\GameTables\Infrastructure\Errors\WithheldFailures;
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\ParticipantModel;
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\ParticipantStatusLogModel;
 use Throwable;
@@ -62,7 +63,10 @@ final readonly class ParticipantStatusObserver
                 ->where('participant_id', $participant->id)
                 ->update(['participant_user_id' => $participant->user_id, 'guest_name' => null]));
         } catch (Throwable $e) {
-            report($e);
+            WithheldFailures::report($e, 'The history of a guest could not be handed to their account', [
+                'participant_id' => $participant->id,
+                'user_id' => (string) $participant->user_id,
+            ]);
         }
     }
 
@@ -87,7 +91,10 @@ final readonly class ParticipantStatusObserver
             ]));
         } catch (Throwable $e) {
             // The registration is what matters: a missing history row must never break it
-            report($e);
+            WithheldFailures::report($e, 'A change of a registration could not be written to its history', [
+                'participant_id' => $participant->id,
+                'game_table_id' => $participant->game_table_id,
+            ]);
         }
     }
 }

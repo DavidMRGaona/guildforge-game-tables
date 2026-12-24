@@ -8,7 +8,7 @@ use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\Exceptions;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
@@ -22,6 +22,7 @@ use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\GameTableModel
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\ParticipantModel;
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\ParticipantStatusLogModel;
 use Modules\GameTables\Infrastructure\Services\GuestRegistrationExpirer;
+use Modules\GameTables\Tests\Support\ReadsReportedFailures;
 use RuntimeException;
 use Tests\Support\Modules\ModuleTestCase;
 
@@ -31,6 +32,8 @@ use Tests\Support\Modules\ModuleTestCase;
  */
 final class ParticipantStatusLogTest extends ModuleTestCase
 {
+    use ReadsReportedFailures;
+
     protected ?string $moduleName = 'game-tables';
 
     protected bool $autoEnableModule = true;
@@ -338,20 +341,41 @@ final class ParticipantStatusLogTest extends ModuleTestCase
         $this->assertCount(1, $this->rows());
     }
 
+    // The query that fails carries the guest's name: it must not reach the log
     public function test_a_failing_log_never_breaks_the_registration(): void
     {
-        Exceptions::fake();
+        $this->readReportedFailures();
         Schema::drop('gametables_participant_status_log');
-        $user = UserModel::factory()->create();
 
-        $participant = $this->service()->register(new RegisterParticipantDTO(
+        $participant = $this->service()->registerGuestByAdmin($this->janeAsGuest());
+
+        $this->assertSame('confirmed', ParticipantModel::query()->findOrFail($participant->id)->status->value);
+        $this->assertFailuresReportedNamingNobody(
+            [['participant_id' => $participant->id, 'game_table_id' => $this->table->id]],
+            QueryException::class,
+        );
+    }
+
+    public function test_a_history_that_cannot_be_handed_over_never_breaks_the_registration(): void
+    {
+        $this->table->update(['max_players' => 5]);
+        $guest = $this->service()->registerGuestByAdmin($this->janeAsGuest());
+        $jane = UserModel::factory()->create(['email' => self::GUEST_EMAIL]);
+        $this->readReportedFailures();
+        DB::connection()->beforeExecuting(function (string $query): void {
+            if (str_starts_with($query, 'update "gametables_participant_status_log"')) {
+                throw $this->failureNamingSomebody();
+            }
+        });
+
+        $this->service()->register(new RegisterParticipantDTO(
             gameTableId: $this->table->id,
-            userId: $user->id,
+            userId: $jane->id,
             role: ParticipantRole::Player,
         ));
 
-        $this->assertSame('confirmed', ParticipantModel::query()->findOrFail($participant->id)->status->value);
-        Exceptions::assertReported(fn (QueryException $e): bool => str_contains($e->getMessage(), 'gametables_participant_status_log'));
+        $this->assertSame($jane->id, ParticipantModel::query()->findOrFail($guest->id)->user_id);
+        $this->assertFailuresReportedNamingNobody([['participant_id' => $guest->id, 'user_id' => $jane->id]]);
     }
 
     public function test_without_a_scope_the_actor_is_the_signed_in_user(): void
@@ -432,6 +456,18 @@ final class ParticipantStatusLogTest extends ModuleTestCase
             'confirmed_at' => $status === 'confirmed' ? now() : null,
             ...$attributes,
         ]);
+    }
+
+    private function janeAsGuest(): RegisterParticipantDTO
+    {
+        return new RegisterParticipantDTO(
+            gameTableId: $this->table->id,
+            userId: null,
+            role: ParticipantRole::Player,
+            firstName: 'Jane',
+            lastName: 'Roe',
+            email: self::GUEST_EMAIL,
+        );
     }
 
     private function service(): RegistrationServiceInterface

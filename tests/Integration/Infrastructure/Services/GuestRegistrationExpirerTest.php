@@ -8,7 +8,6 @@ use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
 use Carbon\CarbonImmutable;
 use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Support\Facades\Event;
-use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
@@ -26,6 +25,7 @@ use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\ParticipantMod
 use Modules\GameTables\Infrastructure\Services\GuestRegistrationExpirer;
 use Modules\GameTables\Notifications\GuestRegistrationExpiredNotification;
 use Modules\GameTables\Notifications\WaitingListPromotionGmNotification;
+use Modules\GameTables\Tests\Support\ReadsReportedFailures;
 use RuntimeException;
 use Tests\Support\Modules\ModuleTestCase;
 
@@ -36,6 +36,8 @@ use Tests\Support\Modules\ModuleTestCase;
  */
 final class GuestRegistrationExpirerTest extends ModuleTestCase
 {
+    use ReadsReportedFailures;
+
     protected ?string $moduleName = 'game-tables';
 
     protected bool $autoEnableModule = true;
@@ -93,13 +95,13 @@ final class GuestRegistrationExpirerTest extends ModuleTestCase
     // The expiry is committed: its failing email is reported, the promotion is still announced
     public function test_a_failing_expiry_email_never_costs_the_promoted_player_the_notice(): void
     {
-        Exceptions::fake();
+        $this->readReportedFailures();
         config()->set('modules.settings.game-tables.registration.waiting_list_enabled', true);
         $this->table->update(['max_players' => 1, 'notification_email' => 'mesa@example.test']);
         $seated = $this->submit('sentada@example.test');
         $user = $this->registerUser();
-        Event::listen(GuestRegistrationExpired::class, static function (): void {
-            throw new RuntimeException('Mail transport down');
+        Event::listen(GuestRegistrationExpired::class, function (): void {
+            throw $this->failureNamingSomebody();
         });
 
         $this->travelTo(CarbonImmutable::parse('2026-11-02 12:00:00'));
@@ -109,7 +111,7 @@ final class GuestRegistrationExpirerTest extends ModuleTestCase
         $this->assertSame('expired', ParticipantModel::query()->findOrFail($seated->id)->status->value);
         $this->assertSame('confirmed', ParticipantModel::query()->findOrFail($user->id)->status->value);
         Notification::assertSentTimes(WaitingListPromotionGmNotification::class, 1);
-        Exceptions::assertReported(RuntimeException::class);
+        $this->assertFailuresReportedNamingNobody([['participant_id' => $seated->id, 'game_table_id' => $this->table->id]]);
     }
 
     public function test_the_expired_guest_is_emailed_and_the_organisation_is_not(): void

@@ -45,6 +45,7 @@ use Modules\GameTables\Domain\Exceptions\RegistrationNotAllowedException;
 use Modules\GameTables\Domain\Exceptions\TableFullException;
 use Modules\GameTables\Domain\Repositories\ParticipantRepositoryInterface;
 use Modules\GameTables\Domain\ValueObjects\GameTableId;
+use Modules\GameTables\Infrastructure\Errors\WithheldFailures;
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\GameTableModel;
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\ParticipantModel;
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\ParticipantStatusLogModel;
@@ -341,7 +342,7 @@ final class ParticipantsRelationManager extends RelationManager
             try {
                 $this->deleteIfCancelledOrRejected($record) ? $deleted++ : $skipped++;
             } catch (Throwable $exception) {
-                report($exception);
+                WithheldFailures::report($exception, 'A registration could not be deleted', ['participant_id' => (string) $record->getKey()]);
                 $failed++;
             }
         }

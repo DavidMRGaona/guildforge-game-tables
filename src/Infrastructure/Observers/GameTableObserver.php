@@ -8,6 +8,7 @@ use App\Domain\Surveys\Events\SurveySubjectCancelled;
 use Illuminate\Contracts\Events\ShouldHandleEventsAfterCommit;
 use Modules\GameTables\Application\Services\CampaignRosterSessionSyncInterface;
 use Modules\GameTables\Domain\Enums\TableStatus;
+use Modules\GameTables\Infrastructure\Errors\WithheldFailures;
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\GameTableModel;
 use Modules\GameTables\Infrastructure\Surveys\TableSurveySubject;
 use Throwable;
@@ -39,7 +40,7 @@ final readonly class GameTableObserver implements ShouldHandleEventsAfterCommit
             $this->sync->onSessionPublished((string) $table->getKey());
         } catch (Throwable $e) {
             // The table is already saved: a failed enrolment must not break that save
-            report($e);
+            WithheldFailures::report($e, 'The roster could not be enrolled in a published session', ['game_table_id' => (string) $table->getKey()]);
         }
     }
 
