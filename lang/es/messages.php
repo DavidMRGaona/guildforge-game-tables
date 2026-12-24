@@ -816,6 +816,7 @@ return [
         'table_full' => 'La mesa está completa',
         'spectators_full' => 'No quedan plazas de espectador disponibles',
         'already_registered' => 'Ya estás inscrito en esta mesa',
+        'user_already_registered' => 'Esta persona ya está inscrita en la mesa',
         'guest_already_registered' => 'Ya existe una inscripción con este email',
         'email_registered_as_guest' => 'Ya hay una inscripción con tu email.',
         'email_has_account' => 'Este email pertenece a una cuenta. Inicia sesión para inscribirte.',

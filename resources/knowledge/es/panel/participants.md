@@ -107,6 +107,7 @@ La pestaña **Historial de inscripciones** guarda cada cambio de estado: **Fecha
 
 - **"La mesa está completa"** o **"No quedan plazas de espectador disponibles"**: no hay plaza libre para confirmar o promover. Da de baja a alguien o sube el máximo.
 - **"Esta inscripción ya no está pendiente."**: alguien la ha resuelto mientras tanto.
+- **"Esta persona ya está inscrita en la mesa"**: búscala en la lista. Puede estar pendiente o en lista de espera.
 - **"Ya existe una inscripción con este email"**: ya hay otra persona sin cuenta apuntada con ese email en esta mesa.
 - **"Solo se puede marcar como no presentado a un participante confirmado, una vez empezada la mesa"**: espera al inicio de la partida.
 - **"Los datos de esta persona ya no se guardan"**: su plazo ha pasado o se han borrado a petición suya. La inscripción se conserva, pero no se puede editar.

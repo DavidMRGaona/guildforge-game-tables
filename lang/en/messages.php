@@ -816,6 +816,7 @@ return [
         'table_full' => 'The table is full',
         'spectators_full' => 'No spectator seats are left',
         'already_registered' => 'You are already registered for this table',
+        'user_already_registered' => 'This person is already registered for the table',
         'guest_already_registered' => 'This email is already registered for this table',
         'email_registered_as_guest' => 'There is already a registration with your email.',
         'email_has_account' => 'This email belongs to an account. Sign in to register.',

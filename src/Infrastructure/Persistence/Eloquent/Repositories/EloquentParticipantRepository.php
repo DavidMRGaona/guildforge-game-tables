@@ -45,7 +45,7 @@ final readonly class EloquentParticipantRepository implements ParticipantReposit
             );
         } catch (UniqueConstraintViolationException $exception) {
             if ($this->isActiveGuestEmailViolation($exception) && $participant->email !== null) {
-                throw AlreadyRegisteredException::forGuestEmail($participant->email, $participant->gameTableId->value);
+                throw AlreadyRegisteredException::forGuestEmail($participant->gameTableId->value);
             }
 
             throw $exception;
