@@ -261,18 +261,56 @@ final class TablePeriodActivitySourceTest extends PeriodActivitySourceTestCase
     }
 
     /**
-     * The record of the director outlives the account, so the figure does not go down. They count as
-     * somebody without an account: once the daily clean-up of guests goes over it, nothing tells the
-     * record from an external director's whose data was erased.
+     * The record of the director outlives the account, so the figure does not go down: they took part, and
+     * whether they were a member is not known. Never somebody without an account, as an external director is.
      */
-    public function test_a_director_whose_account_was_deleted_still_counts(): void
+    public function test_a_director_whose_account_was_deleted_counts_as_unidentified(): void
+    {
+        $account = $this->account();
+        $table = $this->table();
+        $this->directTable($this->makeDirector(['user_id' => $account->id]), $table);
+        $this->directTable($this->makeDirector(['first_name' => 'John', 'role' => 'co_gm']), $table);
+
+        $account->forceDelete();
+
+        $this->assertPeople([], 1, $this->only()->volunteers, unidentified: 1);
+    }
+
+    /** The core's reader hands it on as it is */
+    public function test_a_report_gets_the_director_of_a_deleted_account_as_unidentified(): void
     {
         $account = $this->account();
         $this->directTable($this->makeDirector(['user_id' => $account->id]), $this->table());
 
         $account->forceDelete();
 
-        $this->assertPeople([], 1, $this->only()->volunteers);
+        $this->assertPeople([], 0, $this->onlyReadByTheCore()->volunteers, unidentified: 1);
+    }
+
+    public function test_two_records_of_a_deleted_account_volunteer_once_and_those_of_two_accounts_twice(): void
+    {
+        [$ana, $luis] = [$this->account(), $this->account()];
+        $table = $this->table();
+        $this->directTable($this->makeDirector(['user_id' => $ana->id]), $table);
+        $this->directTable($this->makeDirector(['user_id' => $ana->id, 'role' => 'co_gm']), $table);
+        $this->directTable($this->makeDirector(['user_id' => $luis->id, 'role' => 'co_gm']), $table);
+
+        $ana->forceDelete();
+        $this->assertPeople([$luis], 0, $this->only()->volunteers, unidentified: 1);
+
+        $luis->forceDelete();
+        $this->assertPeople([], 0, $this->only()->volunteers, unidentified: 2);
+    }
+
+    public function test_an_anonymized_account_deleted_later_still_counts_as_unidentified(): void
+    {
+        $account = $this->account();
+        $this->directTable($this->makeDirector(['user_id' => $account->id]), $this->table());
+        $this->app->make(UserServiceInterface::class)->anonymize((string) $account->id);
+
+        UserModel::withTrashed()->findOrFail($account->id)->forceDelete();
+
+        $this->assertPeople([], 0, $this->only()->volunteers, unidentified: 1);
     }
 
     public function test_an_account_with_two_director_records_volunteers_once(): void

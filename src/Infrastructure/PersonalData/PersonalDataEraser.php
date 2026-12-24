@@ -7,6 +7,7 @@ namespace Modules\GameTables\Infrastructure\PersonalData;
 use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\CampaignModel;
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\GameMasterModel;
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\GameTableModel;
@@ -95,6 +96,22 @@ final readonly class PersonalDataEraser
 
         $this->eraseRows(GameMasterModel::query()->whereKey($ids));
         $this->eraseTextsLeftByDirectors($ids);
+    }
+
+    /**
+     * The records of one account that no longer exists, marked as one person who had one: their part is
+     * counted once, and never as somebody without an account.
+     *
+     * @param  list<string>  $directorIds
+     */
+    public function eraseDirectorRecordsOfDeletedAccount(array $directorIds): void
+    {
+        GameMasterModel::query()
+            ->whereKey($directorIds)
+            ->whereNull('user_id')
+            ->update(['deleted_account_key' => (string) Str::uuid()]);
+
+        $this->eraseExternalDirectors(GameMasterModel::query()->whereKey($directorIds));
     }
 
     /**

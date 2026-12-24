@@ -304,7 +304,7 @@ Las mesas y las sesiones de campaña se ofrecen también por el contrato de acti
 - **Qué cuenta**: lo publicado que no está en borrador ni cancelado y empieza en el periodo, también lo que está por jugar. Una sesión publicada de una campaña sin publicar sale, pero sin nombrar la campaña.
 - **Asistentes**: los jugadores confirmados con cuenta y los invitados que confirmaron su correo. No cuentan los no presentados, los espectadores, los pendientes ni la lista de espera. En una mesa completada es la asistencia real. Antes de completarse son las inscripciones confirmadas.
 - **La cifra no baja al borrar datos**: cuentan inscripciones, no a quién se puede escribir. Borrar los datos de un invitado o de un director externo y desactivar o anonimizar una cuenta no la cambian.
-- **Voluntarios**: quien dirige la mesa y, en una sesión, quien dirige la campaña salvo que esté excluido de ella. Cuentan también quienes ocultan su nombre, porque de este contrato solo salen totales, y quienes no tienen cuenta, como número.
+- **Voluntarios**: quien dirige la mesa y, en una sesión, quien dirige la campaña salvo que esté excluido de ella. Cuentan también quienes ocultan su nombre, porque de este contrato solo salen totales, y quienes no tienen cuenta, como número. Quien borró del todo su cuenta va como persona sin identificar (`unidentified`): se sabe que participó, pero no si era socia.
 - **Dirigir y jugar la misma mesa**: quien dirige con su cuenta y tiene plaza con esa misma cuenta cuenta solo como voluntario. Sin cuenta no se puede saber que es la misma persona: puede contar como voluntario y como asistente, o dos veces como voluntario si tiene dos fichas de dirección.
 
 La respuesta sale de lo que hay guardado al preguntar, así que un periodo ya pasado puede cambiar en estos casos:
@@ -313,7 +313,8 @@ La respuesta sale de lo que hay guardado al preguntar, así que un periodo ya pa
 - **Borrar una campaña** deja sus sesiones como mesas sueltas: pasan a `game-tables.table` y pierden a los voluntarios que heredaban.
 - **Borrar del todo la cuenta de un jugador** borra sus inscripciones, así que baja la asistencia.
 - **Borrar del todo la cuenta de quien creó una mesa** borra la mesa entera, con sus asistentes y voluntarios.
-- **Borrar del todo la cuenta de un director** lo deja como voluntario sin cuenta. Si tenía dos fichas de dirección en la misma mesa (principal en la campaña y codirección en la sesión, por ejemplo), pasa a contar dos veces.
+
+**Borrar del todo la cuenta de un director** no cambia la cifra: pasa a contar como persona sin identificar, y una sola vez aunque tenga dos fichas de dirección en la misma mesa. Lo dice la marca `deleted_account_key` de sus fichas (ver [Datos personales](#datos-personales)). Las fichas sin marca cuentan como de personas sin cuenta: las de cuentas borradas antes de que existiera la marca, con el módulo desactivado o directamente en la base de datos.
 
 El resto de los datos:
 
@@ -725,6 +726,8 @@ Una mesa o campaña en línea sin enlace se sigue editando: solo se vuelve a ped
 Los textos que se vacían están en `ERASED_TABLE_TEXTS` y `ERASED_CAMPAIGN_TEXTS` de `CreationsPersonalDataSource`, y los que un formulario abierto no debe devolver, en `erasableTexts()` de cada página de edición. La web manda lo que cargó (`loaded_online_url`, `loaded`) y lo que no se ha tocado no se guarda. Una columna nueva hace fallar una prueba hasta que se decide si va en la copia.
 
 Una cuenta se busca por su id y, si su email está verificado, también por él. Un email sin cuenta solo alcanza sus filas de invitado. Nada de lo exportado nombra a otras personas ni dice que un director oculta su nombre.
+
+**Cuenta borrada del todo.** El panel no lo hace, pero si pasa, la base de datos solo vacía `user_id` en las fichas de dirección. `ForgetsDirectorsOfDeletedAccounts` las vacía en ese momento, como al anonimizar una cuenta, y les pone a todas la misma marca aleatoria (`deleted_account_key`). La marca dice que hubo una cuenta y que era una sola persona, nunca cuál. No se calcula a partir de la cuenta ni se guarda en otro sitio, y se quita si la ficha pasa a otra cuenta (`GameMasterService::update()`, porque el panel pide quitar la fila y añadir otra).
 
 **Plazo de conservación.** `game-tables:anonymize-guests`, a diario, borra los datos de invitados y directores externos cuando pasa el plazo «Anonimizar a los invitados tras la actividad» de la página **Privacidad** del core. Con el plazo desactivado, o si no se puede leer, no toca nada. El plazo cuenta así (`ActivityEnd`):
 

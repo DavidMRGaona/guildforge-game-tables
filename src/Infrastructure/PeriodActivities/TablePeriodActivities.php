@@ -79,9 +79,9 @@ final readonly class TablePeriodActivities
         $rows = $tables
             ->with([
                 'gameSystem:id,name',
-                'gameMasters:id,user_id',
+                'gameMasters:id,user_id,deleted_account_key',
                 'campaign:id,title,is_published',
-                'campaign.gameMasters:id,user_id',
+                'campaign.gameMasters:id,user_id,deleted_account_key',
                 // The seats taken: never no-shows, nor a guest who did not confirm the email, whose
                 // place lapses on its own
                 'participants' => static fn (HasMany $participants): HasMany => $participants
@@ -102,7 +102,7 @@ final readonly class TablePeriodActivities
     private static function activity(GameTableModel $table, PeriodActivityKind $kind): PeriodActivityDTO
     {
         $startsAt = $table->starts_at->toDateTimeImmutable();
-        $directors = array_map(static fn (GameMasterModel $director): ?string => $director->user_id, $table->loadedEffectiveGameMasters());
+        $directors = $table->loadedEffectiveGameMasters();
 
         return new PeriodActivityDTO(
             id: $table->id,
@@ -111,7 +111,7 @@ final readonly class TablePeriodActivities
             startsAt: $startsAt,
             endsAt: self::end($startsAt, $table->duration_minutes),
             attendance: self::attendance($table, $directors),
-            volunteers: self::people($directors),
+            volunteers: self::volunteers($directors),
             place: self::place($table),
             eventId: $table->event_id,
             campaign: self::campaign($table->campaign),
@@ -134,13 +134,14 @@ final readonly class TablePeriodActivities
      * Who came is known once the table is completed, when no-shows are noted; until then, who has a
      * seat. Whoever runs it never attends it as well, even holding a seat.
      *
-     * @param  list<string|null>  $directors
+     * @param  list<GameMasterModel>  $directors
      */
     private static function attendance(GameTableModel $table, array $directors): ActivityAttendanceDTO
     {
+        $running = array_map(static fn (GameMasterModel $director): ?string => $director->user_id, $directors);
         $players = array_values($table->participants
             ->map(static fn (ParticipantModel $player): ?string => $player->user_id)
-            ->reject(static fn (?string $userId): bool => $userId !== null && in_array($userId, $directors, true))
+            ->reject(static fn (?string $userId): bool => $userId !== null && in_array($userId, $running, true))
             ->all());
 
         return $table->status === TableStatus::Completed
@@ -149,13 +150,35 @@ final readonly class TablePeriodActivities
     }
 
     /**
+     * Whoever deleted their account for good is told from an external director by the mark on their
+     * records, the same on all of them: they count once, and nobody knows whether they were a member.
+     *
+     * @param  list<GameMasterModel>  $directors
+     */
+    private static function volunteers(array $directors): ActivityPeopleDTO
+    {
+        $known = [];
+        $deleted = [];
+
+        foreach ($directors as $director) {
+            if ($director->user_id === null && $director->deleted_account_key !== null) {
+                $deleted[$director->deleted_account_key] = true;
+            } else {
+                $known[] = $director->user_id;
+            }
+        }
+
+        return self::people($known, unidentified: count($deleted));
+    }
+
+    /**
      * @param  list<string|null>  $userIds  one per person, null without an account
      */
-    private static function people(array $userIds): ActivityPeopleDTO
+    private static function people(array $userIds, int $unidentified = 0): ActivityPeopleDTO
     {
         $accounts = array_values(array_filter($userIds, static fn (?string $userId): bool => $userId !== null));
 
-        return new ActivityPeopleDTO($accounts, guests: count($userIds) - count($accounts));
+        return new ActivityPeopleDTO($accounts, guests: count($userIds) - count($accounts), unidentified: $unidentified);
     }
 
     /** A hybrid table without a place is left without one: part of it was somewhere nobody wrote down */

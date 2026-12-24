@@ -58,11 +58,11 @@ trait ReadsPeriodActivities
     /**
      * @param  list<UserModel>  $accounts
      */
-    private function assertPeople(array $accounts, int $guests, ?ActivityPeopleDTO $people): void
+    private function assertPeople(array $accounts, int $guests, ?ActivityPeopleDTO $people, int $unidentified = 0): void
     {
         $this->assertNotNull($people);
         $this->assertEqualsCanonicalizing(array_map(static fn (UserModel $account): string => (string) $account->id, $accounts), $people->userIds);
-        $this->assertSame([$guests, 0], [$people->guests, $people->unidentified]);
+        $this->assertSame([$guests, $unidentified], [$people->guests, $people->unidentified]);
     }
 
     /**

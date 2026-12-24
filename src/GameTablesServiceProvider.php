@@ -198,6 +198,7 @@ use Modules\GameTables\Infrastructure\Persistence\Eloquent\Repositories\Eloquent
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Repositories\EloquentGameTableRepository;
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Repositories\EloquentGenreRepository;
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Repositories\EloquentParticipantRepository;
+use Modules\GameTables\Infrastructure\PersonalData\ForgetsDirectorsOfDeletedAccounts;
 use Modules\GameTables\Infrastructure\PersonalData\Sources\CampaignsPersonalDataSource;
 use Modules\GameTables\Infrastructure\PersonalData\Sources\CreationsPersonalDataSource;
 use Modules\GameTables\Infrastructure\PersonalData\Sources\DirectorsPersonalDataSource;
@@ -865,6 +866,9 @@ final class GameTablesServiceProvider extends ModuleServiceProvider
 
         // Notification centre and mail mutes (core contract): a deleted table or campaign is forgotten
         ForgetsDeletedSubjects::register();
+
+        // An account deleted for good leaves its director's records erased and marked (game-tables#421)
+        ForgetsDirectorsOfDeletedAccounts::register();
     }
 
     /**

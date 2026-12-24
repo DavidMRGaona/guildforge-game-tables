@@ -151,6 +151,19 @@ final class CampaignSessionPeriodActivitySourceTest extends PeriodActivitySource
         $this->assertPeople([$inherited, $hidden, $own], 1, $this->only()->volunteers);
     }
 
+    /** Main director of the campaign and co-director of the session, say */
+    public function test_a_deleted_account_that_ran_the_campaign_and_the_session_volunteers_once(): void
+    {
+        $account = $this->account();
+        $campaign = $this->makeCampaign();
+        $this->directCampaign($this->makeDirector(['user_id' => $account->id]), $campaign);
+        $this->directTable($this->makeDirector(['user_id' => $account->id, 'role' => 'co_gm']), $this->campaignSession($campaign));
+
+        $account->forceDelete();
+
+        $this->assertPeople([], 0, $this->only()->volunteers, unidentified: 1);
+    }
+
     /** Somebody left out of the direction of a session may well play it */
     public function test_only_who_runs_that_session_is_kept_from_attending_it(): void
     {
