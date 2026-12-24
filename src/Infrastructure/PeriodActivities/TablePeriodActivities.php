@@ -31,9 +31,9 @@ use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\ParticipantMod
  * The listed tables that start in a period as activities (core#1021): what tables on their own and
  * campaign sessions have in common, so both count people by the same rule.
  *
- * People are counted by their registrations and their director's records, whatever became of the
- * account or of the data in them: nobody's erasure makes a figure go down. No name nor address is
- * even read. The same answer for everybody, and whatever cannot be read goes up as an exception.
+ * People are counted by their registrations and their director's records, so erasing somebody's data,
+ * or deactivating or anonymizing their account, never makes a figure go down. No name nor address
+ * is even read. The same answer for everybody, and whatever cannot be read goes up as an exception.
  *
  * The module keeps no prices, so none is given: unknown, never free.
  */

@@ -303,9 +303,20 @@ Las mesas y las sesiones de campaña se ofrecen también por el contrato de acti
 
 - **Qué cuenta**: lo publicado que no está en borrador ni cancelado y empieza en el periodo, también lo que está por jugar. Una sesión publicada de una campaña sin publicar sale, pero sin nombrar la campaña.
 - **Asistentes**: los jugadores confirmados con cuenta y los invitados que confirmaron su correo. No cuentan los no presentados, los espectadores, los pendientes ni la lista de espera. En una mesa completada es la asistencia real. Antes de completarse son las inscripciones confirmadas.
-- **La cifra no baja**: cuentan inscripciones, no a quién se puede escribir. Borrar los datos de un invitado y desactivar o anonimizar una cuenta no la cambian. Borrar del todo la cuenta de un jugador sí, porque sus inscripciones se borran con ella.
+- **La cifra no baja al borrar datos**: cuentan inscripciones, no a quién se puede escribir. Borrar los datos de un invitado o de un director externo y desactivar o anonimizar una cuenta no la cambian.
 - **Voluntarios**: quien dirige la mesa y, en una sesión, quien dirige la campaña salvo que esté excluido de ella. Cuentan también quienes ocultan su nombre, porque de este contrato solo salen totales, y quienes no tienen cuenta, como número.
-- **Dirigir y jugar la misma mesa**: quien dirige una mesa y además tiene plaza en ella cuenta solo como voluntario.
+- **Dirigir y jugar la misma mesa**: quien dirige con su cuenta y tiene plaza con esa misma cuenta cuenta solo como voluntario. Sin cuenta no se puede saber que es la misma persona: puede contar como voluntario y como asistente, o dos veces como voluntario si tiene dos fichas de dirección.
+
+La respuesta sale de lo que hay guardado al preguntar, así que un periodo ya pasado puede cambiar en estos casos:
+
+- **Cambiar la dirección de una campaña** cambia los voluntarios de todas sus sesiones, también los de las ya jugadas, porque los directores heredados son los de ahora. Quien jugó una sesión y después pasa a dirigir la campaña deja de contar como asistente de esa sesión (#417).
+- **Borrar una campaña** deja sus sesiones como mesas sueltas: pasan a `game-tables.table` y pierden a los voluntarios que heredaban.
+- **Borrar del todo la cuenta de un jugador** borra sus inscripciones, así que baja la asistencia.
+- **Borrar del todo la cuenta de quien creó una mesa** borra la mesa entera, con sus asistentes y voluntarios.
+- **Borrar del todo la cuenta de un director** lo deja como voluntario sin cuenta. Si tenía dos fichas de dirección en la misma mesa (principal en la campaña y codirección en la sesión, por ejemplo), pasa a contar dos veces.
+
+El resto de los datos:
+
 - **Lugar**: el de la mesa. Una mesa en línea sin lugar dice "En línea". Una híbrida sin lugar lo deja sin decir.
 - **Acceso**: `everyone` es abierta, `members_only` solo para socios e `invite` por invitación.
 - **Precio**: el módulo no lo guarda, así que va como desconocido, nunca como gratuito.

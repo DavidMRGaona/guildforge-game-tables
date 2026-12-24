@@ -209,6 +209,14 @@ final class CampaignSessionPeriodActivitySourceTest extends PeriodActivitySource
         $this->assertSame([1, 1], [$activity->volunteers?->count(), $activity->volunteers?->unidentified]);
     }
 
+    /** Nor those of whoever directs the campaign */
+    public function test_no_name_nor_address_is_even_read(): void
+    {
+        $this->createPeriodActivity($this->at('2026-05-16 17:00'));
+
+        $this->assertReadsNobodysData();
+    }
+
     public function test_the_label_is_translated(): void
     {
         $this->assertSame('Sesiones de campaña', $this->periodActivitySource()->label());

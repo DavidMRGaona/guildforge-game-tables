@@ -15,6 +15,8 @@ use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
 use App\Infrastructure\Time\StorageTimezoneResolver;
 use DateTimeImmutable;
 use Illuminate\Support\Facades\DB;
+use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\GameMasterModel;
+use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\ParticipantModel;
 use Tests\Support\Time\UsesUtcStorage;
 
 /**
@@ -61,6 +63,33 @@ trait ReadsPeriodActivities
         $this->assertNotNull($people);
         $this->assertEqualsCanonicalizing(array_map(static fn (UserModel $account): string => (string) $account->id, $accounts), $people->userIds);
         $this->assertSame([$guests, 0], [$people->guests, $people->unidentified]);
+    }
+
+    /**
+     * No query of the source may name a column that holds somebody's data, nor ask for every column,
+     * and accounts are not looked up at all. The source must have people in 2026 to read.
+     */
+    private function assertReadsNobodysData(): void
+    {
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+
+        try {
+            $this->assertNotSame([], $this->periodActivitySource()->activities($this->year()));
+            $queries = array_column(DB::getQueryLog(), 'query');
+        } finally {
+            DB::disableQueryLog();
+        }
+
+        $all = implode("\n", $queries);
+        $this->assertStringContainsString('"gametables_participants"', $all);
+        $this->assertStringContainsString('"gametables_game_masters"', $all);
+        $this->assertStringNotContainsString('*', $all);
+        $this->assertStringNotContainsString('"users"', $all);
+
+        foreach ([...ParticipantModel::personalColumns(), ...GameMasterModel::personalColumns()] as $column) {
+            $this->assertStringNotContainsString('"'.$column.'"', $all);
+        }
     }
 
     private function year(): ActivityPeriod

@@ -260,7 +260,11 @@ final class TablePeriodActivitySourceTest extends PeriodActivitySourceTestCase
         $this->assertPeople([], 1, $this->only()->volunteers);
     }
 
-    /** The record of the director outlives the account, so the figure does not go down */
+    /**
+     * The record of the director outlives the account, so the figure does not go down. They count as
+     * somebody without an account: once the daily clean-up of guests goes over it, nothing tells the
+     * record from an external director's whose data was erased.
+     */
     public function test_a_director_whose_account_was_deleted_still_counts(): void
     {
         $account = $this->account();
@@ -309,6 +313,13 @@ final class TablePeriodActivitySourceTest extends PeriodActivitySourceTestCase
         $this->assertPeople([], 0, $ran->attendance->people);
         $this->assertPeople([], 0, $played->volunteers);
         $this->assertPeople([$ana], 0, $played->attendance->people);
+    }
+
+    public function test_no_name_nor_address_is_even_read(): void
+    {
+        $this->createPeriodActivity($this->at('2026-05-16 17:00'));
+
+        $this->assertReadsNobodysData();
     }
 
     /**
