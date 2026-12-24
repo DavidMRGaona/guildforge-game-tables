@@ -39,6 +39,10 @@ Puedes cancelar hasta que empieza la partida, también en las mesas que admiten 
 
 Si es la organización quien cancela tu inscripción, te llega el correo "La organización ha cancelado tu inscripción en …".
 
+## Si te das de baja de la web
+
+Al dar de baja tu cuenta dejas también las mesas que aún no han empezado, tu sitio en las listas de espera, las campañas sin terminar y las solicitudes pendientes. Si recuperas la cuenta, tienes que volver a apuntarte.
+
 ## Sesiones de campaña
 
 Si eres de la plantilla de una campaña, en sus sesiones no verás **Cancelar inscripción** sino **No puedo ir a esta sesión**:

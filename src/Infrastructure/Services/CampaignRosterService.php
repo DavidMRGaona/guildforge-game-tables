@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace Modules\GameTables\Infrastructure\Services;
 
 use Carbon\CarbonImmutable;
+use Closure;
 use Illuminate\Support\Str;
-use Modules\GameTables\Application\DTOs\AccountDTO;
 use Modules\GameTables\Application\DTOs\EnrolledSessionDTO;
-use Modules\GameTables\Application\Services\AccountLookupInterface;
+use Modules\GameTables\Application\Services\AccountPresenceInterface;
 use Modules\GameTables\Application\Services\CampaignDirectionInterface;
 use Modules\GameTables\Application\Services\CampaignRosterServiceInterface;
 use Modules\GameTables\Application\Services\CampaignRosterSessionSyncInterface;
@@ -41,10 +41,10 @@ final readonly class CampaignRosterService implements CampaignRosterServiceInter
         private CampaignRosterGuard $guard,
         private CampaignJoinRequestRepositoryInterface $requests,
         private CampaignDirectionInterface $direction,
-        private AccountLookupInterface $accounts,
         private RegistrationLockInterface $lock,
         private CampaignRosterSessionSyncInterface $sessions,
         private JoinRequestConversations $conversations,
+        private AccountPresenceInterface $presence,
         private GameTablesUsage $usage = new GameTablesUsage,
     ) {}
 
@@ -52,7 +52,7 @@ final readonly class CampaignRosterService implements CampaignRosterServiceInter
     {
         $message = $message !== null && trim($message) !== '' ? trim($message) : null;
 
-        $request = $this->lock->forCampaign($campaignId, function () use ($campaignId, $userId, $message): CampaignJoinRequest {
+        $request = $this->forCampaignWith($userId, $campaignId, function () use ($campaignId, $userId, $message): CampaignJoinRequest {
             $campaign = $this->campaigns->findOrFail(new CampaignId($campaignId));
 
             $this->guard->ensureCanChange($campaign);
@@ -109,9 +109,10 @@ final readonly class CampaignRosterService implements CampaignRosterServiceInter
 
     public function acceptRequest(string $requestId, string $actorUserId): void
     {
-        $campaignId = $this->campaignOfRequest($requestId);
+        $asked = $this->requestToAnswer($requestId);
+        $campaignId = $asked->campaignId->value;
 
-        $request = $this->lock->forCampaign($campaignId, function () use ($requestId, $campaignId, $actorUserId): CampaignJoinRequest {
+        $request = $this->forCampaignWith($asked->userId, $campaignId, function () use ($requestId, $campaignId, $actorUserId): CampaignJoinRequest {
             $request = $this->pendingRequest($requestId);
             $campaign = $this->campaigns->findOrFail(new CampaignId($campaignId));
 
@@ -146,7 +147,7 @@ final readonly class CampaignRosterService implements CampaignRosterServiceInter
 
     public function rejectRequest(string $requestId, string $actorUserId, ?string $reason): void
     {
-        $campaignId = $this->campaignOfRequest($requestId);
+        $campaignId = $this->requestToAnswer($requestId)->campaignId->value;
         $reason = $reason !== null && trim($reason) !== '' ? trim($reason) : null;
 
         $request = $this->lock->forCampaign($campaignId, function () use ($requestId, $actorUserId, $reason): CampaignJoinRequest {
@@ -179,15 +180,10 @@ final readonly class CampaignRosterService implements CampaignRosterServiceInter
      */
     private function add(string $campaignId, string $userId, string $actorUserId, bool $asInvitee): void
     {
-        $accepted = $this->lock->forCampaign($campaignId, function () use ($campaignId, $userId, $actorUserId, $asInvitee): ?string {
+        $accepted = $this->forCampaignWith($userId, $campaignId, function () use ($campaignId, $userId, $actorUserId, $asInvitee): ?string {
             $campaign = $this->campaigns->findOrFail(new CampaignId($campaignId));
 
             $this->guard->ensureCanChange($campaign);
-
-            // Same answer as an unknown email: an anonymized account would be a dead roster row
-            if (! $this->accounts->findActiveById($userId) instanceof AccountDTO) {
-                throw RosterActionRefusedException::because('account_not_found');
-            }
 
             if ($this->direction->isDirector($campaignId, $userId)) {
                 throw RosterActionRefusedException::because('is_director');
@@ -302,9 +298,29 @@ final readonly class CampaignRosterService implements CampaignRosterServiceInter
     }
 
     /**
-     * Read before taking the lock, to know which campaign to lock; read again under it.
+     * The campaign's lock with the account entering it held first, so it never leaves a dead roster row
+     * or request behind: one that is gone gets the answer of an unknown email.
+     *
+     * @template T
+     *
+     * @param  Closure(): T  $callback
+     * @return T
      */
-    private function campaignOfRequest(string $requestId): string
+    private function forCampaignWith(string $userId, string $campaignId, Closure $callback): mixed
+    {
+        if (! Str::isUuid($userId)) {
+            throw RosterActionRefusedException::because('account_not_found');
+        }
+
+        return $this->presence->holding([$userId], fn (array $here): mixed => $here === []
+            ? throw RosterActionRefusedException::because('account_not_found')
+            : $this->lock->forCampaign($campaignId, $callback));
+    }
+
+    /**
+     * Read before taking the lock, to know which campaign and account to hold; read again under it.
+     */
+    private function requestToAnswer(string $requestId): CampaignJoinRequest
     {
         $request = Str::isUuid($requestId) ? $this->requests->find(new JoinRequestId($requestId)) : null;
 
@@ -312,7 +328,7 @@ final readonly class CampaignRosterService implements CampaignRosterServiceInter
             throw RosterActionRefusedException::because('not_pending');
         }
 
-        return $request->campaignId->value;
+        return $request;
     }
 
     private function pendingRequest(string $requestId): CampaignJoinRequest

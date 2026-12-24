@@ -378,8 +378,14 @@ final readonly class EloquentParticipantRepository implements ParticipantReposit
 
     public function getFirstInWaitingList(GameTableId $gameTableId, ?ParticipantRole $role = null): ?Participant
     {
-        // Guests who have not confirmed their email keep their place but are not promoted by themselves
-        $model = $this->waitingList($gameTableId, $role)->withConfirmedEmail()->first();
+        // Guests who have not confirmed their email keep their place but are not promoted by themselves.
+        // Nor is an account that is gone, whose place its own job releases
+        $model = $this->waitingList($gameTableId, $role)
+            ->withConfirmedEmail()
+            ->where(static fn (Builder $there): Builder => $there
+                ->whereNull('user_id')
+                ->orWhereHas('user', static fn (Builder $user): Builder => $user->whereNull('anonymized_at')))
+            ->first();
 
         if ($model === null) {
             return null;

@@ -21,6 +21,7 @@ use Modules\GameTables\Filament\Resources\CampaignResource;
 use Modules\GameTables\Filament\Resources\GameTableResource;
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\CampaignModel;
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\GameTableModel;
+use Modules\GameTables\Infrastructure\Services\GoneDirectors;
 use Modules\GameTables\Infrastructure\Services\NotificationRecipientResolver;
 
 /**
@@ -41,6 +42,7 @@ final readonly class SiteNoticeTargets
         private CampaignInvitationServiceInterface $invitations,
         private FrontendCreationServiceInterface $creation,
         private NotificationRecipientResolver $recipients,
+        private GoneDirectors $goneDirectors,
     ) {}
 
     /**
@@ -173,6 +175,30 @@ final readonly class SiteNoticeTargets
         }
 
         return CampaignResource::getUrl('edit', ['record' => $campaign->id], isAbsolute: false);
+    }
+
+    /**
+     * The table in the panel, for a moderator, while somebody who directs it is gone.
+     */
+    public function tableWithoutDirector(UserModel $user, ?string $tableId): ?string
+    {
+        if (! $this->isUuid($tableId) || ! $this->recipients->moderatesTables($user) || ! $this->goneDirectors->leftTable($tableId)) {
+            return null;
+        }
+
+        // The panel finds game tables by slug
+        $slug = GameTableModel::query()->whereKey($tableId)->value('slug');
+
+        return GameTableResource::getUrl('edit', ['record' => is_string($slug) && $slug !== '' ? $slug : $tableId], isAbsolute: false);
+    }
+
+    public function campaignWithoutDirector(UserModel $user, ?string $campaignId): ?string
+    {
+        if (! $this->isUuid($campaignId) || ! $this->recipients->moderatesCampaigns($user) || ! $this->goneDirectors->leftCampaign($campaignId)) {
+            return null;
+        }
+
+        return CampaignResource::getUrl('edit', ['record' => $campaignId], isAbsolute: false);
     }
 
     private function publishedTable(?string $tableId): ?GameTableResponseDTO

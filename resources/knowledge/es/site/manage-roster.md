@@ -95,6 +95,8 @@ Algunas casillas no se pueden cambiar, y lo dicen debajo:
 
 Verás "Jugador quitado de la plantilla.". Deja la plantilla y pierde sus plazas en las sesiones que aún no han empezado, y le llega un correo. Puedes quitar jugadores también con la campaña terminada.
 
+Si un jugador se da de baja de la web, sale solo de la plantilla y de las sesiones que aún no han empezado, y recibes el mismo aviso que cuando alguien sale por su cuenta.
+
 ## Avisos que recibes
 
 Según la configuración de la web, te llega un correo cuando alguien solicita unirse, cuando alguien acepta tu invitación y cuando alguien sale de la plantilla.

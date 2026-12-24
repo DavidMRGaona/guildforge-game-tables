@@ -68,6 +68,12 @@ Una invitación no reserva plaza. Si hay más invitaciones pendientes que plazas
 
 La guía de sesiones de campaña explica la inscripción automática en detalle.
 
+## Cuando un jugador se da de baja de la web
+
+Al darse de baja su cuenta, o al desactivarla desde el panel, la persona sale de la plantilla de las campañas que no están **Completada** ni **Cancelada**, y pierde sus plazas en las sesiones que aún no han empezado. Las sesiones jugadas no cambian. Sus solicitudes pendientes pasan a **Retirada**. La dirección recibe el aviso de salida de la plantilla, y la persona no recibe nada. Si recupera la cuenta, tiene que volver a entrar.
+
+Quien dirige una campaña sigue en ella aunque su cuenta ya no esté activa. Quien puede revisar campañas recibe un aviso para decidir si la dirige otra persona o si se cancela.
+
 ## Correos
 
 Cada correo se puede apagar en **Sistema** → **Configuración** → **Mesas**, sección **Notificaciones de campañas**, salvo la invitación, que no tiene interruptor. Encendidos, cada persona con cuenta puede quitar en **Ajustes de la cuenta** los optativos: la invitación y la sesión programada ("Novedades de mis campañas") y los avisos a la dirección ("Avisos como director de juego"). Los que responden a su solicitud o la meten o la sacan de la plantilla le llegan siempre.
@@ -81,7 +87,7 @@ Cada correo se puede apagar en **Sistema** → **Configuración** → **Mesas**,
 | **Añadido a la plantilla** | Quien acepta una invitación, con las sesiones en las que queda inscrito |
 | **Invitación aceptada (a la dirección)** | La dirección, cuando alguien acepta su invitación |
 | **Quitado de la plantilla** | Quien es quitado |
-| **Salida de la plantilla (a la dirección)** | La dirección, cuando alguien sale por su cuenta |
+| **Salida de la plantilla (a la dirección)** | La dirección, cuando alguien sale por su cuenta o se da de baja de la web |
 
 ## Si algo no sale bien
 

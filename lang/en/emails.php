@@ -192,6 +192,19 @@ return [
         'outro' => 'Please review the campaign and approve or reject it.',
     ],
 
+    // To the staff, never saying who (game-tables#418)
+    'director_gone' => [
+        'subject_table' => 'A table loses someone who runs it: :title',
+        'subject_campaign' => 'A campaign loses someone who runs it: :title',
+        'greeting' => 'Hello,',
+        'intro_table' => 'Someone running the table ":title" no longer has an active account on the website.',
+        'intro_campaign' => 'Someone running the campaign ":title" no longer has an active account on the website.',
+        'outro_table' => 'The table is as it was. Decide whether someone else runs it or it is cancelled.',
+        'outro_campaign' => 'The campaign and its sessions are as they were. Decide whether someone else runs it or it is cancelled.',
+        'view_table' => 'View table',
+        'view_campaign' => 'View campaign',
+    ],
+
     'moderation_approved' => [
         'subject' => 'Your table has been approved: :tableTitle',
         'greeting' => 'Hello :name,',
@@ -368,7 +381,7 @@ return [
         ],
         'moderation' => [
             'label' => 'Tables and campaigns to review',
-            'description' => 'Tables and campaigns proposed on the website that are waiting for moderation.',
+            'description' => 'Tables and campaigns proposed on the website that are waiting for moderation, and those that lose someone who runs them because their account is no longer active.',
         ],
     ],
 

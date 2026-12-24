@@ -217,6 +217,17 @@ final class GameTable
     }
 
     /**
+     * Whether nobody has begun to play it: before its time, and neither started by hand, finished nor
+     * cancelled. Published or not.
+     */
+    public function isStillToStart(DateTimeImmutable $now): bool
+    {
+        return ! $this->timeSlot->hasStarted($now)
+            && ! $this->status->isFinal()
+            && $this->status !== TableStatus::InProgress;
+    }
+
+    /**
      * Whether the time slot of the table is over, whatever its status says.
      */
     public function hasEnded(DateTimeImmutable $now): bool

@@ -71,7 +71,7 @@ final class ParticipantCancelledNotification extends Notification implements Has
             ->subject(__('game-tables::emails.cancellation.subject', ['tableTitle' => $this->tableTitle]))
             ->greeting(__('game-tables::emails.cancellation.greeting'))
             ->line(LiteralMailLine::translated('game-tables::emails.cancellation.intro', [
-                'name' => $this->participantName,
+                'name' => $this->participantName !== '' ? $this->participantName : __('game-tables::notices.direction.someone'),
                 'tableTitle' => $this->tableTitle,
             ]));
 

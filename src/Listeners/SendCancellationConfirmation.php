@@ -33,6 +33,10 @@ final readonly class SendCancellationConfirmation
 
     public function handle(ParticipantCancelled $event): void
     {
+        if ($event->accountGone) {
+            return;
+        }
+
         $recipient = $this->recipientResolver->getParticipantRecipient($event->participantId);
 
         if (! $recipient instanceof MailRecipientDTO) {

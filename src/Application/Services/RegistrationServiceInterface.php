@@ -259,4 +259,14 @@ interface RegistrationServiceInterface
      * @return array<ProfileParticipationDTO>
      */
     public function getByUserForProfile(string $userId): array;
+
+    /**
+     * Cancels the registration of an account that is gone while its table is still to start, and gives
+     * the seat to the next person waiting, in one transaction with every notice. The participant is told
+     * nothing. Called holding the account (AccountPresenceInterface).
+     *
+     * @param  bool  $tellAfterCommit  while the account is being erased: the notices wait for the caller's commit
+     * @return bool whether there was something to release
+     */
+    public function releaseSeat(string $participantId, bool $tellAfterCommit = false): bool;
 }

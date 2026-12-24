@@ -5,7 +5,7 @@ summary: Añade, confirma, rechaza, promueve y da de baja a los inscritos de una
 category: activities
 audience: panel
 order: 50
-keywords: [inscritos, inscripciones, participantes, jugadores, espectadores, confirmar, aprobar jugador, rechazar, pendiente, lista de espera, promover, subir de la lista, dar de baja, cancelar inscripción, no presentado, no vino, invitado, sin cuenta, email sin confirmar, posible duplicado, caducada, añadir participante, apuntar a alguien, historial, invitado/a, anónimo, datos personales, privacidad, borrar datos]
+keywords: [baja de la cuenta, cuenta desactivada, director sin cuenta, inscritos, inscripciones, participantes, jugadores, espectadores, confirmar, aprobar jugador, rechazar, pendiente, lista de espera, promover, subir de la lista, dar de baja, cancelar inscripción, no presentado, no vino, invitado, sin cuenta, email sin confirmar, posible duplicado, caducada, añadir participante, apuntar a alguien, historial, invitado/a, anónimo, datos personales, privacidad, borrar datos]
 related: [game-tables.panel.create-table, game-tables.panel.campaign-sessions, game-tables.panel.settings, game-tables.panel.table-lifecycle]
 conditions:
   permissions:
@@ -83,6 +83,21 @@ Cuando se borran los datos de quien creó una mesa o campaña, o de quien la dir
 Al borrar la inscripción de una persona sin cuenta, su nombre también desaparece del historial.
 
 Una inscripción así ya no se puede editar, y los datos de un director borrado no se pueden volver a escribir. Para poner a otra persona, quita su fila y añade otra.
+
+## Cuando alguien se da de baja de la web
+
+Al darse de baja una cuenta, o al desactivarla desde el panel, sus inscripciones en las mesas que aún no han empezado se cancelan solas: confirmadas, pendientes y en lista de espera.
+
+Si se había apuntado a otra mesa sin iniciar sesión, con el email verificado y el nombre de su cuenta, esa inscripción también se cancela. Con otro nombre no, porque puede ser de otra persona que usa el mismo email. Si sabes que no va a venir, cancélala tú con **Cancelar inscripción**. Tampoco se cancela si se apuntó después de darse de baja.
+
+- Su plaza pasa al primero de la lista de espera, con las mismas reglas que cualquier otra cancelación. Quien la recibe se entera por correo y en la web.
+- Los directores reciben el aviso de cancelación de siempre, si está activado. La persona que se va no recibe nada.
+- Las mesas empezadas o terminadas no cambian.
+- Si recupera la cuenta, tiene que volver a apuntarse.
+
+En el historial sale como hecho por **Sistema**, con el motivo "La cuenta ya no está activa".
+
+Quien dirige una mesa sigue en ella aunque su cuenta ya no esté activa. Quien puede revisar mesas recibe el aviso "Alguien que dirige la mesa … ya no tiene cuenta activa" para decidir si la dirige otra persona o si se cancela.
 
 ## El historial
 

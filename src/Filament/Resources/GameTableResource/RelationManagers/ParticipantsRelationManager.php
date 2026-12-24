@@ -40,6 +40,7 @@ use Modules\GameTables\Domain\Enums\ParticipantStatus;
 use Modules\GameTables\Domain\Exceptions\CannotCancelException;
 use Modules\GameTables\Domain\Exceptions\InvalidStatusTransitionException;
 use Modules\GameTables\Domain\Exceptions\ParticipantNotPendingException;
+use Modules\GameTables\Domain\Exceptions\RegistrationNotAllowedException;
 use Modules\GameTables\Domain\Exceptions\TableFullException;
 use Modules\GameTables\Domain\Repositories\ParticipantRepositoryInterface;
 use Modules\GameTables\Domain\ValueObjects\GameTableId;
@@ -492,7 +493,7 @@ final class ParticipantsRelationManager extends RelationManager
             ->headerActions([
                 CreateAction::make()
                     ->label(__('game-tables::messages.relation_managers.participants.add'))
-                    ->using(function (array $data, RelationManager $livewire): Model {
+                    ->using(function (array $data, RelationManager $livewire, CreateAction $action): Model {
                         $registrationService = app(RegistrationServiceInterface::class);
                         /** @var GameTableModel $ownerRecord */
                         $ownerRecord = $livewire->getOwnerRecord();
@@ -507,7 +508,18 @@ final class ParticipantsRelationManager extends RelationManager
                                 role: ParticipantRole::from($data['role']),
                                 notes: $data['notes'] ?? null,
                             );
-                            $result = $registrationService->registerByAdmin($dto);
+
+                            try {
+                                $result = $registrationService->registerByAdmin($dto);
+                            } catch (RegistrationNotAllowedException $exception) {
+                                // An account that is gone
+                                Notification::make()->title($exception->getMessage())->danger()->send();
+
+                                // The form stays open with what was typed; halt() always throws
+                                $action->halt();
+
+                                throw $exception;
+                            }
                         } else {
                             $dto = new RegisterParticipantDTO(
                                 gameTableId: $gameTableId,

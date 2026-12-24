@@ -800,6 +800,7 @@ return [
     |--------------------------------------------------------------------------
     */
     'errors' => [
+        'account_unavailable' => 'Esta cuenta ya no está activa',
         'not_pending' => 'Esta inscripción ya no está pendiente.',
         'table_locked_published' => 'Esta mesa ya está publicada y ya no se puede modificar.',
         'table_locked_in_review' => 'Esta mesa ya se ha enviado a revisión y ya no se puede modificar.',
@@ -1308,5 +1309,11 @@ return [
         'page_title' => 'Información para los inscritos: :title',
         'saved' => 'Información para los inscritos guardada.',
         'too_many_changes' => 'Has hecho demasiados cambios seguidos. Espera un momento y vuelve a intentarlo.',
+    ],
+
+    // The places left by an account that is gone (game-tables#418)
+    'gone_account' => [
+        // Why, in the registration history of the panel
+        'reason' => 'La cuenta ya no está activa',
     ],
 ];

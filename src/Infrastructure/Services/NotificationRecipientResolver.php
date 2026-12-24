@@ -8,6 +8,7 @@ use App\Application\Authorization\Services\AuthorizationServiceInterface;
 use App\Domain\Enums\UserRole;
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Modules\GameTables\Application\DTOs\MailRecipientDTO;
 use Modules\GameTables\Application\Services\NotificationRecipientResolverInterface;
 use Modules\GameTables\Application\Services\TableDirectionInterface;
@@ -181,7 +182,8 @@ final readonly class NotificationRecipientResolver implements NotificationRecipi
     {
         $participant = $this->participantWithAccount($participantId);
 
-        return $participant instanceof ParticipantModel ? $participant->display_name : '';
+        // Nobody any more: whoever reads the notice is told of someone
+        return $participant instanceof ParticipantModel && $participant->user?->anonymized_at === null ? $participant->display_name : '';
     }
 
     public function getParticipantGreetingName(string $participantId): string
@@ -195,7 +197,8 @@ final readonly class NotificationRecipientResolver implements NotificationRecipi
     {
         return ParticipantModel::query()
             ->where('id', $participantId)
-            ->with('user')
+            // The direction is told who left, also when the account went with them
+            ->with(['user' => static fn (BelongsTo $user): BelongsTo => $user->withTrashed()])
             ->first();
     }
 

@@ -19,6 +19,8 @@ Si la web deja crear mesas o campañas, lo que crea la gente puede necesitar el 
 2. Cuando está listo, lo envía a revisión. Pasa a **Pendiente de revisión** y ya no puede cambiarlo.
 3. Quien tiene panel y el permiso de revisión recibe el correo "Nueva mesa pendiente de moderación: (título)" o "Nueva campaña pendiente de moderación: (título)". También le avisa la campana de la cabecera de la web, con una sola línea para todo lo pendiente ("2 propuestas pendientes de revisar") que lleva a su revisión en el panel. Quien la propuso no recibe aviso de su propia propuesta. Cada moderador puede dejar de recibirlos desactivando "Mesas y campañas por revisar" en la pestaña **Avisos** de **Ajustes de la cuenta**, en la web, por correo o en los dos. Lo pendiente sigue en el widget **Pendientes de moderación**.
 
+En esa misma categoría de avisos llega otro: cuando alguien que dirige una mesa sin empezar o una campaña sin terminar se da de baja de la web, o se desactiva su cuenta. La mesa o la campaña sigue como estaba y con esa persona en la dirección. El aviso lleva a su ficha en el panel para que decidas si la dirige otra persona o si se cancela.
+
 Según el **Modo de publicación** de la configuración, a algunas personas no les hace falta revisión: lo que crean se publica directamente (mira la guía de ajustes de creación desde la web).
 
 ## Dónde encontrarlo

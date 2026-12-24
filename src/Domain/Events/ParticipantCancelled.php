@@ -23,5 +23,7 @@ final readonly class ParticipantCancelled
         public bool $byOrganization = false,
         // Why it was cancelled, when there is a reason (a roster member's session absence)
         public ?ParticipantCancellationReason $reason = null,
+        // True when the account is gone (game-tables#418): the directors are told, the person is not
+        public bool $accountGone = false,
     ) {}
 }
