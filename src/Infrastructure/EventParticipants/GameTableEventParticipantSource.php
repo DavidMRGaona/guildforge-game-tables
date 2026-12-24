@@ -9,9 +9,6 @@ use App\Application\EventParticipants\DTOs\EventGuestDTO;
 use App\Application\EventParticipants\DTOs\EventParticipantsDTO;
 use DateTimeImmutable;
 use Modules\GameTables\Domain\Entities\Participant;
-use Modules\GameTables\Domain\Enums\ParticipantRole;
-use Modules\GameTables\Domain\Enums\ParticipantStatus;
-use Modules\GameTables\Domain\Enums\TableStatus;
 use Modules\GameTables\Domain\Repositories\ParticipantRepositoryInterface;
 use Modules\GameTables\Domain\ValueObjects\GameTableId;
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\GameTableModel;
@@ -24,7 +21,8 @@ use Modules\GameTables\Infrastructure\Surveys\TableSurveySubject;
  * excluded from the session). Cancelled and draft tables never took place. A fixed number of
  * queries, whatever the number of tables. Accounts go whatever their state: the core reader, which
  * joins every source, sorts out the ones nobody can reach. Guests with a seat and no address to write to,
- * erased or never right, go as a number (core#1173).
+ * erased or never right, go as a number (core#1173), except the erased ones who count in the event
+ * through another registration (core#1281).
  */
 final readonly class GameTableEventParticipantSource implements EventParticipantSourceInterface
 {
@@ -34,9 +32,8 @@ final readonly class GameTableEventParticipantSource implements EventParticipant
 
     public function participantsOf(string $eventId): EventParticipantsDTO
     {
-        $tables = GameTableModel::query()
+        $tables = EventTableSeats::tables()
             ->where('event_id', $eventId)
-            ->whereNotIn('status', [TableStatus::Cancelled->value, TableStatus::Draft->value])
             ->with(['gameMasters', 'campaign.gameMasters'])
             ->orderBy('starts_at')
             ->orderBy('id')
@@ -50,8 +47,7 @@ final readonly class GameTableEventParticipantSource implements EventParticipant
             $this->participants->getByGameTables(array_values($tables->map(
                 static fn (GameTableModel $table): GameTableId => new GameTableId($table->id),
             )->all())),
-            static fn (Participant $participant): bool => $participant->status === ParticipantStatus::Confirmed
-                && $participant->role === ParticipantRole::Player,
+            EventTableSeats::isPlayer(...),
         ));
 
         $userIds = [];
@@ -77,7 +73,7 @@ final readonly class GameTableEventParticipantSource implements EventParticipant
                     displayName: TableSurveySubject::guestName($guest),
                     email: (string) $guest->email,
                 ),
-                array_filter($players, TableSurveySubject::isReachableGuest(...)),
+                array_filter($players, EventTableSeats::isNamedGuest(...)),
             )),
             unidentified: count(array_filter($players, $this->isUnreachableGuest(...))),
         );
@@ -86,12 +82,14 @@ final readonly class GameTableEventParticipantSource implements EventParticipant
     /**
      * A guest whose registration is vouched for and who cannot be written to: the organisation added
      * them with a mistyped address, or their data was erased once their retention period was over.
-     * One who never followed the link sent to them is not one.
+     * One who never followed the link sent to them is not one, nor one erased who counts through
+     * another registration.
      */
     private function isUnreachableGuest(Participant $player): bool
     {
         return $player->userId === null
             && $player->emailConfirmedAt instanceof DateTimeImmutable
-            && ! TableSurveySubject::isReachableGuest($player);
+            && ! $player->countedElsewhere
+            && ! EventTableSeats::isNamedGuest($player);
     }
 }

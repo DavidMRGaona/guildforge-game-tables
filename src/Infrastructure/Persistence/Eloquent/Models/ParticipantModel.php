@@ -43,6 +43,7 @@ use Modules\GameTables\Infrastructure\Services\AccountPublicName;
  * @property bool $from_roster
  * @property ParticipantCancellationReason|null $cancellation_reason
  * @property Carbon|null $anonymized_at
+ * @property bool $counted_elsewhere
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property-read UserModel|null $user
@@ -108,6 +109,7 @@ final class ParticipantModel extends Model
             'from_roster' => 'boolean',
             'cancellation_reason' => ParticipantCancellationReason::class,
             'anonymized_at' => 'datetime',
+            'counted_elsewhere' => 'boolean',
         ];
     }
 

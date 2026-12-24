@@ -19,6 +19,14 @@ interface ParticipantRepositoryInterface
 
     public function findOrFail(ParticipantId $id): Participant;
 
+    /**
+     * The ones that exist, in no particular order.
+     *
+     * @param  list<ParticipantId>  $ids
+     * @return list<Participant>
+     */
+    public function getByIds(array $ids): array;
+
     public function delete(ParticipantId $id): void;
 
     public function findByTableAndUser(GameTableId $gameTableId, string $userId): ?Participant;

@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace Modules\GameTables\Infrastructure\PersonalData;
 
+use App\Application\EventParticipants\DTOs\ErasedEventGuestDTO;
+use App\Application\EventParticipants\Services\ErasedEventGuestsInterface;
 use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
+use Modules\GameTables\Infrastructure\EventParticipants\EventTableSeats;
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\CampaignModel;
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\GameMasterModel;
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\GameTableModel;
@@ -33,7 +36,11 @@ final readonly class PersonalDataEraser
      */
     public const array ORGANIZER_TEXTS = ['participant_information', 'online_url'];
 
-    public function __construct(private NamedParticipants $named) {}
+    public function __construct(
+        private NamedParticipants $named,
+        private EventTableSeats $eventSeats,
+        private ErasedEventGuestsInterface $erasedGuests,
+    ) {}
 
     /**
      * Registrations of an account: they stay tied to it, since the core makes it anonymous.
@@ -48,6 +55,9 @@ final readonly class PersonalDataEraser
     }
 
     /**
+     * Whoever withdraws places in the same erasure does it before: one about to go would be taken for
+     * the one that counts in its event.
+     *
      * @param  Builder<ParticipantModel>  $guests  registrations without an account
      */
     public function eraseGuests(Builder $guests): int
@@ -55,15 +65,49 @@ final readonly class PersonalDataEraser
         // Read first: the update takes away what the query finds them by
         $ids = (clone $guests)->whereNull('user_id')->pluck('id');
         $erased = 0;
+        $inEvents = [];
 
         foreach ($ids->chunk(500) as $chunk) {
+            $inEvents = [...$inEvents, ...$this->guestsOfEvents(array_values($chunk->all()))];
             $this->eraseHistory(ParticipantStatusLogModel::query()->whereIn('participant_id', $chunk->all()));
             $erased += $this->eraseRows(ParticipantModel::query()->whereKey($chunk->all()));
         }
 
         $this->named->forget(array_values($ids->all()));
+        $this->markCountedElsewhere($inEvents);
 
         return $erased;
+    }
+
+    /**
+     * The guests an event counts by the address these rows are about to lose. Never one erased before:
+     * what it counts for was settled then.
+     *
+     * @param  list<string>  $ids
+     * @return list<ErasedEventGuestDTO>
+     */
+    private function guestsOfEvents(array $ids): array
+    {
+        return $this->eventSeats->guestsAmong(array_values(
+            ParticipantModel::query()->whereKey($ids)->whereNull('anonymized_at')->pluck('id')->all(),
+        ));
+    }
+
+    /**
+     * Without their address, somebody at three tables of an event would count as three people
+     * (core#1281). Asked with every row emptied, or each would find another one still named.
+     *
+     * @param  list<ErasedEventGuestDTO>  $guests
+     */
+    private function markCountedElsewhere(array $guests): void
+    {
+        if ($guests === []) {
+            return;
+        }
+
+        foreach (array_chunk($this->erasedGuests->countedAlready($guests), 500) as $chunk) {
+            ParticipantModel::query()->whereKey($chunk)->update(['counted_elsewhere' => true]);
+        }
     }
 
     /**

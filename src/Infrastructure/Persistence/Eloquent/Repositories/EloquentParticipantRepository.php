@@ -86,6 +86,19 @@ final readonly class EloquentParticipantRepository implements ParticipantReposit
         return $participant;
     }
 
+    public function getByIds(array $ids): array
+    {
+        if ($ids === []) {
+            return [];
+        }
+
+        return array_values(ParticipantModel::query()
+            ->whereKey(array_map(static fn (ParticipantId $id): string => $id->value, $ids))
+            ->get()
+            ->map(fn (ParticipantModel $model): Participant => $this->toEntity($model))
+            ->all());
+    }
+
     public function delete(ParticipantId $id): void
     {
         // With the notices that name them, or not at all: afterwards nobody could tell whose they were
@@ -501,6 +514,7 @@ final readonly class EloquentParticipantRepository implements ParticipantReposit
             fingerprint: $model->fingerprint,
             fromRoster: $model->from_roster,
             cancellationReason: $model->cancellation_reason,
+            countedElsewhere: $model->counted_elsewhere,
         );
     }
 
