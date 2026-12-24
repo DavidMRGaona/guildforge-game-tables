@@ -63,4 +63,12 @@ return [
         'proposed_by' => 'Proposed by :name',
         'grouped' => '{1} :count proposal waiting for review|[2,*] :count proposals waiting for review',
     ],
+
+    // Someone who directs it is gone: for the staff, never saying who (game-tables#418)
+    'director_gone' => [
+        'table' => 'Someone running the table ":title" no longer has an active account',
+        'campaign' => 'Someone running the campaign ":title" no longer has an active account',
+        'body' => 'Decide whether someone else runs it or it is cancelled.',
+        'grouped' => '{1} :count table or campaign run by someone who no longer has an active account|[2,*] :count tables or campaigns run by someone who no longer has an active account',
+    ],
 ];

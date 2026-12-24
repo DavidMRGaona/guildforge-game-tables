@@ -25,6 +25,7 @@ use Modules\GameTables\Notifications\CampaignRosterRemovedNotification;
 use Modules\GameTables\Notifications\CampaignSessionAbsenceNotification;
 use Modules\GameTables\Notifications\CampaignSessionScheduledNotification;
 use Modules\GameTables\Notifications\CancellationConfirmation;
+use Modules\GameTables\Notifications\DirectorGoneNotification;
 use Modules\GameTables\Notifications\GuestCancellationConfirmation;
 use Modules\GameTables\Notifications\GuestEmailConfirmationRequest;
 use Modules\GameTables\Notifications\GuestRegistrationConfirmation;
@@ -101,6 +102,7 @@ final class NotificationMailCategoriesTest extends ModuleTestCase
         CampaignModerationRejectedNotification::class => GameTablesMailCategories::PROPOSALS,
         ModerationSubmittedNotification::class => GameTablesMailCategories::MODERATION,
         CampaignModerationSubmittedNotification::class => GameTablesMailCategories::MODERATION,
+        DirectorGoneNotification::class => GameTablesMailCategories::MODERATION,
     ];
 
     public function test_every_notification_of_the_module_is_listed_here(): void

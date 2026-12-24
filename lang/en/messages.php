@@ -795,6 +795,7 @@ return [
     |--------------------------------------------------------------------------
     */
     'errors' => [
+        'account_unavailable' => 'This account is no longer active',
         'not_pending' => 'This registration is no longer pending.',
         'table_locked_published' => 'This table is already published and can no longer be changed.',
         'table_locked_in_review' => 'This table has already been sent for review and can no longer be changed.',
@@ -1303,5 +1304,11 @@ return [
         'page_title' => 'Information for participants: :title',
         'saved' => 'Information for participants saved.',
         'too_many_changes' => 'You made too many changes in a row. Wait a moment and try again.',
+    ],
+
+    // The places left by an account that is gone (game-tables#418)
+    'gone_account' => [
+        // Why, in the registration history of the panel
+        'reason' => 'The account is no longer active',
     ],
 ];

@@ -15,6 +15,7 @@ use Modules\GameTables\Application\DTOs\ParticipantResponseDTO;
 use Modules\GameTables\Application\DTOs\ProfileParticipationDTO;
 use Modules\GameTables\Application\DTOs\RegisterParticipantDTO;
 use Modules\GameTables\Application\Services\AccountLookupInterface;
+use Modules\GameTables\Application\Services\AccountPresenceInterface;
 use Modules\GameTables\Application\Services\EligibilityServiceInterface;
 use Modules\GameTables\Application\Services\ParticipantActorContextInterface;
 use Modules\GameTables\Application\Services\RegistrationLockInterface;
@@ -76,6 +77,8 @@ final readonly class RegistrationService implements RegistrationServiceInterface
         // Without it, nobody is enrolled from a roster and register() never takes the roster path
         private ?CampaignRosterRepositoryInterface $roster = null,
         private GameTablesUsage $usage = new GameTablesUsage,
+        // Without it, no account is checked to be still there before it gets a place
+        private ?AccountPresenceInterface $presence = null,
     ) {
         $this->seats = new SeatCounter($participantRepository, $settings);
         $this->confirmationPolicy = new GuestConfirmationPolicy($participantRepository, $settings);
@@ -91,7 +94,39 @@ final readonly class RegistrationService implements RegistrationServiceInterface
         $now = CarbonImmutable::now()->toDateTimeImmutable();
 
         // The user's own registration: the history names them as the participant
-        [$participant, $rank, $announce, $promoted, $linked] = $this->actor->asParticipant($userId, fn (): array => $this->lock->forTable($dto->gameTableId, function () use ($dto, $userId, $now): array {
+        [$participant, $rank, $announce, $promoted, $linked] = $this->actor->asParticipant(
+            $userId,
+            fn (): array => $this->whileHere($userId, fn (): array => $this->registerAtTable($dto, $userId, $now)),
+        );
+
+        if ($promoted !== null) {
+            $this->announcePromotion($promoted);
+        }
+
+        // A guest row the organisation already heard of (email confirmed) is not announced again
+        if ($announce) {
+            $this->announceUserRegistration($participant, $rank);
+
+            // A guest row taken over by its account was already counted when the guest registered
+            if (! $linked) {
+                $this->usage->tableJoined($participant);
+            }
+        }
+
+        return ParticipantResponseDTO::fromEntity($participant, waitingListRank: $rank, linkedFromGuest: $linked);
+    }
+
+    /**
+     * Runs holding the account.
+     *
+     * @return array{Participant, int|null, bool, Participant|null, bool} the participant, their place among
+     *                                                                    those waiting, whether to
+     *                                                                    announce them, anyone promoted
+     *                                                                    and whether it was a guest row
+     */
+    private function registerAtTable(RegisterParticipantDTO $dto, string $userId, DateTimeImmutable $now): array
+    {
+        return $this->lock->forTable($dto->gameTableId, function () use ($dto, $userId, $now): array {
             [$guest, $account, $promoted] = $this->guestOfAccount($dto->gameTableId, $userId, $now);
 
             if ($guest !== null && $account !== null) {
@@ -111,23 +146,29 @@ final readonly class RegistrationService implements RegistrationServiceInterface
             $this->eligibilityService->ensureUserCanRegister($dto->gameTableId, $userId, $dto->role);
 
             return [...$this->withRank($this->placeUser($dto, $userId, $now, recordFingerprint: true)), true, $promoted, false];
-        }));
+        });
+    }
 
-        if ($promoted !== null) {
-            $this->announcePromotion($promoted);
+    /**
+     * Holds the account while it gets a place: one that is leaving either has it released with the
+     * rest, or is refused here.
+     *
+     * @template T
+     *
+     * @param  Closure(): T  $callback
+     * @return T
+     *
+     * @throws RegistrationNotAllowedException account_unavailable
+     */
+    private function whileHere(string $userId, Closure $callback): mixed
+    {
+        if (! $this->presence instanceof AccountPresenceInterface) {
+            return $callback();
         }
 
-        // A guest row the organisation already heard of (email confirmed) is not announced again
-        if ($announce) {
-            $this->announceUserRegistration($participant, $rank);
-
-            // A guest row taken over by its account was already counted when the guest registered
-            if (! $linked) {
-                $this->usage->tableJoined($participant);
-            }
-        }
-
-        return ParticipantResponseDTO::fromEntity($participant, waitingListRank: $rank, linkedFromGuest: $linked);
+        return $this->presence->holding([$userId], static fn (array $here): mixed => $here === []
+            ? throw RegistrationNotAllowedException::because('account_unavailable', __('game-tables::messages.errors.account_unavailable'))
+            : $callback());
     }
 
     /**
@@ -258,7 +299,10 @@ final readonly class RegistrationService implements RegistrationServiceInterface
 
         $now = CarbonImmutable::now()->toDateTimeImmutable();
 
-        [$placed, $promotions] = $this->lock->forTable($gameTableId, function () use ($gameTableId, $onlyUserId, $now): array {
+        // Whoever may be enrolled is held before the table. Someone entering the roster meanwhile is
+        // enrolled by their own entry
+        $members = $onlyUserId !== null ? [$onlyUserId] : $this->rosterOf($this->gameTableRepository->find(new GameTableId($gameTableId)));
+        $enrol = fn (?array $here): array => $this->lock->forTable($gameTableId, function () use ($gameTableId, $onlyUserId, $now, $here): array {
             $gameTable = $this->gameTableRepository->find(new GameTableId($gameTableId));
 
             if (! $gameTable?->campaignId instanceof CampaignId || ! $gameTable->admitsRosterEnrollment($now)) {
@@ -269,6 +313,10 @@ final readonly class RegistrationService implements RegistrationServiceInterface
             $promotions = [];
 
             foreach ($this->rosterMembers($gameTable, $onlyUserId) as $userId) {
+                if ($here !== null && ! in_array($userId, $here, true)) {
+                    continue;
+                }
+
                 [$participant, $promoted] = $this->enrollMemberLocked($gameTable, $userId, $now);
 
                 if ($participant !== null) {
@@ -282,6 +330,10 @@ final readonly class RegistrationService implements RegistrationServiceInterface
 
             return [$placed, $promotions];
         });
+
+        [$placed, $promotions] = $this->presence instanceof AccountPresenceInterface
+            ? $this->presence->holding($members, $enrol)
+            : $enrol(null);
 
         // Someone else moved into a seat meanwhile (a lapsed guest row, a guest row taken over) is
         // told as usual; the members placed are announced by the caller
@@ -306,7 +358,15 @@ final readonly class RegistrationService implements RegistrationServiceInterface
             return $this->isRosterMember($gameTable, $onlyUserId) ? [$onlyUserId] : [];
         }
 
-        return $this->roster instanceof CampaignRosterRepositoryInterface && $gameTable->campaignId instanceof CampaignId
+        return $this->rosterOf($gameTable);
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function rosterOf(?GameTable $gameTable): array
+    {
+        return $this->roster instanceof CampaignRosterRepositoryInterface && $gameTable?->campaignId instanceof CampaignId
             ? $this->roster->memberIds($gameTable->campaignId)
             : [];
     }
@@ -435,7 +495,7 @@ final readonly class RegistrationService implements RegistrationServiceInterface
     {
         $now = CarbonImmutable::now()->toDateTimeImmutable();
 
-        $participant = $this->lock->forTable($gameTableId, function () use ($gameTableId, $userId, $now): Participant {
+        $participant = $this->whileHere($userId, fn (): Participant => $this->lock->forTable($gameTableId, function () use ($gameTableId, $userId, $now): Participant {
             $existing = $this->participantRepository->findByTableAndUser(new GameTableId($gameTableId), $userId);
 
             if (! $existing instanceof Participant || ! $existing->isSessionAbsence()) {
@@ -455,7 +515,7 @@ final readonly class RegistrationService implements RegistrationServiceInterface
             $this->participantRepository->save($participant);
 
             return $participant;
-        });
+        }));
 
         // The organisation cleared the absence itself: only the member is told
         $this->announceUserRegistration($participant, null, notifyOrganization: false);
@@ -938,6 +998,43 @@ final readonly class RegistrationService implements RegistrationServiceInterface
         return $this->toResponse($participant);
     }
 
+    public function releaseSeat(string $participantId): bool
+    {
+        // The site's doing, whoever deactivated the account
+        return $this->actor->run(null, __('game-tables::messages.gone_account.reason'), fn (): bool => $this->lock->forParticipant($participantId, function () use ($participantId): bool {
+            $participant = $this->participantRepository->find(new ParticipantId($participantId));
+
+            // Whoever directs from a registration keeps it, as any other director
+            if (! $participant instanceof Participant || ! $participant->canBeCancelled() || $participant->isGameMaster()) {
+                return false;
+            }
+
+            $gameTable = $this->gameTableRepository->find($participant->gameTableId);
+
+            // Read under the lock: it may have started or been moved while the job waited
+            if (! $gameTable instanceof GameTable || ! $gameTable->isStillToStart(CarbonImmutable::now()->toDateTimeImmutable())) {
+                return false;
+            }
+
+            // Someone who left the roster is enrolled again if they come back to it; an absence stays
+            [$participant, $wasConfirmed, $promoted] = $this->cancelLocked(
+                $participant,
+                $participant->fromRoster ? ParticipantCancellationReason::LeftRoster : null,
+            );
+
+            // Told before the commit, unlike any other cancellation: nobody is waiting for the answer,
+            // and a seat given to someone who never hears of it could not be told by a second try
+            if (! $participant->fromRoster) {
+                $this->announceCancellation($participant, $participant->userId, $wasConfirmed, $promoted, accountGone: true);
+            } elseif ($promoted instanceof Participant) {
+                // The direction hears once that they left the campaign
+                $this->announcePromotion($promoted);
+            }
+
+            return true;
+        }));
+    }
+
     /**
      * @return array{Participant, bool, Participant|null} the cancelled participant, whether it was confirmed, the promoted one
      */
@@ -965,7 +1062,7 @@ final readonly class RegistrationService implements RegistrationServiceInterface
         return [$participant, $wasConfirmed, $promoted];
     }
 
-    private function announceCancellation(Participant $participant, ?string $userId, bool $wasConfirmed, ?Participant $promoted, bool $byOrganization = false): void
+    private function announceCancellation(Participant $participant, ?string $userId, bool $wasConfirmed, ?Participant $promoted, bool $byOrganization = false, bool $accountGone = false): void
     {
         ParticipantCancelled::dispatch(
             $participant->id->value,
@@ -974,6 +1071,7 @@ final readonly class RegistrationService implements RegistrationServiceInterface
             $wasConfirmed,
             $byOrganization,
             $participant->cancellationReason,
+            $accountGone,
         );
 
         if ($promoted instanceof Participant) {
@@ -1930,7 +2028,7 @@ final readonly class RegistrationService implements RegistrationServiceInterface
 
         // Admins skip the eligibility rules: a full table puts the participant in the waiting list.
         // No fingerprint: the connection is the organisation's, not the participant's
-        [$participant, $rank] = $this->lock->forTable($dto->gameTableId, fn (): array => $this->withRank($this->placeUser($dto, $userId, $now)));
+        [$participant, $rank] = $this->whileHere($userId, fn (): array => $this->lock->forTable($dto->gameTableId, fn (): array => $this->withRank($this->placeUser($dto, $userId, $now))));
 
         $this->announceUserRegistration($participant, $rank);
 

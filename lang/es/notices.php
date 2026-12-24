@@ -63,4 +63,12 @@ return [
         'proposed_by' => 'Propuesta de :name',
         'grouped' => '{1} :count propuesta pendiente de revisar|[2,*] :count propuestas pendientes de revisar',
     ],
+
+    // Someone who directs it is gone: for the staff, never saying who (game-tables#418)
+    'director_gone' => [
+        'table' => 'Alguien que dirige la mesa ":title" ya no tiene cuenta activa',
+        'campaign' => 'Alguien que dirige la campaña ":title" ya no tiene cuenta activa',
+        'body' => 'Decide si la dirige otra persona o si se cancela.',
+        'grouped' => '{1} :count mesa o campaña dirigida por alguien que ya no tiene cuenta activa|[2,*] :count mesas o campañas dirigidas por alguien que ya no tiene cuenta activa',
+    ],
 ];

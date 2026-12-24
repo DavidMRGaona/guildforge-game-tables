@@ -38,6 +38,8 @@ use App\Application\Services\EventQueryServiceInterface;
 use App\Application\Services\SiteBrandingServiceInterface;
 use App\Application\Services\TimezoneServiceInterface;
 use App\Application\Surveys\Contracts\SurveySubjectSourceInterface;
+use App\Domain\Events\UserAnonymized;
+use App\Domain\Events\UserDeactivated;
 use App\Filament\Resources\EventResource;
 use App\Infrastructure\Media\Observers\RefreshMediaUsagesObserver;
 use App\Infrastructure\Persistence\Eloquent\Models\EventModel;
@@ -59,6 +61,7 @@ use Inertia\Inertia;
 use Livewire\Livewire;
 use Modules\GameTables\Application\DTOs\GenreDTO;
 use Modules\GameTables\Application\Services\AccountLookupInterface;
+use Modules\GameTables\Application\Services\AccountPresenceInterface;
 use Modules\GameTables\Application\Services\AssociationRoleNameInterface;
 use Modules\GameTables\Application\Services\CampaignDirectionInterface;
 use Modules\GameTables\Application\Services\CampaignInvitationSendLogInterface;
@@ -236,6 +239,7 @@ use Modules\GameTables\Infrastructure\Services\GameTableService;
 use Modules\GameTables\Infrastructure\Services\GameTableSettingsReader;
 use Modules\GameTables\Infrastructure\Services\GameTablesUsage;
 use Modules\GameTables\Infrastructure\Services\GenreCatalog;
+use Modules\GameTables\Infrastructure\Services\LockedAccountPresence;
 use Modules\GameTables\Infrastructure\Services\NotificationRecipientResolver;
 use Modules\GameTables\Infrastructure\Services\ParticipantActorContext;
 use Modules\GameTables\Infrastructure\Services\ParticipantInformationService;
@@ -257,10 +261,12 @@ use Modules\GameTables\Listeners\NotifyAdminsOnModerationSubmission;
 use Modules\GameTables\Listeners\NotifyDirectionOfInvitationAccepted;
 use Modules\GameTables\Listeners\NotifyDirectionOfJoinRequest;
 use Modules\GameTables\Listeners\NotifyDirectionOfPlayerLeft;
+use Modules\GameTables\Listeners\NotifyStaffOfGoneDirector;
 use Modules\GameTables\Listeners\NotifyUserOnCampaignModerationApproved;
 use Modules\GameTables\Listeners\NotifyUserOnCampaignModerationRejected;
 use Modules\GameTables\Listeners\NotifyUserOnModerationApproved;
 use Modules\GameTables\Listeners\NotifyUserOnModerationRejected;
+use Modules\GameTables\Listeners\ReleaseSeatsOfGoneAccount;
 use Modules\GameTables\Listeners\SendCampaignInvitation;
 use Modules\GameTables\Listeners\SendCampaignSessionScheduled;
 use Modules\GameTables\Listeners\SendCancellationConfirmation;
@@ -320,6 +326,7 @@ final class GameTablesServiceProvider extends ModuleServiceProvider
         $this->app->bind(GameTableServiceInterface::class, GameTableService::class);
         $this->app->bind(EligibilityServiceInterface::class, EligibilityService::class);
         $this->app->bind(AccountLookupInterface::class, UserModelAccountLookup::class);
+        $this->app->bind(AccountPresenceInterface::class, LockedAccountPresence::class);
         $this->app->bind(CampaignInviterNamesInterface::class, CampaignInviterNames::class);
         $this->app->bind(CampaignInvitationSendLogInterface::class, DatabaseCampaignInvitationSendLog::class);
         $this->app->bind(MembershipCheckerInterface::class, AssociationRoleMembershipChecker::class);
@@ -1033,6 +1040,10 @@ final class GameTablesServiceProvider extends ModuleServiceProvider
             CampaignRosterMemberLeft::class,
             [NotifyDirectionOfPlayerLeft::class, 'handle']
         );
+
+        // An account that goes leaves what has not started
+        Event::listen([UserDeactivated::class, UserAnonymized::class], ReleaseSeatsOfGoneAccount::class);
+        Event::listen([UserDeactivated::class, UserAnonymized::class], NotifyStaffOfGoneDirector::class);
     }
 
     /**

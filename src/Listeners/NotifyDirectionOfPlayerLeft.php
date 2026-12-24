@@ -30,7 +30,8 @@ final readonly class NotifyDirectionOfPlayerLeft
             return;
         }
 
-        $user = UserModel::query()->whereKey($event->userId)->whereNull('anonymized_at')->first();
+        // Also when they left because their account is gone (game-tables#418)
+        $user = UserModel::query()->withTrashed()->whereKey($event->userId)->whereNull('anonymized_at')->first();
 
         if ($user === null) {
             return;

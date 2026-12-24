@@ -94,7 +94,7 @@ Cada persona elige en la pestaña **Avisos** de **Ajustes de la cuenta** qué co
 | `game-tables.campaign-news` | Novedades de mis campañas | Optativa | Invitación a una campaña (a una cuenta), sesión programada | Todo el mundo |
 | `game-tables.direction` | Avisos como director de juego | Optativa | Inscripción, cancelación y promoción en mis mesas; solicitud recibida, mensajes sobre una solicitud, invitación aceptada y jugador que se va en mis campañas | Quien es director con cuenta de alguna mesa o campaña, o creó una campaña en la web |
 | `game-tables.proposals` | Revisión de mis propuestas | Obligatoria | Mesa o campaña aprobada o rechazada | Quien puede proponer en la web o ya propuso algo |
-| `game-tables.moderation` | Mesas y campañas por revisar | Optativa | Nueva mesa o campaña pendiente de moderación | Quien puede moderar (acceso al panel y `gametables.update` o `campaigns.update`) |
+| `game-tables.moderation` | Mesas y campañas por revisar | Optativa | Nueva mesa o campaña pendiente de moderación, y mesa o campaña que pierde a alguien que la dirige | Quien puede moderar (acceso al panel y `gametables.update` o `campaigns.update`) |
 
 A una cuenta se le escribe siempre como cuenta (`$user->notify()` o `MailRecipientNotifier`), para que el core aplique sus preferencias y añada el pie con la baja; `NotificationRecipientResolverInterface` devuelve `MailRecipientDTO` con el `userId` de la cuenta. Solo van a una dirección los invitados, los directores externos y el email de la mesa. Los correos solo de invitados (`Guest*`) no tienen categoría.
 
@@ -103,7 +103,7 @@ A una cuenta se le escribe siempre como cuenta (`$user->notify()` o `MailRecipie
 Las seis categorías declaran `site: true` (core ≥ 3.58): cada notificación que va a una cuenta sale también en la campana de la cabecera (`HasSiteNotification`, canal `site`); las obligatorias se ven siempre, con el candado de Ajustes de la cuenta. La campana guarda avisos solo para cuentas, así que los invitados, los directores externos y el email de la mesa siguen recibiendo solo el correo, y las cuatro `Guest*` no pasan por ella.
 
 - **Destino**: una ruta del sitio, nunca una dirección absoluta ni un token. La deciden en `toSiteNotification()`, al entregar el aviso y no al ponerlo en cola, las reglas de la página a la que lleva (`SiteNoticeTargets`): la ficha de la mesa o la campaña mientras está publicada; **Gestionar inscritos** para un director de una mesa que delega sus inscripciones cuando hay que aprobar a alguien; la plantilla para quien dirige la campaña; la pestaña de invitaciones de Ajustes de la cuenta (`/perfil?tab=gametables-invitations`) mientras la invitación sigue pendiente para el email de la cuenta, no el enlace del correo; la edición de la propuesta rechazada para su autor; y su revisión en el panel para quien modera mientras sigue pendiente. Sin destino (ya no puede verlo o ya no lo dirige) no se guarda nada.
-- **Grupos**: los avisos a la dirección se juntan por mesa o campaña (`game-tables.table:<id>`, `game-tables.campaign:<id>`) con un título neutro, «Ana y 3 más: novedades en «La tumba»»; los de moderación, en una sola fila pendiente de revisar (`game-tables.moderation`).
+- **Grupos**: los avisos a la dirección se juntan por mesa o campaña (`game-tables.table:<id>`, `game-tables.campaign:<id>`) con un título neutro, «Ana y 3 más: novedades en «La tumba»»; los de moderación, en una sola fila pendiente de revisar (`game-tables.moderation`), y los de quien dirigía y ya no tiene cuenta activa, en otra (`game-tables.director-gone`).
 - **Personas**: todo aviso que nombra a alguien lleva su cuenta en `actorId` (la del participante, el jugador, quien invita o quien propuso), así que el core lo borra al anonimizarla y nadie recibe aviso de lo que hizo él mismo (un moderador no se entera de su propia propuesta). Los tres avisos a la dirección sobre una inscripción declaran además `game-tables.participant:<id>` en `namedPeople`, tenga cuenta o no. `NamedParticipants` los olvida en la misma transacción que borra los datos, la inscripción o la mesa, y al entregarlos vuelve a leer la inscripción: si ya no es de nadie, no se guarda nada.
 - **Asunto**: cada notificación implementa `HasMailSubject` sobre su mesa o su campaña (`GameTablesMailSubjects`, tipos `game-tables.table` y `game-tables.campaign`); la sesión nueva de una campaña es sobre la campaña, así que silenciarla calla sus sesiones nuevas. Al borrar una mesa o campaña (web, panel, repositorios o la cuenta que la creó borrada del todo) se llama a `forgetSubject()` tras el commit (`ForgetsDeletedSubjects`): se van sus silencios y sus avisos. Borrar solo una sesión no olvida el aviso de su sesión nueva, que es sobre la campaña.
 - **Título de lo silenciado** (core#1229): `GameTableMailSubjectTitleSource` y `CampaignMailSubjectTitleSource` dicen el título que tiene ahora. El de lo publicado lo lee cualquiera. El de lo que no está publicado, solo quien lo creó o lo dirige y quien ve la lista o modera en el panel.
@@ -201,6 +201,23 @@ Activada:
 Con la lista desactivada todo sigue como en la versión 2.5.0 salvo esto: los espectadores no dependen de las plazas de jugador, y las reglas de promoción (una por plaza, sin pasar el aforo, pendiente en mesas con confirmación manual, sin promoción tras el cierre) se aplican a las filas en espera que añade un administrador o que quedan de cuando la lista estaba activada; quien llega a una mesa completa recibe «La mesa está completa». Que los pendientes (jugadores y espectadores) ocupen plaza, que rechazar a un pendiente promueva y el límite de **Confirmar** y **Promover** solo se aplican con la lista activada.
 
 Los emails de los invitados se guardan en minúsculas y se comparan sin distinguir mayúsculas. Quien solo puede entrar como espectador (plazas de jugador completas y sin lista) ve **Inscribirse como espectador**, tenga sesión o no; el invitado ve además un aviso de que las plazas de jugador están completas.
+
+### Cuentas que se van
+
+Al desactivarse o anonimizarse una cuenta (`UserDeactivated`, `UserAnonymized`), `ReleaseSeatsOfGoneAccount` libera en cola, tras el commit, lo que aún no ha empezado (`GoneAccountSeats`):
+
+- **Mesas y sesiones**: se cancelan sus inscripciones confirmadas, pendientes y en espera, como jugador o espectador, publicada o no la mesa. También las de invitado hechas con el email verificado de la cuenta. No se tocan las mesas cuya hora de inicio ha llegado ni las que alguien ha iniciado, completado o cancelado (`GameTable::isStillToStart()`).
+- **Campañas**: sale de la plantilla de las que no están completadas ni canceladas, y sus solicitudes pendientes se retiran, con su conversación cerrada. En las sesiones queda como quien sale de la plantilla (`left_roster`), así que si vuelve a entrar se le inscribe otra vez.
+- **La plaza** pasa a la lista de espera con las reglas de cualquier cancelación: nadie asciende si la lista está cerrada, la mesa sin publicar o marcada como completa. La lista se salta las cuentas que ya no están.
+- **Avisos**: a quien recibe la plaza, el de siempre. A la dirección, el de cancelación o el de salida de la plantilla, con sus ajustes. A quien se va, ninguno. En el historial consta el sistema, con el motivo.
+- **Quien dirige** no pierde ese papel. `NotifyStaffOfGoneDirector` avisa a quien modera (categoría `game-tables.moderation`) de cada mesa sin empezar y campaña sin terminar que dirigía, sin decir quién es. Las sesiones que heredan la dirección van con su campaña. Al anonimizar una cuenta que ya estaba desactivada no se repite.
+- **Volver**: recuperar la cuenta no devuelve nada. Si se recupera antes de que corra el trabajo, no pierde nada.
+
+Cada campaña y cada plaza se liberan por separado, con sus avisos en la misma transacción: si una falla, las demás siguen, se anota solo con ids y la clase del error, y el trabajo se repite (tres intentos). Repetirlo no cambia nada de lo ya hecho.
+
+**Bloqueos**: primero la cuenta (`AccountPresenceInterface`), después la campaña o la mesa. Quien da una plaza (inscribirse, la plantilla, una solicitud, el panel) también toma antes la cuenta y la rechaza si ya no está.
+
+Una inscripción de invitado hecha con ese email después de desactivar la cuenta no se cancela al anonimizarla: se queda sin datos y conserva la plaza.
 
 ### Inscripciones de invitados
 
@@ -359,7 +376,7 @@ La **dirección** la forman:
 - quien creó la campaña, solo si la creó desde la web; quien la crea desde el panel (normalmente para otra persona) no forma parte de la dirección;
 - todo director de la campaña que tenga cuenta. Los directores externos, sin cuenta, no dirigen ni reciben correos.
 
-Los correos a la dirección respetan el interruptor **Notificar por email** de cada director; quien creó la campaña en la web los recibe siempre. Las cuentas anonimizadas no cuentan. Los codirectores no ven el motivo de rechazo de moderación dirigido a quien creó la campaña. La dirección gestiona la plantilla y crea sesiones de la campaña desde la web. Quien dirige una campaña no puede entrar en su plantilla como jugador.
+Los correos a la dirección respetan el interruptor **Notificar por email** de cada director; quien creó la campaña en la web los recibe siempre. Las cuentas desactivadas o anonimizadas no cuentan mientras lo estén. Los codirectores no ven el motivo de rechazo de moderación dirigido a quien creó la campaña. La dirección gestiona la plantilla y crea sesiones de la campaña desde la web. Quien dirige una campaña no puede entrar en su plantilla como jugador.
 
 ### Acceso a la plantilla
 
@@ -583,7 +600,8 @@ Widget del dashboard: `PendingModerationWidget` (mesas y campañas pendientes de
 | Invitación a una campaña | El email invitado, siempre (ver [Invitaciones](#invitaciones)) |
 | Invitación aceptada | Dirección |
 | Añadido o quitado de la plantilla | La persona afectada |
-| Salida de la plantilla | Dirección |
+| Salida de la plantilla, también al darse de baja de la web | Dirección |
+| Alguien que dirige se da de baja de la web, o se desactiva su cuenta | Quien puede moderar mesas o campañas |
 | Mesa o campaña enviada a revisión | Usuarios con rol `admin` o `editor` |
 | Mesa o campaña aprobada o rechazada | Autor (el rechazo incluye el motivo y el enlace para editarla) |
 
@@ -636,7 +654,7 @@ Cada mesa suelta y cada campaña tiene un texto con enlaces, **Información para
 | `GuestRegistered` | Un invitado se inscribe |
 | `ParticipantConfirmed` | Se confirma una inscripción |
 | `ParticipantRejected` | Se rechaza una inscripción |
-| `ParticipantCancelled` | Se cancela una inscripción (`byOrganization` cuando la cancela la organización desde el panel) |
+| `ParticipantCancelled` | Se cancela una inscripción (`byOrganization` cuando la cancela la organización desde el panel, `accountGone` cuando la cuenta ya no está) |
 | `ParticipantPromotedFromWaitingList` | Un participante sale de la lista de espera |
 | `CampaignJoinRequested`, `CampaignJoinRequestAccepted`, `CampaignJoinRequestRejected` | Se envía, se acepta o se rechaza una solicitud de entrada |
 | `CampaignRosterMemberAdded`, `CampaignRosterMemberRemoved`, `CampaignRosterMemberLeft` | Alguien entra en la plantilla, la dirección le quita o sale por su cuenta |

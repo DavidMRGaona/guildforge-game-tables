@@ -76,7 +76,7 @@ final class MailCategoriesTest extends ModuleTestCase
                 GameTablesMailCategories::MODERATION,
                 false,
                 'Mesas y campañas por revisar',
-                'Las mesas y campañas propuestas en la web que esperan moderación.',
+                'Las mesas y campañas propuestas en la web que esperan moderación, y las que pierden a alguien que las dirige porque su cuenta ya no está activa.',
                 null,
             ],
         ];

@@ -192,6 +192,19 @@ return [
         'outro' => 'Por favor, revisa la campaña y apruébala o recházala.',
     ],
 
+    // To the staff, never saying who (game-tables#418)
+    'director_gone' => [
+        'subject_table' => 'Falta alguien que dirige la mesa: :title',
+        'subject_campaign' => 'Falta alguien que dirige la campaña: :title',
+        'greeting' => '¡Hola!',
+        'intro_table' => 'Alguien que dirige la mesa ":title" ya no tiene cuenta activa en la web.',
+        'intro_campaign' => 'Alguien que dirige la campaña ":title" ya no tiene cuenta activa en la web.',
+        'outro_table' => 'La mesa sigue como estaba. Decide si la dirige otra persona o si se cancela.',
+        'outro_campaign' => 'La campaña y sus sesiones siguen como estaban. Decide si la dirige otra persona o si se cancela.',
+        'view_table' => 'Ver mesa',
+        'view_campaign' => 'Ver campaña',
+    ],
+
     'moderation_approved' => [
         'subject' => 'Tu mesa ha sido aprobada: :tableTitle',
         'greeting' => '¡Hola, :name!',
@@ -368,7 +381,7 @@ return [
         ],
         'moderation' => [
             'label' => 'Mesas y campañas por revisar',
-            'description' => 'Las mesas y campañas propuestas en la web que esperan moderación.',
+            'description' => 'Las mesas y campañas propuestas en la web que esperan moderación, y las que pierden a alguien que las dirige porque su cuenta ya no está activa.',
         ],
     ],
 
