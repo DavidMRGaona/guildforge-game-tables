@@ -69,6 +69,11 @@ return [
         'campaign_label' => 'Completed campaigns',
         'game_system' => 'Game system',
     ],
+    'period_activities' => [
+        'table_label' => 'Games',
+        'campaign_session_label' => 'Campaign sessions',
+        'online' => 'Online',
+    ],
     'surveys' => [
         'source_label' => 'Game table',
         'campaign_session_label' => 'Campaign session',
