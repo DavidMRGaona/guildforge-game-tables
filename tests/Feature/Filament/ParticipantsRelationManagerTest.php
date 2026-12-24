@@ -96,6 +96,39 @@ final class ParticipantsRelationManagerTest extends ModuleTestCase
         $this->assertSame(0, ParticipantModel::query()->count());
     }
 
+    /**
+     * @return array<string, array{string, string}>
+     */
+    public static function alreadyThere(): array
+    {
+        return [
+            'an account with a seat' => ['user', 'confirmed'],
+            'an account to be approved' => ['user', 'pending'],
+            'an account that waits' => ['user', 'waiting_list'],
+            'a guest with a seat' => ['external', 'confirmed'],
+            'a guest to be approved' => ['external', 'pending'],
+            'a guest that waits' => ['external', 'waiting_list'],
+        ];
+    }
+
+    #[DataProvider('alreadyThere')]
+    public function test_somebody_already_registered_is_refused_on_the_form(string $type, string $status): void
+    {
+        $table = $this->table();
+        $user = UserModel::factory()->create();
+        [$who, $typed, $field, $message] = $type === 'user'
+            ? [['user_id' => $user->id], ['user_id' => $user->id], 'user_id', 'Esta persona ya está inscrita en la mesa']
+            : [['first_name' => 'Luis', 'email' => 'luis@example.test'], ['first_name' => 'Luis', 'email' => 'Luis@example.test'], 'email', 'Ya existe una inscripción con este email'];
+        ParticipantModel::query()->create(['id' => (string) Str::uuid(), 'game_table_id' => $table->id, 'role' => 'player', 'status' => $status, ...$who]);
+
+        $this->participants($table)
+            ->callTableAction('create', data: ['participant_type' => $type, 'role' => 'player', ...$typed])
+            ->assertHasTableActionErrors([$field => $message])
+            ->assertTableActionMounted('create');
+
+        $this->assertSame([$status], ParticipantModel::query()->pluck('status')->map->value->all());
+    }
+
     #[DataProvider('waitingListSetting')]
     public function test_adding_a_guest_stores_the_email_in_lowercase(bool $waitingList): void
     {

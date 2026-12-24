@@ -761,7 +761,7 @@ final readonly class RegistrationService implements RegistrationServiceInterface
         $email = $this->normalisedEmail($dto);
 
         if ($existing instanceof Participant && $existing->isActive()) {
-            throw AlreadyRegisteredException::forGuestEmail((string) $email, $dto->gameTableId);
+            throw AlreadyRegisteredException::forGuestEmail($dto->gameTableId);
         }
 
         $gameTable = $this->gameTableRepository->findOrFail($gameTableId);
@@ -1740,7 +1740,7 @@ final readonly class RegistrationService implements RegistrationServiceInterface
         $reason = $this->eligibilityService->userRulesRefusal($dto->gameTableId, $account->userId, $role, $now);
 
         if ($reason === 'already_registered') {
-            throw AlreadyRegisteredException::forGuestEmail((string) $email, $dto->gameTableId);
+            throw AlreadyRegisteredException::forGuestEmail($dto->gameTableId);
         }
 
         if ($reason === null && $this->settings->guestAccountsMode() === GuestAccountsMode::RequireLogin) {

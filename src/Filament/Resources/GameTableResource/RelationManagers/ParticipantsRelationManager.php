@@ -37,6 +37,7 @@ use Modules\GameTables\Application\DTOs\RegisterParticipantDTO;
 use Modules\GameTables\Application\Services\RegistrationServiceInterface;
 use Modules\GameTables\Domain\Enums\ParticipantRole;
 use Modules\GameTables\Domain\Enums\ParticipantStatus;
+use Modules\GameTables\Domain\Exceptions\AlreadyRegisteredException;
 use Modules\GameTables\Domain\Exceptions\CannotCancelException;
 use Modules\GameTables\Domain\Exceptions\InvalidStatusTransitionException;
 use Modules\GameTables\Domain\Exceptions\ParticipantNotPendingException;
@@ -392,6 +393,16 @@ final class ParticipantsRelationManager extends RelationManager
         $action->cancel();
     }
 
+    /**
+     * What only saving found out, said on the field of the open form: the refusal is not a server error.
+     */
+    private function refusedOnTheForm(Action $action, string $field, string $error): ValidationException
+    {
+        return ValidationException::withMessages([
+            "mountedActions.{$action->getNestingIndex()}.data.{$field}" => __('game-tables::messages.errors.'.$error),
+        ]);
+    }
+
     private function notifySeatsFull(TableFullException $exception): void
     {
         Notification::make()
@@ -519,6 +530,8 @@ final class ParticipantsRelationManager extends RelationManager
                                 $action->halt();
 
                                 throw $exception;
+                            } catch (AlreadyRegisteredException) {
+                                throw $this->refusedOnTheForm($action, 'user_id', 'user_already_registered');
                             }
                         } else {
                             $dto = new RegisterParticipantDTO(
@@ -531,7 +544,12 @@ final class ParticipantsRelationManager extends RelationManager
                                 email: $data['email'] ?? null,
                                 phone: $data['phone'] ?? null,
                             );
-                            $result = $registrationService->registerGuestByAdmin($dto);
+
+                            try {
+                                $result = $registrationService->registerGuestByAdmin($dto);
+                            } catch (AlreadyRegisteredException) {
+                                throw $this->refusedOnTheForm($action, 'email', 'guest_already_registered');
+                            }
                         }
 
                         // Fetch and return the model for Filament
@@ -695,9 +713,7 @@ final class ParticipantsRelationManager extends RelationManager
 
                                 // Another guest took the email after the form's check (the unique index
                                 // refuses it): a form error, never a 500 whose SQL carries the email
-                                throw ValidationException::withMessages([
-                                    "mountedActions.{$action->getNestingIndex()}.data.email" => __('game-tables::messages.errors.guest_already_registered'),
-                                ]);
+                                throw $this->refusedOnTheForm($action, 'email', 'guest_already_registered');
                             }
                         }),
                     // Only rows that hold no seat: the others are cancelled first (lock, freed seat, promotion)

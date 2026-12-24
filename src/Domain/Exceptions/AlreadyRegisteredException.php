@@ -21,10 +21,13 @@ final class AlreadyRegisteredException extends DomainException
         );
     }
 
-    public static function forGuestEmail(string $email, string $tableId): self
+    /**
+     * Without the email, which the log would keep.
+     */
+    public static function forGuestEmail(string $tableId): self
     {
         return new self(
-            "Guest with email '{$email}' is already registered for game table '{$tableId}'.",
+            "A guest with that email is already registered for game table '{$tableId}'.",
             'guest_already_registered'
         );
     }
