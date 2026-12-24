@@ -211,7 +211,7 @@ Al desactivarse o anonimizarse una cuenta (`UserDeactivated`, `UserAnonymized`),
 - **Al anonimizar**, esas plazas de invitado se liberan dentro de `eraseFor()`, antes de borrar los datos por los que se reconocen. Los avisos salen en cola tras el commit (`TellOfReleasedSeat`), así que una vista previa no libera ni avisa. Vale también si la cuenta se desactiva y se anonimiza en la misma transacción.
 - **Campañas**: sale de la plantilla de las que no están completadas ni canceladas, y sus solicitudes pendientes se retiran, con su conversación cerrada. En las sesiones queda como quien sale de la plantilla (`left_roster`), así que si vuelve a entrar se le inscribe otra vez.
 - **La plaza** pasa a la lista de espera con las reglas de cualquier cancelación: nadie asciende si la lista está cerrada, la mesa sin publicar o marcada como completa. La lista se salta las cuentas que ya no están.
-- **Avisos**: a quien recibe la plaza, el de siempre. A la dirección, el de cancelación o el de salida de la plantilla, con sus ajustes. A quien se va, ninguno. En el historial consta el sistema, con el motivo.
+- **Avisos**: a quien recibe la plaza, el de siempre. A la dirección, el de cancelación o el de salida de la plantilla, con sus ajustes. En una sesión de una campaña completada o cancelada, cuya plantilla no cambia, el de cancelación. A quien se va, ninguno. En el historial consta el sistema, con el motivo.
 - **Quien dirige** no pierde ese papel. `NotifyStaffOfGoneDirector` avisa a quien modera (categoría `game-tables.moderation`) de cada mesa sin empezar y campaña sin terminar que dirigía, sin decir quién es. Las sesiones que heredan la dirección van con su campaña. Al anonimizar una cuenta que ya estaba desactivada no se repite.
 - **Volver**: recuperar la cuenta no devuelve nada. Si se recupera antes de que corra el trabajo, no pierde nada.
 
@@ -219,7 +219,7 @@ Cada campaña y cada plaza se liberan por separado, con sus avisos en la misma t
 
 **Bloqueos**: primero la cuenta (`AccountPresenceInterface`), después la campaña o la mesa. Quien da una plaza (inscribirse, la plantilla, una solicitud, el panel) también toma antes la cuenta y la rechaza si ya no está.
 
-Una inscripción de invitado hecha con ese email después de desactivar la cuenta no se cancela al anonimizarla: se queda sin datos y conserva la plaza.
+Una inscripción de invitado hecha después de desactivar la cuenta no se cancela al anonimizarla: se queda sin datos y conserva la plaza. Una fila cancelada que se vuelve a usar guarda su `created_at` antiguo, así que cuentan también `confirmation_sent_at` y `email_confirmed_at`: si alguna de las tres fechas no es anterior a la baja, no se toca. En una cuenta que se anonimiza sin desactivarla antes no hay fecha que comparar.
 
 ### Inscripciones de invitados
 

@@ -7,6 +7,7 @@ namespace Modules\GameTables\Infrastructure\Services;
 use App\Application\Services\TimezoneServiceInterface;
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
 use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
 use Illuminate\Support\Str;
 use Modules\GameTables\Application\Services\RegistrationServiceInterface;
 use Modules\GameTables\Domain\Enums\ParticipantStatus;
@@ -16,7 +17,8 @@ use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\ParticipantMod
 /**
  * The seats somebody with an account took without signing in (game-tables#418). The verified address is
  * not enough, since a family may share one: the seat must carry the account's own name, or its public
- * one, and the account must not have a registration of its own at that table. Any other stays.
+ * one, and the account must not have a registration of its own at that table. Any other stays, and so
+ * does one made after the account was deactivated: whoever left wanted that one.
  */
 final readonly class GuestSeatsOfAccount
 {
@@ -35,7 +37,7 @@ final readonly class GuestSeatsOfAccount
     {
         $account = $verifiedAddress === null
             ? null
-            : UserModel::query()->withTrashed()->whereNull('anonymized_at')->find($userId, ['id', 'name', 'display_name']);
+            : UserModel::query()->withTrashed()->whereNull('anonymized_at')->find($userId, ['id', 'name', 'display_name', 'deleted_at']);
 
         if (! $account instanceof UserModel) {
             return [];
@@ -51,7 +53,8 @@ final readonly class GuestSeatsOfAccount
             ->whereNotIn('game_table_id', ParticipantModel::query()->select('game_table_id')->where('user_id', $userId))
             ->orderBy('game_table_id')
             ->orderBy('id')
-            ->get(['id', 'first_name', 'last_name'])
+            ->get(['id', 'first_name', 'last_name', 'created_at', 'confirmation_sent_at', 'email_confirmed_at'])
+            ->filter(fn (ParticipantModel $guest): bool => $account->deleted_at === null || $this->isFromBefore($account->deleted_at, $guest))
             ->filter(fn (ParticipantModel $guest): bool => in_array($this->plain($guest->first_name.' '.$guest->last_name), $names, true))
             ->map(static fn (ParticipantModel $guest): string => $guest->id)
             ->all());
@@ -66,6 +69,18 @@ final readonly class GuestSeatsOfAccount
         foreach ($this->of($userId, $verifiedAddress) as $participantId) {
             $this->registrations->releaseSeat($participantId, tellAfterCommit: true);
         }
+    }
+
+    /**
+     * A row taken up again keeps the day it was first made, so its email's dates count too: signing up
+     * writes one of them anew. The same second is no proof.
+     */
+    private function isFromBefore(CarbonInterface $left, ParticipantModel $guest): bool
+    {
+        $signs = array_filter([$guest->created_at, $guest->confirmation_sent_at, $guest->email_confirmed_at]);
+
+        return $guest->created_at !== null
+            && array_all($signs, static fn (CarbonInterface $sign): bool => $sign->lessThan($left));
     }
 
     /**

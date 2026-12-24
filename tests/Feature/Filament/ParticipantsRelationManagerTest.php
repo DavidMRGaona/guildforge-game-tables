@@ -84,6 +84,18 @@ final class ParticipantsRelationManagerTest extends ModuleTestCase
         $this->assertSame('waiting_list', $this->rowOfUser($table, $second)->status->value);
     }
 
+    public function test_an_account_that_is_gone_is_refused_with_a_notice(): void
+    {
+        $table = $this->table();
+        $gone = UserModel::factory()->create(['anonymized_at' => now()]);
+
+        $this->participants($table)
+            ->callTableAction('create', data: ['participant_type' => 'user', 'user_id' => $gone->id, 'role' => 'player'])
+            ->assertNotified('Esta cuenta ya no está activa');
+
+        $this->assertSame(0, ParticipantModel::query()->count());
+    }
+
     #[DataProvider('waitingListSetting')]
     public function test_adding_a_guest_stores_the_email_in_lowercase(bool $waitingList): void
     {

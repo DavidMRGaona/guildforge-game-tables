@@ -91,7 +91,8 @@ final readonly class GoneDirectors
      */
     private function sent(Builder $query): void
     {
-        $query->whereNull('frontend_creation_status')->orWhere('frontend_creation_status', '<>', FrontendCreationStatus::Draft->value);
+        $query->whereNull('frontend_creation_status')
+            ->orWhereNotIn('frontend_creation_status', [FrontendCreationStatus::Draft->value, FrontendCreationStatus::Rejected->value]);
     }
 
     /**

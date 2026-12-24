@@ -20,6 +20,7 @@ use Modules\GameTables\Application\Services\EligibilityServiceInterface;
 use Modules\GameTables\Application\Services\ParticipantActorContextInterface;
 use Modules\GameTables\Application\Services\RegistrationLockInterface;
 use Modules\GameTables\Application\Services\RegistrationServiceInterface;
+use Modules\GameTables\Domain\Entities\Campaign;
 use Modules\GameTables\Domain\Entities\GameTable;
 use Modules\GameTables\Domain\Entities\Participant;
 use Modules\GameTables\Domain\Enums\GuestAccountsMode;
@@ -46,6 +47,7 @@ use Modules\GameTables\Domain\Exceptions\ParticipantNotPendingException;
 use Modules\GameTables\Domain\Exceptions\RegistrationNotAllowedException;
 use Modules\GameTables\Domain\Exceptions\TableClosedException;
 use Modules\GameTables\Domain\Exceptions\TableFullException;
+use Modules\GameTables\Domain\Repositories\CampaignRepositoryInterface;
 use Modules\GameTables\Domain\Repositories\CampaignRosterRepositoryInterface;
 use Modules\GameTables\Domain\Repositories\GameTableRepositoryInterface;
 use Modules\GameTables\Domain\Repositories\ParticipantRepositoryInterface;
@@ -80,6 +82,8 @@ final readonly class RegistrationService implements RegistrationServiceInterface
         private GameTablesUsage $usage = new GameTablesUsage,
         // Without it, no account is checked to be still there before it gets a place
         private ?AccountPresenceInterface $presence = null,
+        // Without it, a seat of a roster is released as any other
+        private ?CampaignRepositoryInterface $campaigns = null,
     ) {
         $this->seats = new SeatCounter($participantRepository, $settings);
         $this->confirmationPolicy = new GuestConfirmationPolicy($participantRepository, $settings);
@@ -1024,7 +1028,7 @@ final readonly class RegistrationService implements RegistrationServiceInterface
             );
 
             // The direction hears once that they left the campaign, not of each of its sessions
-            $news = $participant->fromRoster ? [] : [$this->cancellationOf($participant, $participant->userId, $wasConfirmed, accountGone: true)];
+            $news = $participant->fromRoster && $this->isLeftByWhoeverIsGone($gameTable->campaignId) ? [] : [$this->cancellationOf($participant, $participant->userId, $wasConfirmed, accountGone: true)];
 
             if ($promoted instanceof Participant) {
                 $news[] = $this->promotionOf($promoted);
@@ -1044,6 +1048,16 @@ final readonly class RegistrationService implements RegistrationServiceInterface
 
             return true;
         }));
+    }
+
+    /**
+     * Whether an account that is gone leaves the roster too: one that is over keeps it, and says nothing.
+     */
+    private function isLeftByWhoeverIsGone(?CampaignId $campaignId): bool
+    {
+        $campaign = $campaignId instanceof CampaignId ? $this->campaigns?->find($campaignId) : null;
+
+        return $campaign instanceof Campaign && ! $campaign->isFinished();
     }
 
     /**

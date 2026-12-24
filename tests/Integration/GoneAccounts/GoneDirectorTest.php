@@ -101,6 +101,9 @@ final class GoneDirectorTest extends ModuleTestCase
         $this->directTable($director, $this->makeTable(['status' => 'in_progress']));
         $this->directTable($director, $this->makeTable(['status' => 'cancelled']));
         $this->directTable($director, $this->makeTable(['status' => 'draft', 'is_published' => false, 'frontend_creation_status' => 'draft']));
+        // Sent back before 2.10.0, a draft all the same
+        $this->directTable($director, $this->makeTable(['status' => 'draft', 'is_published' => false, 'frontend_creation_status' => 'rejected']));
+        $this->directCampaign($director, $this->makeCampaign(['frontend_creation_status' => 'rejected']));
         $this->directCampaign($director, $this->makeCampaign(['status' => 'completed']));
         $this->directCampaign($director, $this->makeCampaign(['status' => 'cancelled']));
 

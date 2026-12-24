@@ -250,6 +250,39 @@ final class GoneAccountSeatsTest extends ModuleTestCase
         });
     }
 
+    /**
+     * @return array<string, array{bool}>
+     */
+    public static function newOrReused(): array
+    {
+        return ['a new registration' => [false], 'one cancelled before, taken up again' => [true]];
+    }
+
+    #[DataProvider('newOrReused')]
+    public function test_a_seat_taken_as_a_guest_after_leaving_is_kept(bool $reused): void
+    {
+        config()->set('modules.settings.game-tables.guest_accounts.mode', 'allow_guest');
+        $table = $this->makeTable();
+        $registrations = app(RegistrationServiceInterface::class);
+        $form = new RegisterParticipantDTO($table->id, null, ParticipantRole::Player, firstName: 'Ana', lastName: 'Ruiz', email: 'ana@example.test');
+
+        if ($reused) {
+            $registrations->cancel($registrations->registerGuest($form)->id);
+        }
+
+        $this->leave('deactivate');
+        $this->travel(1)->minutes();
+        $seat = ParticipantModel::query()->findOrFail($registrations->registerGuest($form)->id);
+        $this->assertSame(1, ParticipantModel::query()->count());
+        $status = $seat->status->value;
+
+        $this->releaseAgain();
+        $this->leave('anonymize');
+
+        $this->assertStatus($status, $seat);
+        $this->assertNull($seat->email);
+    }
+
     public function test_looking_at_what_would_go_releases_no_seat_and_tells_nobody(): void
     {
         $table = $this->makeTable(['max_players' => 1]);
@@ -400,6 +433,28 @@ final class GoneAccountSeatsTest extends ModuleTestCase
 
         $this->assertTrue($this->inRoster($campaign));
         Notification::assertNothingSent();
+    }
+
+    /**
+     * Nobody hears that they left the campaign, since they did not.
+     */
+    #[DataProvider('campaignsOver')]
+    public function test_whoever_directs_hears_of_a_seat_in_a_session_of_a_campaign_that_is_over(string $status): void
+    {
+        $campaign = $this->makeCampaign(['status' => $status]);
+        $this->enter($campaign, $this->gone);
+        $session = $this->makeTable(['campaign_id' => $campaign->id]);
+        $director = UserModel::factory()->create();
+        $this->directTable($this->makeDirector(['user_id' => $director->id]), $session);
+        // Enrolled from the roster when the session was made
+        $seat = ParticipantModel::query()->where('game_table_id', $session->id)->sole();
+        $this->assertTrue($seat->from_roster);
+
+        $this->leave('deactivate');
+
+        $this->assertStatus('cancelled', $seat);
+        Notification::assertSentToTimes($director, ParticipantCancelledNotification::class, 1);
+        Notification::assertNotSentTo($director, CampaignPlayerLeftNotification::class);
     }
 
     public function test_a_pending_request_to_join_is_withdrawn(): void
@@ -613,6 +668,9 @@ final class GoneAccountSeatsTest extends ModuleTestCase
 
     private function leave(string $way): void
     {
+        // Whatever was made in the test comes before
+        $this->travel(1)->minutes();
+
         if ($way === 'at once') {
             // As when the administration deletes an account in use
             DB::transaction(fn () => $this->leave('both'));
