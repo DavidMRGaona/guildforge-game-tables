@@ -90,7 +90,7 @@ final class SecondErasureTest extends ModuleTestCase
         $this->writeThePersonEverywhere();
         $this->erase(ParticipantsPersonalDataSource::class);
         $this->erase(DirectorsPersonalDataSource::class);
-        $days = [ParticipantModel::query()->pluck('anonymized_at', 'id')->map->toIso8601String()->all(), GameMasterModel::query()->pluck('anonymized_at', 'id')->map->toIso8601String()->all()];
+        $days = [$this->erasedDays(ParticipantModel::class), $this->erasedDays(GameMasterModel::class)];
         // As a save that got past every guard would: on the account's rows and on those without one
         foreach ([ParticipantModel::query(), GameMasterModel::query()] as $rows) {
             $rows->toBase()->update(['email' => 'ana@example.test', 'phone' => '600 000 000']);
@@ -102,8 +102,19 @@ final class SecondErasureTest extends ModuleTestCase
 
         foreach ([ParticipantModel::class, GameMasterModel::class] as $i => $model) {
             $this->assertSame(0, $model::query()->where(fn ($row) => $row->whereNotNull('email')->orWhereNotNull('phone'))->count());
-            $this->assertSame($days[$i], $model::query()->pluck('anonymized_at', 'id')->map->toIso8601String()->all());
+            $this->assertSame($days[$i], $this->erasedDays($model));
         }
+    }
+
+    /**
+     * Ordered: PostgreSQL gives the rows in any order, another one after each update.
+     *
+     * @param  class-string<ParticipantModel|GameMasterModel>  $model
+     * @return array<string, string>
+     */
+    private function erasedDays(string $model): array
+    {
+        return $model::query()->orderBy('id')->pluck('anonymized_at', 'id')->map->toIso8601String()->all();
     }
 
     private function writeThePersonEverywhere(): void
