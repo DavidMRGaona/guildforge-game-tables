@@ -30,6 +30,7 @@ use Modules\GameTables\Infrastructure\Persistence\Eloquent\Pivots\CampaignGameMa
  * @property bool $is_name_public
  * @property string|null $notes
  * @property Carbon|null $anonymized_at
+ * @property string|null $deleted_account_key the same on every record of one account deleted for good
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property-read UserModel|null $user
@@ -67,6 +68,16 @@ final class GameMasterModel extends Model
     public static function personalColumns(): array
     {
         return ['first_name', 'last_name', 'email', 'phone', 'custom_title', 'notes'];
+    }
+
+    protected static function booted(): void
+    {
+        // Given to an account, the record is no longer the one of the person who left
+        self::saving(static function (self $gameMaster): void {
+            if ($gameMaster->user_id !== null && $gameMaster->isDirty('user_id')) {
+                $gameMaster->deleted_account_key = null;
+            }
+        });
     }
 
     /**

@@ -118,6 +118,29 @@ final class AnonymizedPeoplePanelTest extends ModuleTestCase
         $this->assertSame([$director->id], $campaign->gameMasters()->pluck('gametables_game_masters.id')->all());
     }
 
+    /** Its account deleted for good: without a name, saving the form would take the director off the table */
+    public function test_saving_a_table_keeps_the_director_whose_account_was_deleted(): void
+    {
+        $table = $this->makeTable(['location' => 'Local', 'experience_level' => 'none', 'character_creation' => 'any']);
+        $account = UserModel::factory()->create();
+        $director = $this->makeDirector(['user_id' => $account->id, 'phone' => '600000000']);
+        $this->directTable($director, $table);
+        $account->forceDelete();
+        $key = $director->refresh()->deleted_account_key;
+
+        Livewire::test(EditGameTable::class, ['record' => $table->getRouteKey()])
+            ->assertSee(__('game-tables::personal_data.panel.director_notice'))
+            ->fillForm(['title' => 'Título nuevo'])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $this->assertSame('Título nuevo', $table->refresh()->title);
+        $this->assertAnonymousDirector($director);
+        $this->assertNotNull($key);
+        $this->assertSame($key, $director->deleted_account_key);
+        $this->assertSame([$director->id], $table->localGameMasters()->pluck('gametables_game_masters.id')->all());
+    }
+
     public function test_a_form_opened_before_the_erasure_does_not_bring_the_address_of_the_notices_back(): void
     {
         $table = $this->makeTable(['location' => 'Local', 'experience_level' => 'none', 'character_creation' => 'any', 'notification_email' => 'ana@example.test']);
