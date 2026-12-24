@@ -302,6 +302,14 @@ final class CampaignRosterPanelTest extends ModuleTestCase
         Event::assertDispatched(CampaignRosterMemberRemoved::class, fn (CampaignRosterMemberRemoved $event): bool => $event->userId === $user->id);
     }
 
+    public function test_the_players_come_by_name(): void
+    {
+        $campaign = $this->campaign();
+        $players = array_map(fn (string $name): UserModel => $this->member($campaign, $name), ['Zoe Doe', 'Ada Doe', 'Mia Doe']);
+
+        $this->roster($campaign)->assertCanSeeTableRecords([$players[1], $players[2], $players[0]], inOrder: true);
+    }
+
     public function test_an_anonymized_member_is_not_listed(): void
     {
         $campaign = $this->campaign();

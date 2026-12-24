@@ -50,6 +50,7 @@ final class RosterRelationManager extends RelationManager
                     ->dateTime('d/m/Y H:i')
                     ->visibleFrom('md'),
             ])
+            ->defaultSort('users.name')
             ->recordActions([
                 ActionGroup::make([
                     RowDetailsAction::make(),
