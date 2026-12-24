@@ -44,6 +44,8 @@ final class Participant
         public ?string $fingerprint = null,
         public bool $fromRoster = false,
         public ?ParticipantCancellationReason $cancellationReason = null,
+        /** An erased guest who still counts in the event through another registration: never saved from here */
+        public readonly bool $countedElsewhere = false,
     ) {}
 
     public function confirm(): void
