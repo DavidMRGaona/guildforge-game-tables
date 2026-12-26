@@ -33,6 +33,7 @@ use Modules\GameTables\Http\Requests\FrontendCreateGameTableRequest;
 use Modules\GameTables\Http\Support\AuthorLockRedirect;
 use Modules\GameTables\Http\Support\AuthorReturnTarget;
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\GameTableModel;
+use Modules\GameTables\Infrastructure\Services\AccountPublicName;
 use Modules\GameTables\Infrastructure\Services\CampaignSessionCreationGate;
 
 final class FrontendGameTableController extends Controller
@@ -103,6 +104,8 @@ final class FrontendGameTableController extends Controller
         $currentUser = $user !== null ? [
             'id' => (string) $user->id,
             'name' => $user->name,
+            // What the pages show of them, null without one
+            'public_name' => AccountPublicName::of($user),
             'email' => $user->email,
             ...$this->creationService->getAuthorGameMasterProfile((string) $user->id),
         ] : null;
@@ -218,6 +221,8 @@ final class FrontendGameTableController extends Controller
         $currentUser = [
             'id' => (string) $user->id,
             'name' => $user->name,
+            // What the pages show of them, null without one
+            'public_name' => AccountPublicName::of($user),
             'email' => $user->email,
         ];
 

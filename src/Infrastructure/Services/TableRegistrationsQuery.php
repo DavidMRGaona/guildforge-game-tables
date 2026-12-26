@@ -35,7 +35,7 @@ final readonly class TableRegistrationsQuery implements TableRegistrationsQueryI
         // usort is stable: within a group the repository's order (oldest request first) stays
         usort($participants, static fn (Participant $a, Participant $b): int => self::sortKey($a) <=> self::sortKey($b));
 
-        $names = $this->accountNames($participants);
+        $names = $this->accountLabels($participants);
         $rows = array_map(fn (Participant $participant): TableRegistrationRowDTO => $this->toRow($participant, $names), $participants);
 
         return new TableRegistrationsPageDTO(
@@ -60,7 +60,7 @@ final readonly class TableRegistrationsQuery implements TableRegistrationsQueryI
             return null;
         }
 
-        return $this->toRow($participant, $this->accountNames([$participant]));
+        return $this->toRow($participant, $this->accountLabels([$participant]));
     }
 
     /**
@@ -98,7 +98,7 @@ final readonly class TableRegistrationsQuery implements TableRegistrationsQueryI
 
         return new TableRegistrationRowDTO(
             id: $participant->id->value,
-            name: $participant->userId !== null ? ($names[$participant->userId] ?? '') : $participant->getDisplayName(),
+            name: $participant->userId !== null ? ($names[$participant->userId] ?? AccountPublicName::label(null)) : $participant->getDisplayName(),
             isGuest: $participant->isGuest(),
             role: $participant->role->value,
             roleLabel: $participant->role->label(),
@@ -112,14 +112,14 @@ final readonly class TableRegistrationsQuery implements TableRegistrationsQueryI
     }
 
     /**
-     * The names of the participants' accounts (public name, else account name), in one read.
+     * How the direction reads the participants' accounts (never the account name), in one read.
      *
      * @param  list<Participant>  $participants
      * @return array<string, string>
      */
-    private function accountNames(array $participants): array
+    private function accountLabels(array $participants): array
     {
-        return AccountPublicName::forIds(array_values(array_filter(array_map(
+        return AccountPublicName::labelsFor(array_values(array_filter(array_map(
             static fn (Participant $participant): ?string => $participant->userId,
             $participants,
         ))));

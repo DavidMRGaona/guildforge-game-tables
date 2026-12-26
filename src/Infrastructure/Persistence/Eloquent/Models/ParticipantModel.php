@@ -177,13 +177,13 @@ final class ParticipantModel extends Model
     }
 
     /**
-     * The name other people see: a linked account goes by its public name, or by its account name when it
-     * has none; a guest by the name written when registering.
+     * The name other people see: a linked account goes by its public name, or by a text that says it has
+     * none; a guest by the name written when registering.
      */
     public function getDisplayNameAttribute(): string
     {
-        if ($this->user !== null) {
-            return AccountPublicName::of($this->user);
+        if ($this->user_id !== null) {
+            return $this->user !== null ? AccountPublicName::labelOf($this->user) : AccountPublicName::label(null);
         }
 
         return $this->guestName();

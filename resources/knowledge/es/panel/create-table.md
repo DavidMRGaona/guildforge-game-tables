@@ -39,7 +39,7 @@ Pulsa **Añadir director de juego** por cada persona que dirige. Una mesa puede 
 - **Rol**: **Director principal** o **Co-director**.
 - **Título personalizado**: cómo se le llama en esta partida, por ejemplo "Narrador" o "Guardián". Si lo dejas vacío, la web muestra su rol, **Director principal** o **Co-director** (no el título del sistema de juego, aunque la ayuda del campo lo diga).
 - **Notificar por email**: recibe los avisos de inscripciones y bajas de la mesa.
-- **Nombre visible públicamente**: su nombre sale en la ficha de la web.
+- **Nombre visible públicamente**: su nombre sale en la ficha de la web. De un usuario de la plataforma sale su nombre público, nunca el nombre de su cuenta, que solo ve el equipo en el panel. Si no tiene nombre público, sale su título o su rol hasta que elija uno en los ajustes de su cuenta.
 - **Notas**: solo para el panel.
 
 ## Horario y ubicación

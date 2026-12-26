@@ -95,11 +95,11 @@ final readonly class JoinRequestConversationContext implements ConversationConte
         }
 
         if (in_array($viewerId, $this->direction->members($campaign->id->value), true)) {
-            $name = AccountPublicName::forIds([$request->userId])[$request->userId] ?? '';
+            $name = AccountPublicName::labelsFor([$request->userId])[$request->userId] ?? __('game-tables::messages.join_conversation.someone');
 
             return new ConversationContextDTO(
                 (string) __('game-tables::messages.join_conversation.title_direction', [
-                    'name' => $name !== '' ? $name : __('game-tables::messages.join_conversation.someone'),
+                    'name' => $name,
                     'title' => $campaign->title,
                 ]),
                 route('campaigns.roster', $campaign->id->value, false),

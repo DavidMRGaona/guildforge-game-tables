@@ -165,8 +165,8 @@ final class InvitationsRelationManager extends RelationManager
     }
 
     /**
-     * The inviter's account as it is now (public name, else account name); the name stored when inviting
-     * only once the account is gone.
+     * The inviter's account as the team reads it now (public name, else account name); the name stored when
+     * inviting only once the account is gone.
      */
     private function inviterOf(CampaignInvitationModel $invitation): string
     {
@@ -176,6 +176,6 @@ final class InvitationsRelationManager extends RelationManager
             return $invitation->inviter_name;
         }
 
-        return AccountPublicName::of($inviter);
+        return AccountPublicName::forTheTeam($inviter);
     }
 }

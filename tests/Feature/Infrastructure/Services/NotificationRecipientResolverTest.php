@@ -401,11 +401,12 @@ final class NotificationRecipientResolverTest extends TestCase
         $this->assertEquals('Guest Player', $result);
     }
 
-    public function test_get_participant_display_name_returns_user_name(): void
+    public function test_get_participant_display_name_returns_the_public_name(): void
     {
         $user = UserModel::create([
             'id' => (string) Str::uuid(),
             'name' => 'User Player',
+            'display_name' => 'Public Player',
             'email' => 'user@example.com',
             'password' => 'password',
         ]);
@@ -445,7 +446,7 @@ final class NotificationRecipientResolverTest extends TestCase
 
         $result = $this->resolver->getParticipantDisplayName($participant->id);
 
-        $this->assertEquals('User Player', $result);
+        $this->assertEquals('Public Player', $result);
     }
 
     public function test_a_campaign_session_reaches_the_inherited_gms_except_excluded(): void

@@ -487,6 +487,10 @@ export default {
                 customTitle: 'Título personalizado',
                 customTitlePlaceholder: 'ej: Dungeon Master, Narrador, Keeper...',
                 showNamePublicly: 'Mostrar nombre públicamente',
+                publicNameHint:
+                    'Saldrá tu nombre público, "{name}". Lo cambias en los ajustes de tu cuenta.',
+                noPublicNameHint:
+                    'Tu cuenta no tiene nombre público, así que saldrá tu título o tu papel. Para que salga tu nombre, elige uno en los ajustes de tu cuenta.',
                 additionalGms: 'Co-directores de juego',
                 addGm: 'Añadir co-director',
                 addGmLong: 'Añadir co-director de juego',

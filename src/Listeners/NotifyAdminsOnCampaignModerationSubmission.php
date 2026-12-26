@@ -21,7 +21,7 @@ final readonly class NotifyAdminsOnCampaignModerationSubmission
         $notification = new CampaignModerationSubmittedNotification(
             campaignId: $event->campaignId,
             campaignTitle: $event->title,
-            creatorName: $this->recipientResolver->getCreatorDisplayName($event->createdBy),
+            creatorName: $this->recipientResolver->getCreatorAccountName($event->createdBy),
             creatorId: $event->createdBy,
         );
 

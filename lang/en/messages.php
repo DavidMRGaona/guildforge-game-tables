@@ -6,6 +6,9 @@ return [
     // The association member role when the site has none usable (AssociationRoleNameInterface)
     'association_role_fallback' => 'member',
 
+    // Whoever directs reads this instead of the account name, which never leaves the team
+    'no_public_name' => 'Participant without a public name',
+
     /*
     |--------------------------------------------------------------------------
     | Navigation & UI Labels
@@ -295,6 +298,7 @@ return [
         'custom_title_help' => 'Left empty, the main game master uses the game system title and a co-GM, "Co-GM"',
         'notify_by_email' => 'Notify by email',
         'is_name_public' => 'Name publicly visible',
+        'is_name_public_help' => 'A registered user is shown by their public name, never by their account name. Without a public name, their title or role is shown until they choose one in their account settings.',
         'game_master_title' => 'Game master title',
         'game_master_title_help' => 'Shown for the main game master of its tables and campaigns when they have no title of their own. E.g.: Dungeon Master, Keeper, Narrator, Referee...',
         'publisher_is_active_help' => 'Only active publishers are offered when choosing the publisher of a game system. Systems that already have it keep it',

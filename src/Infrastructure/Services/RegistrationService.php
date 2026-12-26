@@ -1969,8 +1969,8 @@ final readonly class RegistrationService implements RegistrationServiceInterface
             return null;
         }
 
-        // Whoever holds the link sees the name the registration goes by (a guest's is on the row)
-        $userName = $participant->userId !== null ? (AccountPublicName::forIds([$participant->userId])[$participant->userId] ?? '') : '';
+        // Whoever holds the link sees the name the registration goes by, never the account name (a guest's is on the row)
+        $userName = $participant->userId !== null ? (AccountPublicName::labelsFor([$participant->userId])[$participant->userId] ?? AccountPublicName::label(null)) : '';
 
         return ParticipantResponseDTO::fromEntity($participant, userName: $userName, waitingListRank: $this->rankOf($participant));
     }

@@ -28,7 +28,7 @@ final readonly class NotifyUserOnModerationRejected
             return;
         }
 
-        $creatorName = $this->recipientResolver->getCreatorDisplayName($event->createdBy);
+        $creatorName = $this->recipientResolver->getCreatorAccountName($event->createdBy);
 
         $notification = new ModerationRejectedNotification(
             tableId: $event->gameTableId,

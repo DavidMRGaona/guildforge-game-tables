@@ -6,6 +6,9 @@ return [
     // The association member role when the site has none usable (AssociationRoleNameInterface)
     'association_role_fallback' => 'socio',
 
+    // Whoever directs reads this instead of the account name, which never leaves the team
+    'no_public_name' => 'Participante sin nombre público',
+
     /*
     |--------------------------------------------------------------------------
     | Navigation & UI Labels
@@ -295,6 +298,7 @@ return [
         'custom_title_help' => 'Si lo dejas vacío, el director principal usa el título del sistema de juego y el co-director, "Co-director"',
         'notify_by_email' => 'Notificar por email',
         'is_name_public' => 'Nombre visible públicamente',
+        'is_name_public_help' => 'De un usuario registrado sale su nombre público, nunca el nombre de su cuenta. Si no tiene nombre público, sale su título o su papel hasta que elija uno en los ajustes de su cuenta.',
         'game_master_title' => 'Título del director de juego',
         'game_master_title_help' => 'Lo que se muestra del director principal de sus mesas y campañas cuando no tiene un título propio. Ej: Dungeon Master, Keeper, Narrador, Árbitro...',
         'publisher_is_active_help' => 'Solo las editoriales activas se ofrecen al elegir la editorial de un sistema de juego. Los sistemas que ya la tienen la conservan',

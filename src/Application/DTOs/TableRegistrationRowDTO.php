@@ -15,7 +15,7 @@ final readonly class TableRegistrationRowDTO
 {
     public function __construct(
         public string $id,
-        // The account name, or a guest's first and last name
+        // The account's public name (or that it has none), or a guest's first and last name
         public string $name,
         public bool $isGuest,
         // player or spectator

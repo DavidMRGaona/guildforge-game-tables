@@ -728,7 +728,7 @@ export type TableRegistrationStatus =
 /** One registration on the «Gestionar inscritos» page (TableRegistrationRowDTO): no contact details. */
 export interface TableRegistrationRow {
     id: string;
-    // The account name, or a guest's first and last name
+    // The account's public name (or that it has none), or a guest's first and last name
     name: string;
     is_guest: boolean;
     role: 'player' | 'spectator';

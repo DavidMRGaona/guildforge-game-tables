@@ -165,12 +165,14 @@ final class FrontendAuthorDirectorRecordTest extends ModuleTestCase
 
     public function test_the_create_page_of_an_author_without_a_record_offers_the_defaults(): void
     {
-        $mary = UserModel::factory()->create(['name' => 'Mary Major', 'email' => 'mary@example.com']);
+        $mary = UserModel::factory()->create(['name' => 'Mary Major', 'display_name' => 'Mary Reader', 'email' => 'mary@example.com']);
 
         $this->actingAs($mary)
             ->get('/mesas/crear')
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
+                // The name the pages will show, told apart from the account name
+                ->where('currentUser.public_name', 'Mary Reader')
                 ->where('currentUser.phone', '')
                 ->where('currentUser.custom_title', '')
                 ->where('currentUser.is_name_public', true));

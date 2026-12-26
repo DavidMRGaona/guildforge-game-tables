@@ -22,7 +22,7 @@ En algunas mesas, la organización deja que sus directores aprueben o rechacen l
 
 Arriba ves las plazas ocupadas, por ejemplo "3 de 5 plazas ocupadas". Debajo:
 
-- **Solicitudes pendientes**: las inscripciones que esperan respuesta, con el nombre, la fecha y la marca **Invitado** si la persona no tiene cuenta.
+- **Solicitudes pendientes**: las inscripciones que esperan respuesta, con el nombre, la fecha y la marca **Invitado** si la persona no tiene cuenta. Quien tiene cuenta sale con su nombre público, o como **Participante sin nombre público** si no lo ha elegido.
 - **Resto de inscripciones**: las demás, con su estado (confirmadas, en lista de espera, canceladas, rechazadas…).
 
 Si la mesa confirma las inscripciones automáticamente, verás "Esta partida confirma las inscripciones automáticamente, así que no tendrás solicitudes que aprobar.".

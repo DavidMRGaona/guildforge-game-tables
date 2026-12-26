@@ -21,6 +21,8 @@ interface GameMaster {
 interface CurrentUser {
     id: string;
     name: string;
+    /** What the pages show of them: never the account name, null without a public one */
+    public_name?: string | null;
     email: string;
     /** The author's own values as main director, from their record shared by every table they direct */
     phone?: string;
@@ -354,6 +356,19 @@ function cancelRemoveGm(): void {
                             @update:model-value="updateMainGm('is_name_public', $event)"
                         />
                     </div>
+                    <p
+                        v-if="mainGm.is_name_public"
+                        data-testid="public-name-hint"
+                        class="text-sm text-base-secondary sm:col-span-2"
+                    >
+                        {{
+                            currentUser.public_name
+                                ? t('gameTables.create.gameMasters.publicNameHint', {
+                                      name: currentUser.public_name,
+                                  })
+                                : t('gameTables.create.gameMasters.noPublicNameHint')
+                        }}
+                    </p>
                 </div>
             </div>
             <!-- The values live on the author's director record, shared by their tables -->

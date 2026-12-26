@@ -46,7 +46,7 @@ Tú eres el **Director principal (tú)**. Puedes rellenar:
 
 - **Título personalizado**: cómo te llama la partida, por ejemplo "Dungeon Master", "Narrador" o "Keeper". Si lo dejas vacío, la ficha pone **Director principal** o **Co-director**.
 - **Teléfono**.
-- **Mostrar nombre públicamente**: si lo desactivas, la ficha muestra solo tu título, sin tu nombre.
+- **Mostrar nombre públicamente**: la ficha enseña tu nombre público, nunca el nombre de tu cuenta. Debajo ves cuál es, y lo cambias en los ajustes de tu cuenta. Si lo desactivas, o si no tienes nombre público, la ficha muestra solo tu título o tu papel.
 
 Estos tres datos se aplican a todas las mesas que diriges.
 

@@ -18,9 +18,9 @@ use PHPUnit\Framework\Attributes\TestWith;
 use Tests\Support\Modules\ModuleTestCase;
 
 /**
- * A director linked to an account is shown by the account's public name, or by its account name when it has
- * none, and only when they chose to show their name; otherwise by their title or role. The creator's account
- * name and the directors' account ids never reach the pages.
+ * A director linked to an account is shown by the account's public name, and only when they chose to show it;
+ * otherwise, and without a public name, by their title or role. No account name (game-tables#437) nor the
+ * directors' account ids ever reach the pages.
  */
 final class GameMasterPublicNameTest extends ModuleTestCase
 {
@@ -63,16 +63,19 @@ final class GameMasterPublicNameTest extends ModuleTestCase
         $this->assertStringNotContainsString((string) $this->creator->id, (string) $response->getContent());
     }
 
-    public function test_an_account_without_a_public_name_is_shown_by_its_account_name(): void
+    public function test_an_account_without_a_public_name_is_shown_by_the_title(): void
     {
         $table = $this->table('la-cripta');
         $this->attachToTable($table, $this->director($this->account('Ana Account', null), public: true));
 
-        $this->get('/mesas/la-cripta')
-            ->assertOk()
+        $response = $this->get('/mesas/la-cripta');
+
+        $response->assertOk()
             ->assertInertia(fn (Assert $page) => $page
-                ->where('table.gameMasters.0.displayName', 'Ana Account')
-                ->where('table.mainGameMasterName', 'Ana Account'));
+                ->where('table.gameMasters.0.displayName', '')
+                ->where('table.gameMasters.0.isNamePublic', false)
+                ->where('table.mainGameMasterName', $this->systemTitle()));
+        $this->assertStringNotContainsString('Ana Account', (string) $response->getContent());
     }
 
     #[TestWith(['   '])]
@@ -86,8 +89,8 @@ final class GameMasterPublicNameTest extends ModuleTestCase
         $this->get('/mesas/la-cripta')
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
-                ->where('table.gameMasters.0.displayName', 'Ana Account')
-                ->where('table.mainGameMasterName', 'Ana Account'));
+                ->where('table.gameMasters.0.displayName', '')
+                ->where('table.mainGameMasterName', $this->systemTitle()));
     }
 
     public function test_a_director_who_hides_the_name_is_shown_by_the_title_on_the_page_and_the_cards(): void
@@ -292,6 +295,21 @@ final class GameMasterPublicNameTest extends ModuleTestCase
             ->assertInertia(fn (Assert $page) => $page
                 ->where('table.gameMasters.0.isNamePublic', false)
                 ->where('table.gameMasters.0.displayName', ''));
+    }
+
+    #[TestWith([true, 'Eva Externa'])]
+    #[TestWith([false, ''])]
+    public function test_a_director_without_an_account_is_named_unless_the_name_is_hidden(bool $public, string $shown): void
+    {
+        $table = $this->table('la-cripta');
+        $this->attachToTable($table, GameMasterModel::create([
+            'id' => (string) Str::uuid(), 'first_name' => 'Eva', 'last_name' => 'Externa', 'role' => GameMasterRole::Main, 'is_name_public' => $public,
+        ]));
+
+        $response = $this->get('/mesas/la-cripta');
+
+        $response->assertOk()->assertInertia(fn (Assert $page) => $page->where('table.gameMasters.0.displayName', $shown));
+        $this->assertSame($public, str_contains((string) $response->getContent(), 'Eva Externa'));
     }
 
     public function test_the_calendar_names_directors_by_the_same_rule(): void

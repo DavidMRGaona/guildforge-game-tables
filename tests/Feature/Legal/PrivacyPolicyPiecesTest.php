@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\GameTables\Tests\Feature\Legal;
 
+use App\Application\Legal\DTOs\PolicyLineDTO;
 use App\Application\Legal\Services\PrivacyPolicyAssemblerInterface;
 use App\Domain\Messaging\MessagingRules;
 use App\Domain\PersonalData\ValueObjects\PersonalDataSubject;
@@ -111,7 +112,7 @@ final class PrivacyPolicyPiecesTest extends PrivacyPolicyPiecesTestCase
     }
 
     /**
-     * «ve su nombre, si se inscribe como jugador o como espectador y el estado de su inscripción»: never the
+     * «ven su nombre público, […] si se inscribe como jugador o como espectador y el estado de su inscripción»: never the
      * address, the telephone nor the notes
      */
     public function test_whoever_directs_a_table_sees_only_what_the_policy_says(): void
@@ -120,5 +121,19 @@ final class PrivacyPolicyPiecesTest extends PrivacyPolicyPiecesTestCase
 
         $this->assertContains('name', $shown);
         $this->assertSame([], array_intersect(['email', 'phone', 'notes'], $shown));
+    }
+
+    /**
+     * An account goes by its public name, never by the account name (game-tables#437); whoever has no
+     * account, by the name written for them.
+     */
+    public function test_the_recipients_see_the_public_name(): void
+    {
+        $this->assertSame([
+            'Cualquier persona, que puede ver su nombre público si dirige una mesa o una campaña, salvo que elija no mostrarlo. Si dirige sin tener cuenta, puede ver el nombre que nos dieron, salvo que se indicara no mostrarlo.',
+            'Quien dirige la mesa en la que se inscribe y quien recibe sus avisos, que ven su nombre público, si se inscribe como jugador o como espectador y el estado de su inscripción. Si se inscribió sin cuenta, ven el nombre que dio.',
+            'Quienes dirigen una campaña, que ven el nombre público de quien juega en ella y de quien pide unirse, con su mensaje y la conversación sobre su solicitud, y a qué correos se ha enviado una invitación.',
+            'Quien recibe una invitación suya a una campaña y quienes la dirigen, que ven su nombre público, salvo que figure entre quienes la dirigen y haya elegido no mostrarlo.',
+        ], array_map(static fn (PolicyLineDTO $line): string => $line->text, $this->policyPieces()->recipients));
     }
 }

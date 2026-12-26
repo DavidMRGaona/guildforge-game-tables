@@ -164,7 +164,7 @@ Cada mesa suelta tiene en el panel la casilla **El director gestiona las inscrip
 - Exige que todos los directores estén vinculados a una cuenta del sitio; si alguno no lo está, el panel no deja guardarla y dice a quién falta vincular.
 - El modo de confirmación (automática o manual) sigue siendo una decisión de la organización: los directores no lo cambian.
 - **Mis mesas** (`/mesas/mis-mesas`) separa los borradores de las mesas publicadas y, en las que el usuario dirige con la casilla activada, enlaza a **Gestionar inscritos** (`/mesas/mis-mesas/{slug}/inscritos`) con el número de solicitudes pendientes.
-- En **Gestionar inscritos** los directores ven las inscripciones solo con el nombre y el estado (nunca el email ni el teléfono) y pueden aprobar o rechazar las pendientes. Siempre dentro de las plazas de la mesa, también con la lista de espera desactivada, y nunca aprueban a un invitado que no ha confirmado su email ni en una partida terminada o cancelada. Aprobar o rechazar una inscripción que ya no está pendiente avisa y no cambia nada. La organización conserva todos sus permisos en el panel.
+- En **Gestionar inscritos** los directores ven las inscripciones solo con el nombre público y el estado (nunca el email ni el teléfono) y pueden aprobar o rechazar las pendientes. Siempre dentro de las plazas de la mesa, también con la lista de espera desactivada, y nunca aprueban a un invitado que no ha confirmado su email ni en una partida terminada o cancelada. Aprobar o rechazar una inscripción que ya no está pendiente avisa y no cambia nada. La organización conserva todos sus permisos en el panel.
 - Al rechazar, el motivo es opcional (en el panel y en la web) y, si se escribe, aparece en el correo de rechazo que recibe el participante.
 - El correo de nueva inscripción que reciben los directores enlaza a **Gestionar inscritos** cuando la inscripción está pendiente, y también el de promoción desde la lista de espera cuando la persona promovida queda pendiente. Los demás destinatarios (directores sin cuenta vinculada, email de la mesa) reciben el texto que remite al panel; nadie recibe dos copias.
 
@@ -307,7 +307,7 @@ Las partidas y las campañas completadas se ofrecen por el contrato de actividad
 - **`game-tables.campaign`** (tipo `campaign`): cada campaña completada. Juega su plantilla (también las cuentas desactivadas: decide quien las lee), dirigen sus másteres con cuenta y nombre público, y quien la creó tiene `creator`. Ocurrió en su última sesión completada o, sin ninguna, cuando se creó. Completarla otra vez solo actualiza sus datos.
 - **Atributo** `game_system`: el id y el nombre del sistema de juego, para contar sistemas distintos aunque se renombren.
 - **Qué cuenta**: solo mesas y campañas publicadas (una sesión, además, de una campaña publicada), que cualquier persona con cuenta puede saber que existen. Nunca los espectadores, los pendientes, la lista de espera, los no presentados ni los invitados sin cuenta. La respuesta es la misma para cualquiera: nunca depende de quién la pida.
-- **Másteres con el nombre oculto**: quien eligió no mostrar su nombre nunca figura como `director`, igual que en el perfil y en las fichas; si además jugó, cuenta como `player`.
+- **Másteres con el nombre oculto**: quien eligió no mostrar su nombre nunca figura como `director`, igual que en el perfil y en las fichas; si además jugó, cuenta como `player`. El contrato solo lleva el id de la cuenta, nunca un nombre: quien lo muestra es quien aplica la regla del nombre público.
 - **Jugadores, una excepción aceptada**: la plantilla de una campaña y los jugadores confirmados de una sesión cuentan como `player`, aunque el perfil solo enseña a otras personas lo que alguien dirige con nombre público. Quien lee la actividad solo muestra a los demás totales («10 partidas»), nunca una mesa o campaña concreta salvo que `describe()` la dé para quien mira (`describe()` decide por persona), y cada cual puede ocultar sus logros.
 - **Avisos de cambio**: se avisa al core, después de guardar, cada vez que pueden cambiar los datos de una mesa o campaña completada: al completarla (botón **Completar**, estado del formulario del panel o cambio de estado automático), al confirmar, cancelar o quitar a un jugador, al cambiar la dirección o el nombre público de un máster, al publicarla o retirarla, al salir del estado completada, al cambiar la plantilla de una campaña completada, al mover o borrar una sesión completada (cambia la fecha de su campaña), al renombrar su sistema de juego y al borrarla (también cuando se borra una cuenta del todo y se lleva lo suyo). Guardar sin cambiar nada de eso no avisa.
 - **Enlaces**: el título y la dirección de una mesa o campaña solo se dan si su página se puede abrir, la misma regla que la página.
@@ -433,7 +433,7 @@ La dirección puede invitar o aceptar mientras la campaña está cerrada a nuevo
 ### Invitaciones
 
 - **Invitar.** Desde la página de plantilla o desde la pestaña **Invitaciones** del panel, la dirección escribe el email y marca la casilla «Confirmo que esta persona me ha dado permiso para usar su email para invitarla a la campaña.», obligatoria. La casilla es una declaración de quien invita, no el consentimiento de la persona invitada. La respuesta es siempre «Invitación enviada a {email}.», tenga cuenta o no, así que el formulario no sirve para averiguar qué emails tienen cuenta. Solo se responde otra cosa si la campaña no está disponible, ha terminado o tiene la plantilla completa, si ese email es de alguien que ya está en la plantilla o dirige la campaña, y cuando se superan los límites de envío. El email se guarda en minúsculas y sin espacios. Hay un límite de 20 invitaciones y reenvíos por minuto y usuario.
-- **El correo.** Dice quién invita y a qué campaña (con enlace a su ficha), lleva el botón **Ver invitación**, explica cómo rechazar, indica la caducidad e incluye el aviso de protección de datos (ver [Aviso legal del correo](#aviso-legal-del-correo)). No depende de los ajustes de avisos. Si el email es de una cuenta activa, se envía a la cuenta en la categoría optativa «Novedades de mis campañas» (la invitación sigue en Ajustes de la cuenta aunque la desactive); a cualquier otro email, siempre.
+- **El correo.** Dice quién invita (con su nombre público, o "La dirección de la campaña" si no lo tiene o lo oculta) y a qué campaña (con enlace a su ficha), lleva el botón **Ver invitación**, explica cómo rechazar, indica la caducidad e incluye el aviso de protección de datos (ver [Aviso legal del correo](#aviso-legal-del-correo)). No depende de los ajustes de avisos. Si el email es de una cuenta activa, se envía a la cuenta en la categoría optativa «Novedades de mis campañas» (la invitación sigue en Ajustes de la cuenta aunque la desactive); a cualquier otro email, siempre.
 - **La página del enlace** (`/campanas/invitaciones/{token}`) no pide sesión y no se indexa. Muestra un estado según quién la abre:
   - **sin sesión:** la campaña, quién invita, el email que hay que usar y los botones **Iniciar sesión** y **Crear cuenta**, que vuelven a la invitación al terminar;
   - **con la cuenta de ese email** (sin distinguir mayúsculas): **Aceptar** y **Rechazar**;
@@ -617,6 +617,22 @@ Widget del dashboard: `PendingModerationWidget` (mesas y campañas pendientes de
 | `EventCreateTableButton` | Botón «crear mesa» en la página del evento (slot `event-detail-actions`) |
 | `profile/*` | Pestañas de Ajustes de la cuenta: Mesas, Mis mesas, Campañas e Invitaciones (slot `profile-sections`) |
 | `VerificationBlockedButton` | Acción desactivada con su motivo mientras la cuenta debe verificar su email (ver [Verificación de email](#verificación-de-email)) |
+
+### Qué nombre se enseña
+
+El nombre de la cuenta (`users.name`), que suele ser el nombre y los apellidos reales, es solo para el equipo (game-tables#437, que sustituye lo decidido en game-tables#283). `AccountPublicName` decide los nombres en el servidor, y quien quiere el del equipo tiene que pedirlo con `forTheTeam()`:
+
+| Dónde | Con nombre público | Sin nombre público |
+|---|---|---|
+| Fichas, tarjetas, calendario e `.ics` de quien dirige | El nombre público, si eligió mostrarlo | Su título o su papel, como si lo ocultara |
+| **Gestionar inscritos**, plantilla, solicitudes, conversaciones y avisos a la dirección | El nombre público | "Participante sin nombre público" |
+| Invitaciones a una campaña (correo, campana, página del enlace, perfil y plantilla) | El nombre público, si no lo oculta como director | "La dirección de la campaña" |
+| Panel y avisos a quien modera | El nombre de la cuenta | El nombre de la cuenta |
+| Saludo de los correos a la propia persona | El nombre de la cuenta | El nombre de la cuenta |
+
+- `gametables_game_masters` guarda en `first_name` y `last_name` una copia del nombre de la cuenta en las mesas creadas desde la web. Solo nombran a quien no tiene cuenta: con cuenta no se enseñan nunca, tampoco si está dada de baja.
+- `gametables_campaign_invitations.inviter_name` guarda el nombre que se vio al invitar. Solo lo lee el panel.
+- `AccountNameNeverShownTest` recorre estas salidas y falla si vuelve a salir el nombre de la cuenta.
 
 ## Correos
 
