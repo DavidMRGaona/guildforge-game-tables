@@ -12,8 +12,8 @@ use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\CampaignModel;
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\GameMasterModel;
 
 /**
- * A fixed number of queries (about five) whatever the number of invitations: their campaigns with their
- * game system and directors (and the directors' accounts), and the inviters.
+ * A fixed number of queries (about four) whatever the number of invitations: their campaigns with their
+ * directors (and the directors' accounts), and the inviters.
  */
 final readonly class CampaignInviterNames implements CampaignInviterNamesInterface
 {
@@ -22,7 +22,6 @@ final readonly class CampaignInviterNames implements CampaignInviterNamesInterfa
         return $this->resolve(
             $this->campaigns([$campaignId])->get($campaignId),
             $this->inviters([$inviterId])->get($inviterId),
-            '',
         );
     }
 
@@ -47,7 +46,6 @@ final readonly class CampaignInviterNames implements CampaignInviterNamesInterfa
             $names[$invitation->id->value] = $this->resolve(
                 $campaigns->get($invitation->campaignId->value),
                 $invitation->invitedBy === null ? null : $inviters->get($invitation->invitedBy),
-                $invitation->inviterName,
             );
         }
 
@@ -59,22 +57,20 @@ final readonly class CampaignInviterNames implements CampaignInviterNamesInterfa
         return $this->namesOf([$invitation])[$invitation->id->value];
     }
 
-    private function resolve(?CampaignModel $campaign, ?UserModel $inviter, string $storedName): string
+    private function resolve(?CampaignModel $campaign, ?UserModel $inviter): string
     {
-        if (! $inviter instanceof UserModel) {
-            return $storedName;
-        }
+        return ($inviter instanceof UserModel ? $this->publicNameOf($campaign, $inviter) : null)
+            ?? (string) __('game-tables::personal_data.former_inviter');
+    }
 
+    private function publicNameOf(?CampaignModel $campaign, UserModel $inviter): ?string
+    {
         $director = $campaign?->gameMasters->first(
             fn (GameMasterModel $gameMaster): bool => $gameMaster->user_id === $inviter->id
         );
 
-        if ($director instanceof GameMasterModel) {
-            // As the campaign page names them: their name only when they chose to show it
-            return $director->cardName($campaign->gameSystem?->game_master_title);
-        }
-
-        return AccountPublicName::of($inviter);
+        // As the campaign page names them: their name only when they chose to show it
+        return $director instanceof GameMasterModel ? $director->publicName() : AccountPublicName::of($inviter);
     }
 
     /**
@@ -84,7 +80,7 @@ final readonly class CampaignInviterNames implements CampaignInviterNamesInterfa
     private function campaigns(array $ids): Collection
     {
         return CampaignModel::query()
-            ->with(['gameSystem', 'gameMasters.user'])
+            ->with(['gameMasters.user'])
             ->whereKey(array_values(array_unique($ids)))
             ->get()
             ->keyBy('id');

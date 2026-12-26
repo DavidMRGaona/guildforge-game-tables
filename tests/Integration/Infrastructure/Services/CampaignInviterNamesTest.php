@@ -19,11 +19,14 @@ use Tests\Support\Modules\ModuleTestCase;
 
 /**
  * An invitation names whoever sent it when it is read: a director of the campaign by their public name
- * only when they chose to show it (otherwise by the title the campaign page shows), anybody else by the
- * account's public name or account name, and an account that is gone by the name stored when inviting.
+ * only when they chose to show it, anybody else by the account's public name. Without a name to show, or
+ * with the account gone, it is the direction of the campaign that invites: never the account name, nor the
+ * name stored when inviting, which may be one (game-tables#437).
  */
 final class CampaignInviterNamesTest extends ModuleTestCase
 {
+    private const string DIRECTION = 'La dirección de la campaña';
+
     protected ?string $moduleName = 'game-tables';
 
     protected bool $autoEnableModule = true;
@@ -62,16 +65,16 @@ final class CampaignInviterNamesTest extends ModuleTestCase
         $this->assertSame('Ana Reader', $this->names()->forNewInvitation($this->campaign->id, (string) $ana->id));
     }
 
-    public function test_a_director_who_hides_the_name_goes_by_the_title(): void
+    public function test_a_director_who_hides_the_name_invites_as_the_direction(): void
     {
         $ana = $this->account('Ana Account', 'Ana Reader');
         $this->direct($ana, public: false);
 
-        $this->assertSame('Narrador', $this->names()->nameOf($this->invitation($ana, 'Ana Reader')));
-        $this->assertSame('Narrador', $this->names()->forNewInvitation($this->campaign->id, (string) $ana->id));
+        $this->assertSame(self::DIRECTION, $this->names()->nameOf($this->invitation($ana, 'Ana Reader')));
+        $this->assertSame(self::DIRECTION, $this->names()->forNewInvitation($this->campaign->id, (string) $ana->id));
     }
 
-    public function test_anybody_else_goes_by_the_public_name_or_else_the_account_name(): void
+    public function test_anybody_else_goes_by_the_public_name_never_by_the_account_name(): void
     {
         $ana = $this->account('Ana Account', 'Ana Reader');
         $bea = $this->account('Bea Account', null);
@@ -82,16 +85,16 @@ final class CampaignInviterNamesTest extends ModuleTestCase
         ]);
 
         $this->assertSame('Ana Reader', $names[$first->id->value]);
-        $this->assertSame('Bea Account', $names[$second->id->value]);
+        $this->assertSame(self::DIRECTION, $names[$second->id->value]);
     }
 
-    public function test_an_account_that_is_gone_keeps_the_stored_name(): void
+    public function test_an_account_that_is_gone_does_not_show_the_stored_name(): void
     {
         $ana = $this->account('Ana Account', 'Ana Reader');
         $invitation = $this->invitation($ana, 'Stored Name');
         $ana->delete();
 
-        $this->assertSame('Stored Name', $this->names()->nameOf($invitation));
+        $this->assertSame(self::DIRECTION, $this->names()->nameOf($invitation));
         $this->assertSame([], $this->names()->namesOf([]));
     }
 

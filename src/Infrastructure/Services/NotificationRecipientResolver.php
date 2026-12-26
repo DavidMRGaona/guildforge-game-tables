@@ -35,9 +35,9 @@ final readonly class NotificationRecipientResolver implements NotificationRecipi
     }
 
     /**
-     * Get the creator's display name by user ID.
+     * The account name: to greet the creator themselves, and for the moderators, who see it in the panel.
      */
-    public function getCreatorDisplayName(string $userId): string
+    public function getCreatorAccountName(string $userId): string
     {
         return UserModel::query()
             ->where('id', $userId)

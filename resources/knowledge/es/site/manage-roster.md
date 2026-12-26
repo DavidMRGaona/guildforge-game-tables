@@ -69,7 +69,7 @@ Si ves "Hay más invitaciones pendientes que plazas libres. Entrará quien acept
 
 En **Jugadores** tienes una tabla: cada fila es un jugador (con la fecha en la que entró) y cada columna, una próxima sesión con sus plazas ocupadas. Usa **Anteriores** y **Siguientes** si hay muchas sesiones.
 
-El nombre de cada jugador te lleva a su perfil público. Desde ahí, con **Enviar un mensaje**, puedes escribirle cuando la web y su perfil lo permiten. Si su perfil está oculto o no tiene nombre público, el nombre no es un enlace.
+El nombre de cada jugador te lleva a su perfil público. Desde ahí, con **Enviar un mensaje**, puedes escribirle cuando la web y su perfil lo permiten. Si su perfil está oculto o no tiene nombre público, el nombre no es un enlace. A quien no tiene nombre público lo ves como **Participante sin nombre público**.
 
 Cada casilla dice cómo está ese jugador en esa sesión:
 

@@ -18,7 +18,7 @@ final readonly class NotifyAdminsOnModerationSubmission
 
     public function handle(GameTableSubmittedForReview $event): void
     {
-        $creatorName = $this->recipientResolver->getCreatorDisplayName($event->createdBy);
+        $creatorName = $this->recipientResolver->getCreatorAccountName($event->createdBy);
 
         $notification = new ModerationSubmittedNotification(
             tableId: $event->gameTableId,

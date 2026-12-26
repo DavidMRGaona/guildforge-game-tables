@@ -48,7 +48,7 @@ final readonly class NotifyDirectionOfPlayerLeft
                 userName: $recipient->name,
                 campaignId: $event->campaignId,
                 campaignTitle: $campaign->title,
-                playerName: AccountPublicName::of($user),
+                playerName: AccountPublicName::labelOf($user),
                 playerId: (string) $user->id,
             ));
         }

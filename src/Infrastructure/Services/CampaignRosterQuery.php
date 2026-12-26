@@ -318,10 +318,10 @@ final readonly class CampaignRosterQuery implements CampaignRosterQueryInterface
             ->where('p.campaign_id', $campaignId->value)
             ->orderBy('p.created_at')
             ->orderBy('p.user_id')
-            ->get(['p.user_id', 'users.name', 'users.display_name', 'p.created_at'])
+            ->get(['p.user_id', 'users.display_name', 'p.created_at'])
             ->map(fn (object $row): array => [
                 'user_id' => (string) $row->user_id,
-                'name' => AccountPublicName::from((string) $row->display_name, (string) $row->name),
+                'name' => AccountPublicName::label($row->display_name === null ? null : (string) $row->display_name),
                 // The raw column is a storage-zone wall time
                 'joined_at' => $row->created_at !== null ? $timezone->format(CarbonImmutable::parse((string) $row->created_at), 'd/m/Y') : null,
             ])
@@ -340,11 +340,11 @@ final readonly class CampaignRosterQuery implements CampaignRosterQueryInterface
     {
         $timezone = app(TimezoneServiceInterface::class);
 
-        $names = AccountPublicName::forIds(array_map(fn (CampaignJoinRequest $request): string => $request->userId, $requests));
+        $names = AccountPublicName::labelsFor(array_map(fn (CampaignJoinRequest $request): string => $request->userId, $requests));
 
         return array_map(fn (CampaignJoinRequest $request): array => [
             'id' => $request->id->value,
-            'user_name' => $names[$request->userId] ?? '',
+            'user_name' => $names[$request->userId] ?? AccountPublicName::label(null),
             'profile_path' => $profilePaths[strtolower($request->userId)] ?? null,
             'message' => $request->message,
             'created_at' => $request->createdAt instanceof DateTimeImmutable ? $timezone->format($request->createdAt, 'd/m/Y') : null,

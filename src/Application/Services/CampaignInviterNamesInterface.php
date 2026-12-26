@@ -10,15 +10,16 @@ use Modules\GameTables\Domain\Entities\CampaignInvitation;
  * The name an invitation shows for whoever sent it, worked out when it is read, so a later change of
  * name or of «Nombre visible públicamente» reaches the invitations still pending:
  *
- * - a director of the campaign goes by their public name only when they chose to show it, otherwise by
- *   the title or role the campaign page shows for them;
- * - anybody else by the account's public name, or the account name when it has none;
- * - an account that no longer exists by the name stored when inviting.
+ * - a director of the campaign goes by their public name only when they chose to show it, and anybody
+ *   else by the account's public name;
+ * - without a name to show, or once the account is gone, it is the campaign's direction that invites: a
+ *   phrase that reads naturally in a mail. The account name is never shown (game-tables#437), nor is the
+ *   name stored when inviting, which may be one: only the panel reads it.
  */
 interface CampaignInviterNamesInterface
 {
     /**
-     * The name to store with a new invitation: the same rule, kept for when the account is gone.
+     * The name to store with a new invitation: the same rule, kept for the panel when the account is gone.
      */
     public function forNewInvitation(string $campaignId, string $inviterId): string;
 

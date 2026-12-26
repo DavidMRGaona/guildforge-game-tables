@@ -51,7 +51,7 @@ Para invitar a alguien, con cuenta o sin ella:
 3. Marca "Confirmo que esta persona me ha dado permiso para usar su email para invitarla a la campaña.".
 4. Pulsa el botón para enviarla.
 
-La persona recibe el correo **(quien invita) te invita a la campaña "(campaña)"**. Si no tiene cuenta, puede crearla desde el enlace. La invitación caduca a los 14 días. La lista muestra **Email**, **Invitada por**, **Envíos** y **Caduca**.
+La persona recibe el correo **(quien invita) te invita a la campaña "(campaña)"**. Sale el nombre público de quien invita, o **La dirección de la campaña** si no tiene o lo oculta como director. Si no tiene cuenta, puede crearla desde el enlace. La invitación caduca a los 14 días. La lista muestra **Email**, **Invitada por**, **Envíos** y **Caduca**.
 
 - **Reenviar**, en el menú **⋯** de la invitación: manda el correo otra vez. Han de pasar 24 horas desde el último envío, y a un mismo email no se le pueden mandar más de tres en 30 días por campaña. Si la persona la rechazó, no se le puede volver a invitar durante 30 días.
 - **Cancelar**, en el mismo menú: la invitación deja de valer.

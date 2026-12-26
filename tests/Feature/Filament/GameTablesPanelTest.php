@@ -162,6 +162,17 @@ final class GameTablesPanelTest extends ModuleTestCase
             ->assertSee(__('game-tables::messages.fields.inherited_from_campaign'));
     }
 
+    public function test_the_name_toggle_of_a_director_says_which_name_the_pages_show(): void
+    {
+        $table = $this->gameTable();
+        $gameMaster = GameMasterModel::create(['id' => (string) Str::uuid(), 'first_name' => 'Jane', 'role' => 'main', 'is_name_public' => true]);
+        $table->gameMasters()->attach($gameMaster->id, ['source' => 'local', 'excluded' => false, 'sort_order' => 1]);
+
+        Livewire::test(EditGameTable::class, ['record' => $table->getRouteKey()])
+            ->assertOk()
+            ->assertSee(__('game-tables::messages.fields.is_name_public_help'));
+    }
+
     public function test_participants_relation_manager_renders(): void
     {
         $table = $this->gameTable();

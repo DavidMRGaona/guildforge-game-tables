@@ -63,20 +63,21 @@ trait HasGameMasterAttributes
     }
 
     /**
-     * Get the display name for this game master: a linked account goes by its public name, or by its
-     * account name when it has none (an account without a public name has no public profile to tie it to).
+     * The name of this game master: a linked account goes by its public name alone, '' without one or once
+     * the account is gone. Its record may keep a copy of the account name in first_name and last_name,
+     * which only name somebody without an account.
      */
     public function getDisplayNameAttribute(): string
     {
-        if ($this->user !== null) {
-            return AccountPublicName::of($this->user);
+        if ($this->user_id !== null) {
+            return $this->user !== null ? AccountPublicName::of($this->user) ?? '' : '';
         }
 
         return trim(($this->first_name ?? '').' '.($this->last_name ?? ''));
     }
 
     /**
-     * The name visitors may see: null when the director chose not to show it (or has none).
+     * The name visitors may see: null when the director chose not to show it or has none.
      */
     public function publicName(): ?string
     {

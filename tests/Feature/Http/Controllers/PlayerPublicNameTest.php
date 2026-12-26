@@ -27,8 +27,8 @@ use Modules\GameTables\Notifications\ParticipantConfirmedNotification;
 use Tests\Support\Modules\ModuleTestCase;
 
 /**
- * Outside the panel, a player linked to an account goes by the account's public name, or by its account
- * name when it has none, the rule the directors follow; a guest by the name written when registering.
+ * Outside the panel, a player linked to an account goes by the account's public name, or by a text that says
+ * it has none, never the account name (game-tables#437); a guest by the name written when registering.
  * Mails to the players themselves greet them by their account name, as everywhere else; the panel, which
  * staff alone see, keeps the account name.
  */
@@ -74,12 +74,13 @@ final class PlayerPublicNameTest extends ModuleTestCase
             ->assertInertia(fn (Assert $page) => $page
                 ->has('rows', 3)
                 ->where('rows.0.name', 'Ana Reader')
-                ->where('rows.1.name', 'Bob Account')
+                ->where('rows.1.name', 'Participante sin nombre público')
                 ->where('rows.2.name', 'Janie Roe'));
         $this->assertStringNotContainsString('Ana Account', (string) $response->getContent());
+        $this->assertStringNotContainsString('Bob Account', (string) $response->getContent());
     }
 
-    public function test_a_player_whose_public_name_is_only_special_spaces_goes_by_the_account_name(): void
+    public function test_a_public_name_of_only_special_spaces_counts_as_none(): void
     {
         $this->ana->forceFill(['display_name' => "\u{A0}\u{3000}"])->save();
         $table = $this->table();
@@ -87,10 +88,10 @@ final class PlayerPublicNameTest extends ModuleTestCase
         $campaign = $this->campaign();
         app(CampaignRosterRepositoryInterface::class)->add(new CampaignId($campaign->id), $this->ana->id, CarbonImmutable::parse('2026-10-01 12:00:00', 'Europe/Madrid'));
 
-        $this->assertSame('Ana Account', app(NotificationRecipientResolverInterface::class)->getParticipantDisplayName($row->id));
+        $this->assertSame('Participante sin nombre público', app(NotificationRecipientResolverInterface::class)->getParticipantDisplayName($row->id));
         $this->actingAs($this->director)->get('/campanas/mis-campanas/'.$campaign->id.'/plantilla')
             ->assertOk()
-            ->assertInertia(fn (Assert $page) => $page->where('players.0.name', 'Ana Account'));
+            ->assertInertia(fn (Assert $page) => $page->where('players.0.name', 'Participante sin nombre público'));
     }
 
     public function test_the_roster_names_members_and_join_requests_by_their_public_name(): void
@@ -136,7 +137,7 @@ final class PlayerPublicNameTest extends ModuleTestCase
         $resolver = app(NotificationRecipientResolverInterface::class);
 
         $this->assertSame('Ana Reader', $resolver->getParticipantDisplayName($this->player($table, $this->ana, 'pending')->id));
-        $this->assertSame('Bob Account', $resolver->getParticipantDisplayName($this->player($table, $this->bob, 'pending')->id));
+        $this->assertSame('Participante sin nombre público', $resolver->getParticipantDisplayName($this->player($table, $this->bob, 'pending')->id));
         $this->assertSame('Janie Roe', $resolver->getParticipantDisplayName($this->guest($table)->id));
     }
 

@@ -28,7 +28,7 @@ final readonly class NotifyUserOnCampaignModerationRejected
         $this->notifier->send($creator, new CampaignModerationRejectedNotification(
             campaignId: $event->campaignId,
             campaignTitle: $event->title,
-            userName: $this->recipientResolver->getCreatorDisplayName($event->createdBy),
+            userName: $this->recipientResolver->getCreatorAccountName($event->createdBy),
             reason: $event->reason,
         ));
     }

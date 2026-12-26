@@ -28,7 +28,7 @@ final readonly class NotifyUserOnCampaignModerationApproved
         $this->notifier->send($creator, new CampaignModerationApprovedNotification(
             campaignTitle: $event->title,
             campaignSlug: $event->slug,
-            userName: $this->recipientResolver->getCreatorDisplayName($event->createdBy),
+            userName: $this->recipientResolver->getCreatorAccountName($event->createdBy),
             notes: $event->notes,
             campaignId: $event->campaignId,
         ));
