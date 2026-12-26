@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\GameTables\Tests\Feature\Legal;
 
+use App\Application\Legal\DTOs\PolicyLineDTO;
 use App\Application\Legal\Services\PrivacyPolicyAssemblerInterface;
 use App\Domain\Messaging\MessagingRules;
 use App\Domain\PersonalData\ValueObjects\PersonalDataSubject;
@@ -111,7 +112,7 @@ final class PrivacyPolicyPiecesTest extends PrivacyPolicyPiecesTestCase
     }
 
     /**
-     * «ve su nombre, si se inscribe como jugador o como espectador y el estado de su inscripción»: never the
+     * «ven su nombre público, […] si se inscribe como jugador o como espectador y el estado de su inscripción»: never the
      * address, the telephone nor the notes
      */
     public function test_whoever_directs_a_table_sees_only_what_the_policy_says(): void
@@ -120,5 +121,17 @@ final class PrivacyPolicyPiecesTest extends PrivacyPolicyPiecesTestCase
 
         $this->assertContains('name', $shown);
         $this->assertSame([], array_intersect(['email', 'phone', 'notes'], $shown));
+    }
+
+    /**
+     * An account goes by its public name, never by the account name (game-tables#437); whoever has no
+     * account, by the name written for them.
+     */
+    public function test_the_recipients_see_the_public_name(): void
+    {
+        $recipients = array_map(static fn (PolicyLineDTO $line): string => $line->text, $this->policyPieces()->recipients);
+
+        $this->assertContains('Cualquier persona, que puede ver su nombre público si dirige una mesa o una campaña, o el nombre con el que figura si no tiene cuenta, salvo que elija no mostrarlo.', $recipients);
+        $this->assertContains('Quien dirige la mesa en la que se inscribe y quien recibe sus avisos, que ven su nombre público, o el que escribió si se inscribió sin cuenta, si se inscribe como jugador o como espectador y el estado de su inscripción.', $recipients);
     }
 }

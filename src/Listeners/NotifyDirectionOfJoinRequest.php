@@ -52,7 +52,7 @@ final readonly class NotifyDirectionOfJoinRequest
                 userName: $recipient->name,
                 campaignId: $event->campaignId,
                 campaignTitle: $campaign->title,
-                playerName: AccountPublicName::of($user),
+                playerName: AccountPublicName::labelOf($user),
                 message: $request?->message,
                 playerId: (string) $user->id,
             ));

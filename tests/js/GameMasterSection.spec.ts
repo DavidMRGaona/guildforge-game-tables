@@ -46,7 +46,42 @@ function inputs(wrapper: VueWrapper, row: number): HTMLInputElement[] {
     );
 }
 
+function sectionOf(publicName: string | null, isNamePublic = true): VueWrapper {
+    return mount(GameMasterSection, {
+        props: {
+            modelValue: [{ ...author, is_name_public: isNamePublic }],
+            currentUser: {
+                id: 'user-1',
+                name: 'John Doe',
+                public_name: publicName,
+                email: 'john@example.com',
+            },
+        },
+        global: { stubs: { teleport: true } },
+    });
+}
+
 describe('GameMasterSection', () => {
+    it('says which name the pages will show, never the account name', () => {
+        const hint = sectionOf('Johnny').get('[data-testid="public-name-hint"]').text();
+
+        expect(hint).toContain('Johnny');
+        expect(hint).not.toContain('John Doe');
+    });
+
+    it('explains why no name will be shown and how to choose one', () => {
+        const hint = sectionOf(null).get('[data-testid="public-name-hint"]').text();
+
+        expect(hint).toContain('Tu cuenta no tiene nombre público');
+        expect(hint).toContain('ajustes de tu cuenta');
+    });
+
+    it('says nothing about the name when it is hidden', () => {
+        expect(sectionOf('Johnny', false).find('[data-testid="public-name-hint"]').exists()).toBe(
+            false
+        );
+    });
+
     it('shows a co-director whose data was erased as a guest, locked and explained', () => {
         // The form still holds what it was opened with: none of it is shown
         const wrapper = section([author, jane, richard], ['gm-jane']);

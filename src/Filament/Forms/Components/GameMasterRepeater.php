@@ -190,6 +190,7 @@ final class GameMasterRepeater
                         ->default(true),
                     Toggle::make('is_name_public')
                         ->label(__('game-tables::messages.fields.is_name_public'))
+                        ->helperText(__('game-tables::messages.fields.is_name_public_help'))
                         ->default(true),
                 ]),
 
@@ -317,6 +318,7 @@ final class GameMasterRepeater
                         ->disabled(fn (Get $get): bool => (bool) $get('is_inherited')),
                     Toggle::make('is_name_public')
                         ->label(__('game-tables::messages.fields.is_name_public'))
+                        ->helperText(__('game-tables::messages.fields.is_name_public_help'))
                         ->default(true)
                         ->disabled(fn (Get $get): bool => (bool) $get('is_inherited')),
                 ])

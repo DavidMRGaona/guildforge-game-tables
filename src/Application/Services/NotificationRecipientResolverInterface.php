@@ -18,9 +18,9 @@ interface NotificationRecipientResolverInterface
     public function getCreatorRecipient(string $userId): ?MailRecipientDTO;
 
     /**
-     * Get the creator's display name by user ID.
+     * The account name: to greet the creator themselves, and for the moderators, who see it in the panel.
      */
-    public function getCreatorDisplayName(string $userId): string;
+    public function getCreatorAccountName(string $userId): string;
 
     /**
      * The accounts that can approve or reject game tables in the panel.
@@ -62,8 +62,8 @@ interface NotificationRecipientResolverInterface
     public function getParticipantRecipient(string $participantId): ?MailRecipientDTO;
 
     /**
-     * The name other people read (directors, the table's mailbox): an account's public name, else its
-     * account name; a guest's name as written when registering.
+     * The name other people read (directors, the table's mailbox): an account's public name, or
+     * that it has none, never the account name; a guest's name as written when registering.
      */
     public function getParticipantDisplayName(string $participantId): string;
 

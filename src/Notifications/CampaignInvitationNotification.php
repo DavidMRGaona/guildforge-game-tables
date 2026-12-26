@@ -133,7 +133,10 @@ final class CampaignInvitationNotification extends Notification implements HasMa
     {
         $service = $this->noticeService();
         $replacements = [
-            ':inviter' => $this->inviterName,
+            // Without a name it is the direction that invites, here in the middle of a sentence
+            ':inviter' => $this->inviterName === __('game-tables::personal_data.former_inviter')
+                ? (string) __('game-tables::emails.campaign_invitation.privacy_unnamed_inviter')
+                : $this->inviterName,
             ':campaign' => $this->campaignTitle,
             ':site' => $service?->entity()->name ?? $this->siteName(),
             ':days' => (string) self::EXPIRY_DAYS,

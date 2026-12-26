@@ -171,13 +171,13 @@ final class CampaignInvitationServiceTest extends ModuleTestCase
         );
     }
 
-    public function test_the_inviter_without_a_public_name_goes_by_the_account_name(): void
+    public function test_the_account_name_of_the_inviter_is_not_stored(): void
     {
         $this->mary->update(['display_name' => null]);
 
         $this->invite('ana@example.com');
 
-        $this->assertSame('Mary Account', $this->pending('ana@example.com')->inviterName);
+        $this->assertSame('La dirección de la campaña', $this->pending('ana@example.com')->inviterName);
     }
 
     public function test_a_pending_invitation_shows_the_inviters_current_name(): void

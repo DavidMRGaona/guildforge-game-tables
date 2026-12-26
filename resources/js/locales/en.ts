@@ -487,6 +487,10 @@ export default {
                 customTitle: 'Custom title',
                 customTitlePlaceholder: 'e.g., Dungeon Master, Narrator, Keeper...',
                 showNamePublicly: 'Show name publicly',
+                publicNameHint:
+                    'Your public name, "{name}", will be shown. You can change it in your account settings.',
+                noPublicNameHint:
+                    'Your account has no public name, so your title or role will be shown. To show your name, choose one in your account settings.',
                 additionalGms: 'Co-game masters',
                 addGm: 'Add co-GM',
                 addGmLong: 'Add co-game master',

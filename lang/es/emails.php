@@ -342,6 +342,8 @@ return [
         'privacy_contact' => 'Contacto: :email.',
         'privacy_dpo' => 'Delegado de protección de datos: :dpo.',
         'privacy_policy' => 'El resto de tus derechos, en la [política de privacidad](:url).',
+        // Inside the sentences of the legal text, for whoever invites without a name to show
+        'privacy_unnamed_inviter' => 'la dirección de la campaña',
         'privacy_default' => "Finalidad: invitarte a esta campaña.\n\nLegitimación: interés legítimo (art. 6.1.f RGPD) para enviarte esta invitación, que :inviter nos ha pedido enviarte con tu permiso.\n\nOrigen: tu email nos lo ha facilitado :inviter.\n\nConservación: hasta que aceptes, rechaces o caduque la invitación, como máximo :days días. Además guardamos durante 30 días una huella del email, un dato seudonimizado que no permite leerlo, solo para limitar los envíos.\n\nDerechos: rechazar la invitación borra tu email al instante.",
         'notice_label' => 'Correo de invitación a una campaña',
         'notice_help' => 'Bloque de protección de datos del correo que recibe una persona invitada a una campaña.',
