@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\GameTables\Tests\Integration\PersonalData;
 
 use App\Application\PersonalData\Contracts\PersonalDataSourceInterface;
+use App\Domain\PersonalData\PersonalDataLegalBasis;
 use App\Domain\PersonalData\ValueObjects\PersonalDataSubject;
 use Modules\GameTables\Infrastructure\PersonalData\Sources\DirectorsPersonalDataSource;
 use Modules\GameTables\Tests\Support\BuildsTablesAndCampaigns;
@@ -46,6 +47,17 @@ final class DirectorsPersonalDataSourceTest extends PersonalDataSourceTestCase
     protected function storesDataOfEmailsWithoutAccount(): bool
     {
         return true;
+    }
+
+    /**
+     * Without an account they asked for nothing: somebody else wrote them down
+     */
+    public function test_a_director_without_an_account_is_kept_for_a_legitimate_interest(): void
+    {
+        $this->assertSame(
+            [PersonalDataLegalBasis::Contract, PersonalDataLegalBasis::LegitimateInterests],
+            array_column($this->personalDataSource()->describe(), 'legalBasis'),
+        );
     }
 
     public function test_erasing_an_external_director_keeps_the_record_on_its_table(): void

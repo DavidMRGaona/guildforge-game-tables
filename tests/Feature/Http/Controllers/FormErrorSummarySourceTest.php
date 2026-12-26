@@ -78,13 +78,13 @@ final class FormErrorSummarySourceTest extends TestCase
         $this->assertSame('Revisa {count} campo antes de guardar: | Revisa {count} campos antes de guardar:', $es['gameTables.formErrors.intro'] ?? null);
         $this->assertSame('Otros datos', $es['gameTables.formErrors.otherData'] ?? null);
         $this->assertSame('{tab}, {count} error | {tab}, {count} errores', $es['gameTables.formErrors.tabWithErrors'] ?? null);
-        $this->assertSame('Consentimiento de los co-directores', $es['gameTables.create.gameMasters.gdprConsentLabel'] ?? null);
+        $this->assertSame('Permiso de los co-directores', $es['gameTables.create.gameMasters.gdprConsentLabel'] ?? null);
 
         $this->assertSame('Could not save', $en['gameTables.formErrors.title'] ?? null);
         $this->assertSame('Check {count} field before saving: | Check {count} fields before saving:', $en['gameTables.formErrors.intro'] ?? null);
         $this->assertSame('Other data', $en['gameTables.formErrors.otherData'] ?? null);
         $this->assertSame('{tab}, {count} error | {tab}, {count} errors', $en['gameTables.formErrors.tabWithErrors'] ?? null);
-        $this->assertSame("Co-GMs' consent", $en['gameTables.create.gameMasters.gdprConsentLabel'] ?? null);
+        $this->assertSame("Co-GMs' permission", $en['gameTables.create.gameMasters.gdprConsentLabel'] ?? null);
     }
 
     public function test_the_summary_lists_each_error_as_a_button_and_takes_the_focus(): void

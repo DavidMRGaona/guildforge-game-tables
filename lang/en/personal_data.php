@@ -33,7 +33,8 @@ return [
         ],
         'directors' => [
             'label' => 'Running tables and campaigns',
-            'records' => 'Name, email, phone, title and notes of whoever runs a table or a campaign',
+            'records' => 'Name, email, phone, title and notes of whoever runs a table or a campaign with their account',
+            'external_records' => 'Name, email, phone, title and notes of whoever runs a table or a campaign without an account',
             'records_purpose' => 'Show who runs it and tell them what happens at their table or campaign',
         ],
         'campaigns' => [

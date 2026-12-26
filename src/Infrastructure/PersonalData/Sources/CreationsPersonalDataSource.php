@@ -59,7 +59,7 @@ final readonly class CreationsPersonalDataSource implements PersonalDataSourceIn
             new PersonalDataCategoryDTO(
                 __('game-tables::personal_data.sources.creations.notices_address'),
                 __('game-tables::personal_data.sources.creations.notices_address_purpose'),
-                PersonalDataLegalBasis::Contract,
+                PersonalDataLegalBasis::LegitimateInterests,
             ),
         ];
     }

@@ -504,8 +504,8 @@ export default {
                 phone: 'Phone',
                 phonePlaceholder: '+1 555 000 0000',
                 gdprConsent:
-                    'I confirm that I have consent from the co-GMs to share their personal data (name, email, and phone) on this platform.',
-                gdprConsentLabel: "Co-GMs' consent",
+                    'I confirm that these people have given me permission to give their details.',
+                gdprConsentLabel: "Co-GMs' permission",
                 roleMain: 'Main GM',
                 roleCogm: 'Co-GM',
                 removeGmLabel: 'Remove co-GM #{n}',
