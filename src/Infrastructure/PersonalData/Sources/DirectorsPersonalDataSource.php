@@ -41,11 +41,17 @@ final readonly class DirectorsPersonalDataSource implements PersonalDataSourceIn
 
     public function describe(): array
     {
-        return [new PersonalDataCategoryDTO(
-            __('game-tables::personal_data.sources.directors.records'),
+        $category = static fn (string $name, PersonalDataLegalBasis $basis): PersonalDataCategoryDTO => new PersonalDataCategoryDTO(
+            __("game-tables::personal_data.sources.directors.{$name}"),
             __('game-tables::personal_data.sources.directors.records_purpose'),
-            PersonalDataLegalBasis::Contract,
-        )];
+            $basis,
+        );
+
+        return [
+            $category('records', PersonalDataLegalBasis::Contract),
+            // Written down by whoever creates the table: they asked for nothing themselves
+            $category('external_records', PersonalDataLegalBasis::LegitimateInterests),
+        ];
     }
 
     public function exportFor(PersonalDataSubject $subject): PersonalDataExportDTO

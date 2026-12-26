@@ -51,6 +51,7 @@ final class PrivacyPolicyPiecesTest extends PrivacyPolicyPiecesTestCase
     {
         $said = $this->policyPieces()->uses[0]->retention;
         $this->assertStringContainsString('Al anonimizar la cuenta se borran los datos de quien dirige, el mensaje y la respuesta de sus solicitudes, las notas de la revisión y, en lo que creó o dirigía sin nadie más, el enlace para jugar en línea y la información para los inscritos.', $said);
+        $this->assertStringContainsString('salvo que ya tenga inscritos o mesas, o lo dirija también otra persona con cuenta.', $said);
         $this->assertStringContainsString('El resto de sus textos sigue en la web.', $said);
 
         $id = (string) UserModel::factory()->create()->id;
@@ -59,6 +60,8 @@ final class PrivacyPolicyPiecesTest extends PrivacyPolicyPiecesTestCase
         $draft = $this->makeTable(['created_by' => $id, 'is_published' => false, 'frontend_creation_status' => 'draft']);
         $withPeople = $this->makeTable(['created_by' => $id, 'is_published' => false, 'frontend_creation_status' => 'draft']);
         $this->makeParticipant($withPeople, ['first_name' => 'Ana']);
+        $campaign = $this->makeCampaign(['created_by' => $id, 'is_published' => false, 'frontend_creation_status' => 'draft']);
+        $this->makeTable(['campaign_id' => $campaign->id]);
         $director = $this->makeDirector(['user_id' => $id, 'phone' => '600123456', 'custom_title' => 'Narradora', 'notes' => 'Llega tarde']);
         $directed = $this->makeTable($texts);
         $this->directTable($director, $directed);
@@ -76,6 +79,7 @@ final class PrivacyPolicyPiecesTest extends PrivacyPolicyPiecesTestCase
         $this->assertSame(['Una torre en ruinas', null, null, null], [$created->synopsis, $created->online_url, $created->participant_information, $created->moderation_notes]);
         $this->assertModelMissing($draft);
         $this->assertModelExists($withPeople);
+        $this->assertModelExists($campaign);
         $director->refresh();
         $this->assertSame([null, null, null], [$director->phone, $director->custom_title, $director->notes]);
         $this->assertSame([null, null], [$directed->refresh()->online_url, $directed->participant_information]);

@@ -50,7 +50,7 @@ Tú eres el **Director principal (tú)**. Puedes rellenar:
 
 Estos tres datos se aplican a todas las mesas que diriges.
 
-Para añadir a alguien que dirige contigo, pulsa **Añadir co-director de juego** y rellena su **Nombre** y su **Email** (obligatorios), y si quieres **Apellidos**, **Teléfono**, **Título personalizado** y **Mostrar nombre públicamente**. Los co-directores que añades desde la web figuran con esos datos, sin una cuenta del sitio vinculada. Al añadir alguno, marca **Confirmo que tengo el consentimiento de los co-directores para compartir sus datos personales (nombre, email y teléfono) en esta plataforma.** Para quitar uno, pulsa su papelera y confirma con **Eliminar**.
+Para añadir a alguien que dirige contigo, pulsa **Añadir co-director de juego** y rellena su **Nombre** y su **Email** (obligatorios), y si quieres **Apellidos**, **Teléfono**, **Título personalizado** y **Mostrar nombre públicamente**. Los co-directores que añades desde la web figuran con esos datos, sin una cuenta del sitio vinculada. Al añadir alguno, marca **Confirmo que estas personas me han dado permiso para dar sus datos.** Para quitar uno, pulsa su papelera y confirma con **Eliminar**.
 
 Si un co-director borra sus datos, al editar la mesa sale como **Invitado/a**, con sus campos bloqueados. Puedes guardar la mesa sin rellenarlos o quitarlo. Para poner a alguien en su lugar, quítalo y añade otro co-director.
 
@@ -118,7 +118,7 @@ Si necesitas otra cosa, pídesela a la organización de {{site_name}}.
 - **"El campo … es obligatorio."** o **"El nivel de experiencia es obligatorio"**, **"El tipo de creación de personajes es obligatorio"**: rellena ese campo. La lista de arriba te lleva a él.
 - **"El campo enlace de la sesión online debe ser una URL válida."**: copia el enlace completo.
 - **"El nombre del co-director es obligatorio."** o **"El email del co-director es obligatorio."**: completa el co-director o quítalo.
-- **"Confirma que tienes el consentimiento de los co-directores."**: marca la casilla del consentimiento.
+- **"Confirma que los co-directores te han dado permiso para dar sus datos."**: marca la casilla del permiso.
 - **"Solo puedes vincular la mesa a un evento abierto a nuevas mesas"**: el evento ya no admite mesas.
 - **"Elige la campaña de la sesión."** o **"Solo puedes vincular la mesa a una campaña que dirijas."**: mira la guía de añadir una sesión.
 - **"No puedes crear mesas"**: la configuración de la web no te deja crear mesas ahora. Si sale una fecha, podrás a partir de ese día.
