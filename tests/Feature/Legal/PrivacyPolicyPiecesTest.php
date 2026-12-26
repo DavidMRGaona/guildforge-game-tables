@@ -129,9 +129,11 @@ final class PrivacyPolicyPiecesTest extends PrivacyPolicyPiecesTestCase
      */
     public function test_the_recipients_see_the_public_name(): void
     {
-        $recipients = array_map(static fn (PolicyLineDTO $line): string => $line->text, $this->policyPieces()->recipients);
-
-        $this->assertContains('Cualquier persona, que puede ver su nombre público si dirige una mesa o una campaña, o el nombre con el que figura si no tiene cuenta, salvo que elija no mostrarlo.', $recipients);
-        $this->assertContains('Quien dirige la mesa en la que se inscribe y quien recibe sus avisos, que ven su nombre público, o el que escribió si se inscribió sin cuenta, si se inscribe como jugador o como espectador y el estado de su inscripción.', $recipients);
+        $this->assertSame([
+            'Cualquier persona, que puede ver su nombre público si dirige una mesa o una campaña, salvo que elija no mostrarlo. Si dirige sin tener cuenta, puede ver el nombre que nos dieron, salvo que se indicara no mostrarlo.',
+            'Quien dirige la mesa en la que se inscribe y quien recibe sus avisos, que ven su nombre público, si se inscribe como jugador o como espectador y el estado de su inscripción. Si se inscribió sin cuenta, ven el nombre que dio.',
+            'Quienes dirigen una campaña, que ven el nombre público de quien juega en ella y de quien pide unirse, con su mensaje y la conversación sobre su solicitud, y a qué correos se ha enviado una invitación.',
+            'Quien recibe una invitación suya a una campaña y quienes la dirigen, que ven su nombre público, salvo que figure entre quienes la dirigen y haya elegido no mostrarlo.',
+        ], array_map(static fn (PolicyLineDTO $line): string => $line->text, $this->policyPieces()->recipients));
     }
 }

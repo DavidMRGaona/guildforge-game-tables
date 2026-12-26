@@ -297,6 +297,21 @@ final class GameMasterPublicNameTest extends ModuleTestCase
                 ->where('table.gameMasters.0.displayName', ''));
     }
 
+    #[TestWith([true, 'Eva Externa'])]
+    #[TestWith([false, ''])]
+    public function test_a_director_without_an_account_is_named_unless_the_name_is_hidden(bool $public, string $shown): void
+    {
+        $table = $this->table('la-cripta');
+        $this->attachToTable($table, GameMasterModel::create([
+            'id' => (string) Str::uuid(), 'first_name' => 'Eva', 'last_name' => 'Externa', 'role' => GameMasterRole::Main, 'is_name_public' => $public,
+        ]));
+
+        $response = $this->get('/mesas/la-cripta');
+
+        $response->assertOk()->assertInertia(fn (Assert $page) => $page->where('table.gameMasters.0.displayName', $shown));
+        $this->assertSame($public, str_contains((string) $response->getContent(), 'Eva Externa'));
+    }
+
     public function test_the_calendar_names_directors_by_the_same_rule(): void
     {
         $campaign = $this->campaign('los-ecos');
