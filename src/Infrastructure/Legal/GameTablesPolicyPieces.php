@@ -55,8 +55,8 @@ final class GameTablesPolicyPieces extends AbstractPrivacyPolicyPieces
     public function recipients(): array
     {
         return [
-            new PolicyLineDTO('Cualquier persona, que puede ver su nombre si dirige una mesa o una campaña, salvo que elija no mostrarlo.', order: 1),
-            new PolicyLineDTO('Quien dirige la mesa en la que se inscribe y quien recibe sus avisos, que ven su nombre, si se inscribe como jugador o como espectador y el estado de su inscripción.', order: 2),
+            new PolicyLineDTO('Cualquier persona, que puede ver su nombre público si dirige una mesa o una campaña, o el nombre con el que figura si no tiene cuenta, salvo que elija no mostrarlo.', order: 1),
+            new PolicyLineDTO('Quien dirige la mesa en la que se inscribe y quien recibe sus avisos, que ven su nombre público, o el que escribió si se inscribió sin cuenta, si se inscribe como jugador o como espectador y el estado de su inscripción.', order: 2),
             new PolicyLineDTO('Quienes dirigen una campaña, que ven quién juega en ella, quién pide unirse, con su mensaje y la conversación sobre su solicitud, y a qué correos se ha enviado una invitación.', order: 3),
         ];
     }

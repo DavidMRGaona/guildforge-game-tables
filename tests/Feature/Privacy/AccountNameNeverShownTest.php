@@ -324,6 +324,35 @@ final class AccountNameNeverShownTest extends ModuleTestCase
         }
     }
 
+    /** The table's mailbox is an address written by hand, and so is the one of a director without an account */
+    public function test_the_mails_to_addresses_written_by_hand_name_nobody(): void
+    {
+        Notification::fake();
+        $this->table->update(['notification_email' => 'mailbox@example.com']);
+        $this->directTable($this->makeDirector(['first_name' => 'Eva', 'email' => 'external@example.com', 'role' => 'co_gm']), $this->table);
+        $row = $this->makeParticipant($this->table, ['user_id' => $this->player->id]);
+        $playerId = (string) $this->player->id;
+
+        event(new ParticipantRegistered($row->id, $this->table->id, $playerId, 'player', ParticipantStatus::Confirmed));
+        event(new ParticipantCancelled($row->id, $this->table->id, $playerId, true));
+        event(new ParticipantPromotedFromWaitingList($row->id, $this->table->id, $playerId, true));
+
+        foreach ([ParticipantRegisteredNotification::class, ParticipantCancelledNotification::class, WaitingListPromotionGmNotification::class] as $type) {
+            $addresses = [];
+            Notification::assertSentOnDemand($type, function (ParticipantRegisteredNotification|ParticipantCancelledNotification|WaitingListPromotionGmNotification $notification, array $channels, AnonymousNotifiable $notifiable) use (&$addresses, $type): bool {
+                $addresses[] = $notifiable->routes['mail'];
+                $mail = $notification->toMail($notifiable);
+                $text = $mail->subject.' '.$this->textOf($mail);
+
+                $this->assertStringContainsString(self::UNNAMED, $text, $type);
+                $this->assertNamesNobody($text);
+
+                return true;
+            });
+            $this->assertEqualsCanonicalizing(['mailbox@example.com', 'external@example.com'], $addresses, $type);
+        }
+    }
+
     /**
      * Whoever directs with the nameless director: the signed-in pages need a public name of one's own.
      */
