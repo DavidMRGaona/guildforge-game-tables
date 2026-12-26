@@ -499,9 +499,8 @@ export default {
                 email: 'Email',
                 phone: 'Teléfono',
                 phonePlaceholder: '+34 600 000 000',
-                gdprConsent:
-                    'Confirmo que tengo el consentimiento de los co-directores para compartir sus datos personales (nombre, email y teléfono) en esta plataforma.',
-                gdprConsentLabel: 'Consentimiento de los co-directores',
+                gdprConsent: 'Confirmo que estas personas me han dado permiso para dar sus datos.',
+                gdprConsentLabel: 'Permiso de los co-directores',
                 roleMain: 'Director principal',
                 roleCogm: 'Co-director',
                 removeGmLabel: 'Eliminar co-director #{n}',

@@ -14,6 +14,7 @@ use App\Application\Cookies\DTOs\DeclaredCookieDTO;
 use App\Application\Cookies\Services\CookieDeclarationRegistryInterface;
 use App\Application\EventParticipants\Contracts\EventParticipantSourceInterface;
 use App\Application\Knowledge\Contracts\KnowledgeCapabilityInterface;
+use App\Application\Legal\Contracts\PrivacyPolicyPiecesInterface;
 use App\Application\Legal\DTOs\LegalMailNoticeDTO;
 use App\Application\Legal\Services\LegalMailNoticeRegistryInterface;
 use App\Application\Linking\Contracts\LinkableRecordSourceInterface;
@@ -163,6 +164,7 @@ use Modules\GameTables\Infrastructure\Knowledge\CreatesCampaignsCapability;
 use Modules\GameTables\Infrastructure\Knowledge\CreatesTablesCapability;
 use Modules\GameTables\Infrastructure\Knowledge\ManagesRegistrationsCapability;
 use Modules\GameTables\Infrastructure\Knowledge\ManagesRosterCapability;
+use Modules\GameTables\Infrastructure\Legal\GameTablesPolicyPieces;
 use Modules\GameTables\Infrastructure\Listeners\CancelParticipantsOnTableCancellation;
 use Modules\GameTables\Infrastructure\Listeners\NotifyOnCancellation;
 use Modules\GameTables\Infrastructure\Listeners\NotifyOnGuestRegistration;
@@ -1801,6 +1803,16 @@ final class GameTablesServiceProvider extends ModuleServiceProvider
             InvitationsPersonalDataSource::class,
             CreationsPersonalDataSource::class,
         ];
+    }
+
+    /**
+     * What the privacy policy says about the module (core >= 3.128, core#1278).
+     *
+     * @return array<class-string<PrivacyPolicyPiecesInterface>>
+     */
+    public function registerPrivacyPolicyPieces(): array
+    {
+        return [GameTablesPolicyPieces::class];
     }
 
     /**

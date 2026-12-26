@@ -33,7 +33,8 @@ return [
         ],
         'directors' => [
             'label' => 'Dirección de mesas y campañas',
-            'records' => 'Nombre, email, teléfono, título y notas de quien dirige una mesa o una campaña',
+            'records' => 'Nombre, email, teléfono, título y notas de quien dirige una mesa o una campaña con su cuenta',
+            'external_records' => 'Nombre, email, teléfono, título y notas de quien dirige una mesa o una campaña sin tener cuenta',
             'records_purpose' => 'Mostrar quién dirige y avisar de lo que pasa en su mesa o campaña',
         ],
         'campaigns' => [

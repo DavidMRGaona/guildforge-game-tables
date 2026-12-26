@@ -243,7 +243,7 @@ final class FrontendCreateGameTableRequest extends FormRequest
             'game_masters.*.custom_title' => $this->directorData(['nullable', 'string', 'max:100']),
             'game_masters.*.is_name_public' => $this->directorData(['boolean']),
             'game_masters.*.role' => ['required', 'string', Rule::in(GameMasterRole::values())],
-            // Asked only when the save adds a co-director: the ones already on the table were consented to
+            // Asked only when the save adds a co-director: the permission of the ones already on the table was confirmed then
             'gm_gdpr_consent' => [Rule::when(fn (): bool => $this->addsCoDirector(), ['accepted'], ['nullable', 'boolean'])],
 
             'notes' => ['nullable', 'string', 'max:2000'],
@@ -413,7 +413,7 @@ final class FrontendCreateGameTableRequest extends FormRequest
     /**
      * Whether the save adds a co-director: a row other than the author's main row whose id is not
      * one of the table's own co-directors the form keeps (on create, every such row). Only these
-     * need the co-directors' consent again.
+     * need the co-directors' permission confirmed again.
      */
     private function addsCoDirector(): bool
     {
