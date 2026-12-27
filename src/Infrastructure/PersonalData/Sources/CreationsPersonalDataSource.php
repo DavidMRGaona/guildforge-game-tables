@@ -13,12 +13,13 @@ use App\Domain\PersonalData\PersonalDataLegalBasis;
 use App\Domain\PersonalData\ValueObjects\PersonalDataSubject;
 use Closure;
 use Illuminate\Database\Eloquent\Builder;
-use Modules\GameTables\Domain\Enums\FrontendCreationStatus;
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\CampaignModel;
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\GameMasterModel;
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\GameTableModel;
+use Modules\GameTables\Infrastructure\PersonalData\ActivityLocks;
 use Modules\GameTables\Infrastructure\PersonalData\ExportText;
 use Modules\GameTables\Infrastructure\PersonalData\PersonalDataEraser;
+use Modules\GameTables\Infrastructure\PersonalData\UnapprovedProposals;
 
 /**
  * Tables and campaigns an account created, with what the moderation wrote to it, and the tables that
@@ -36,7 +37,11 @@ final readonly class CreationsPersonalDataSource implements PersonalDataSourceIn
 
     private const array ERASED_CAMPAIGN_TEXTS = ['moderation_notes', ...PersonalDataEraser::ORGANIZER_TEXTS];
 
-    public function __construct(private ExportText $text) {}
+    public function __construct(
+        private ExportText $text,
+        private ActivityLocks $locks,
+        private UnapprovedProposals $proposals,
+    ) {}
 
     public function key(): string
     {
@@ -128,6 +133,8 @@ final readonly class CreationsPersonalDataSource implements PersonalDataSourceIn
 
     public function eraseFor(PersonalDataSubject $subject): PersonalDataErasureDTO
     {
+        $this->locks->holdFor($subject);
+
         // Through the base query: a table cancelled long ago counts its period from its last change
         if ($subject->userId() !== null) {
             $this->eraseUnpublishedProposalsOf($subject->userId());
@@ -155,47 +162,10 @@ final readonly class CreationsPersonalDataSource implements PersonalDataSourceIn
      */
     private function eraseUnpublishedProposalsOf(string $userId): void
     {
-        $this->deleteEach(
-            fn (): Builder => $this->unpublishedProposals(GameTableModel::query(), $userId)
-                ->whereDoesntHave('participants')
-                ->whereDoesntHave('gameMasters', $this->anotherAccount($userId))
-                ->whereDoesntHave('campaign.gameMasters', $this->anotherAccount($userId)),
-        );
+        $this->deleteEach(fn (): Builder => $this->proposals->tablesToDelete($userId));
+        $this->deleteEach(fn (): Builder => $this->proposals->campaignsToDelete($userId)->whereDoesntHave('gameTables'));
 
-        $this->deleteEach(
-            fn (): Builder => $this->unpublishedProposals(CampaignModel::query(), $userId)
-                ->whereDoesntHave('players')
-                ->whereDoesntHave('gameTables')
-                ->whereDoesntHave('gameMasters', $this->anotherAccount($userId)),
-        );
-
-        $this->unpublishedProposals(GameTableModel::query(), $userId)->toBase()->update(['notification_email' => null]);
-    }
-
-    /**
-     * @template TModel of GameTableModel|CampaignModel
-     *
-     * @param  Builder<TModel>  $query
-     * @return Builder<TModel>
-     */
-    private function unpublishedProposals(Builder $query, string $userId): Builder
-    {
-        return $query
-            ->where('created_by', $userId)
-            ->where('is_published', false)
-            ->whereIn('frontend_creation_status', [
-                FrontendCreationStatus::Draft->value,
-                FrontendCreationStatus::PendingReview->value,
-                FrontendCreationStatus::Rejected->value,
-            ]);
-    }
-
-    /**
-     * @return Closure(Builder<GameMasterModel>): mixed
-     */
-    private function anotherAccount(string $userId): Closure
-    {
-        return static fn (Builder $director): Builder => $director->whereNotNull('user_id')->where('user_id', '<>', $userId);
+        $this->proposals->tablesOf($userId)->toBase()->update(['notification_email' => null]);
     }
 
     /**

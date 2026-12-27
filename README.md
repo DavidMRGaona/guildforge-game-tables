@@ -217,7 +217,7 @@ Al desactivarse o anonimizarse una cuenta (`UserDeactivated`, `UserAnonymized`),
 
 Cada campaña y cada plaza se liberan por separado, con sus avisos en la misma transacción: si una falla, las demás siguen, se anota solo con ids y la clase del error, y el trabajo se repite (tres intentos). Repetirlo no cambia nada de lo ya hecho.
 
-**Bloqueos**: primero la cuenta (`AccountPresenceInterface`), después la campaña o la mesa. Quien da una plaza (inscribirse, la plantilla, una solicitud, el panel) también toma antes la cuenta y la rechaza si ya no está.
+**Bloqueos**: primero la cuenta (`AccountPresenceInterface`), después la campaña o la mesa (el orden completo está en **Orden de los bloqueos**, en Datos personales). Quien da una plaza (inscribirse, la plantilla, una solicitud, el panel) también toma antes la cuenta y la rechaza si ya no está.
 
 Una inscripción de invitado hecha después de desactivar la cuenta no se cancela al anonimizarla: se queda sin datos y conserva la plaza. Una fila cancelada que se vuelve a usar guarda su `created_at` antiguo, así que cuentan también `confirmation_sent_at` y `email_confirmed_at`: si alguna de las tres fechas no es anterior a la baja, no se toca. En una cuenta que se anonimiza sin desactivarla antes no hay fecha que comparar.
 
@@ -768,7 +768,7 @@ Una cuenta se busca por su id y, si su email está verificado, también por él.
 
 **Cuenta borrada del todo.** El panel no lo hace, pero si pasa, la base de datos solo vacía `user_id` en las fichas de dirección. `ForgetsDirectorsOfDeletedAccounts` las vacía en ese momento, como al anonimizar una cuenta, y les pone a todas la misma marca aleatoria (`deleted_account_key`). La marca dice que hubo una cuenta y que era una sola persona, nunca cuál. No se calcula a partir de la cuenta ni se guarda en otro sitio, y se quita si la ficha pasa a otra cuenta (`GameMasterService::update()`, porque el panel pide quitar la fila y añadir otra).
 
-**Plazo de conservación.** `game-tables:anonymize-guests`, a diario, borra los datos de invitados y directores externos cuando pasa el plazo «Anonimizar a los invitados tras la actividad» de la página **Privacidad** del core. Con el plazo desactivado, o si no se puede leer, no toca nada. El plazo cuenta así (`ActivityEnd`):
+**Plazo de conservación.** `game-tables:anonymize-guests`, a diario, borra los datos de invitados y directores externos cuando pasa el plazo «Anonimizar a los invitados tras la actividad» de la página **Privacidad** del core. Con el plazo desactivado, o si no se puede leer, no borra a nadie, y si no se puede leer termina con error. El plazo cuenta así (`ActivityEnd`):
 
 - **Mesa o sesión**: desde el final de su horario (inicio más duración), diga lo que diga su estado, o desde su cancelación (`cancelled_at`) si fue antes. Si alguien cambia el horario o quita la cancelación cuando ya había pasado, desde ese día (`rescheduled_at`).
 - **Campaña**: desde que se completa o se cancela (`ended_at`), o desde el final de su última sesión si es posterior. Si nadie la cierra, un año después de lo último que pasó en ella: su última sesión o su última modificación, también reabrirla (`Campaign::YEARS_WITHOUT_ACTIVITY_UNTIL_OVER`). Su estado no cambia.
@@ -777,7 +777,26 @@ Una cuenta se busca por su id y, si su email está verificado, también por él.
 
 Ante la duda vale la fecha más tardía: algo se puede guardar de más, nunca borrar antes de tiempo.
 
-**No vuelven.** Una fila con `anonymized_at` no admite datos personales, la guarde quien la guarde (`StaysAnonymized`): ni un formulario que ya estaba abierto ni la sincronización de directores traen de vuelta a la persona. La fila se vuelve a leer con bloqueo antes de guardar. Los repositorios de mesas, campañas, solicitudes e invitaciones guardan solo lo que ha cambiado desde que se leyó, y nunca vuelven a crear lo que se borró entretanto. Si aun así quedara algún dato en una fila anonimizada, la tarea diaria lo quita sin cambiar su fecha. Borrar dos veces no cambia nada: una fila ya limpia no se escribe, ni se mueve su `anonymized_at` ni su `updated_at`.
+**No vuelven.** Una fila con `anonymized_at` no admite datos personales, la guarde quien la guarde (`StaysAnonymized`): ni un formulario que ya estaba abierto ni la sincronización de directores traen de vuelta a la persona. La fila se vuelve a leer con bloqueo antes de guardar. Los repositorios de mesas, campañas, solicitudes e invitaciones guardan solo lo que ha cambiado desde que se leyó, y nunca vuelven a crear lo que se borró entretanto. Si aun así quedara algún dato en una fila anonimizada, la tarea diaria lo quita sin cambiar su fecha, también con el plazo desactivado o si no se puede leer: solo repasa filas que ya se habían anonimizado. Borrar dos veces no cambia nada: una fila ya limpia no se escribe, ni se mueve su `anonymized_at` ni su `updated_at`.
+
+**Orden de los bloqueos.** Un borrado bloquea primero todo lo que va a tocar (`ActivityLocks`). Dentro del módulo, el orden es este, con la excepción de eliminar una campaña (más abajo):
+
+1. La cuenta. En un borrado la bloquea el core.
+2. Las campañas, por id.
+3. Las mesas, por id.
+4. Las propuestas de campaña que el borrado elimina, por id.
+5. Lo que cuelga de campañas y mesas: solicitudes, directores, invitaciones, inscripciones (por id) e historial.
+
+- **Nunca hacia atrás**: quien ya tiene una fila de la lista no pide otra de un paso anterior. Quien solo necesita mirar una inscripción la bloquea a ella sola y no pide después su mesa ni su campaña.
+- **Quién lo usa**: cada fuente de datos personales, al empezar (`holdFor()`), y la tarea diaria con cada director externo (`holdDirectedBy()`). La tarea diaria bloquea también cada mesa antes de borrar a sus invitados.
+- **Cada fila, una vez y con la fuerza que necesita hasta el final.** Pedir después un bloqueo más fuerte sobre la misma fila espera a quien solo apunta a ella, y esa persona puede estar esperando para guardarla. Pasa al editar una mesa en el panel: primero se guardan sus advertencias de contenido, que apuntan a la mesa, y después la mesa.
+- **`FOR NO KEY UPDATE`** en lo que se queda, también al inscribir y al liberar una plaza (`RegistrationLockInterface::forTable()`). No frena a quien solo apunta a la fila. Pasar una sesión a una campaña escribe la mesa y después comprueba que la campaña existe, y con `FOR UPDATE` ese sería el orden contrario. Toda alta de inscripción se hace dentro de `forTable()`, así que ninguna depende de un bloqueo más fuerte.
+- **`FOR UPDATE`** en las propuestas que se eliminan (`UnapprovedProposals`), porque eliminarlas lo necesita. Las de campaña van después de las mesas, en el mismo orden que quien mete una mesa en una campaña.
+- **Mientras dura el borrado**, quien se inscribe en una de esas mesas o la edita espera a que acabe. La vista previa de una baja también las bloquea y las suelta al terminar.
+- **Eliminar una campaña no lo cumple.** En el panel o desde la web, primero se bloquea la campaña y después la base de datos vacía `campaign_id` en sus mesas. Si a la vez se borran los datos de quien propuso esa campaña, y la campaña tiene una sesión que también se elimina, el borrado tiene la mesa y espera a la campaña: cada operación puede quedarse esperando a la otra.
+- **Los avisos quedan fuera de este orden.** Dentro del módulo se olvidan al final (`NamedParticipants`), pero en un borrado el core borra los avisos de la cuenta (`core.site-notifications`) antes de llamar a las fuentes del módulo. Si a la vez se elimina una mesa o una inscripción que uno de esos avisos nombra, cada operación puede quedarse esperando a la otra. Vale para cualquier mesa que el borrado bloquee, también las codirigidas y aquellas en las que la persona solo juega.
+- **Cuenta borrada del todo**: si quien la borra usa una transacción, se bloquean antes la cuenta y las campañas y mesas que dirige. El resto de lo que la base de datos vacía al irse la cuenta (lo que creó, sus inscripciones, sus solicitudes) no sigue ningún orden.
+- Una fuente nueva, o una columna nueva que se borre, añade a `ActivityLocks` las campañas o mesas de las que cuelga. `ErasureLocksTest` lo comprueba en PostgreSQL con dos conexiones. SQLite no tiene bloqueos de fila.
 
 ## Comandos
 
@@ -788,7 +807,7 @@ php artisan gametables:generate-slugs --force    # regenera también los existen
 php artisan game-tables:update-statuses          # inicia y completa las mesas según su hora (programado cada cinco minutos)
 php artisan game-tables:expire-guest-registrations  # caduca invitados sin confirmar y borra huellas de mesas terminadas (programado cada cinco minutos)
 php artisan game-tables:prune-campaign-invitations  # borra las invitaciones caducadas o de campañas que ya no están abiertas y los registros de envíos de más de 30 días (programado a diario)
-php artisan game-tables:anonymize-guests         # borra los datos de invitados y directores externos pasado su plazo de conservación (programado a diario)
+php artisan game-tables:anonymize-guests         # borra los datos de invitados y directores externos pasado su plazo de conservación, y los que alguien haya vuelto a escribir en filas ya anonimizadas (programado a diario)
 php artisan game-tables:prune-participant-status-log  # borra el historial de inscripciones 12 meses después del inicio de la mesa (programado a diario)
 ```
 

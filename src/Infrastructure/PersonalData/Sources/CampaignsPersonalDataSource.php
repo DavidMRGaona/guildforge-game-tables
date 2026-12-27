@@ -15,6 +15,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\CampaignJoinRequestModel;
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\CampaignModel;
+use Modules\GameTables\Infrastructure\PersonalData\ActivityLocks;
 use Modules\GameTables\Infrastructure\PersonalData\ExportText;
 
 /**
@@ -23,7 +24,10 @@ use Modules\GameTables\Infrastructure\PersonalData\ExportText;
  */
 final readonly class CampaignsPersonalDataSource implements PersonalDataSourceInterface
 {
-    public function __construct(private ExportText $text) {}
+    public function __construct(
+        private ExportText $text,
+        private ActivityLocks $locks,
+    ) {}
 
     public function key(): string
     {
@@ -114,6 +118,8 @@ final readonly class CampaignsPersonalDataSource implements PersonalDataSourceIn
         if ($subject->userId() === null) {
             return PersonalDataErasureDTO::erased();
         }
+
+        $this->locks->holdFor($subject);
 
         CampaignJoinRequestModel::query()
             ->where('user_id', $subject->userId())

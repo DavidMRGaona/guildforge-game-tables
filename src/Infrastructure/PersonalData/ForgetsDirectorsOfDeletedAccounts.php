@@ -30,6 +30,15 @@ final class ForgetsDirectorsOfDeletedAccounts
             $ids = GameMasterModel::query()->where('user_id', $user->id)->pluck('id')->all();
             self::$recordsOfDeleted ??= new WeakMap;
             self::$recordsOfDeleted[$user] = $ids;
+
+            if ($ids !== []) {
+                // The foreign key writes on the records as the account goes: the account and what they
+                // direct, before them. Only of use when whoever deletes it runs in a transaction, and
+                // only for what they direct: the rest of the account's foreign keys follow no order.
+                // FOR UPDATE, which deleting the account needs
+                UserModel::query()->withTrashed()->whereKey($user->id)->lockForUpdate()->value('id');
+                app(ActivityLocks::class)->holdDirectedBy($ids);
+            }
         });
 
         UserModel::forceDeleted(static function (UserModel $user): void {
@@ -37,7 +46,10 @@ final class ForgetsDirectorsOfDeletedAccounts
             unset(self::$recordsOfDeleted[$user]);
 
             if ($ids !== []) {
-                DB::transaction(static fn () => app(PersonalDataEraser::class)->eraseDirectorRecordsOfDeletedAccount($ids));
+                DB::transaction(static function () use ($ids): void {
+                    app(ActivityLocks::class)->holdDirectedBy($ids);
+                    app(PersonalDataEraser::class)->eraseDirectorRecordsOfDeletedAccount($ids);
+                });
             }
         });
     }
