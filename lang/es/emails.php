@@ -3,6 +3,9 @@
 declare(strict_types=1);
 
 return [
+    // To a guest, instead of the line that names the privacy policy while the site has none published
+    'guest_data_use' => 'Usamos tus datos para gestionar las inscripciones de esta mesa.',
+
     'guest_confirmation' => [
         'greeting' => '¡Hola, :name!',
         'intro' => 'Tu inscripción como :role ha sido registrada correctamente.',
@@ -335,13 +338,17 @@ return [
         'intro' => ':inviter te invita a unirte a la campaña ":campaignTitle".',
         'view_campaign' => 'Puedes ver la ficha de la campaña [aquí](:url).',
         'view_invitation' => 'Ver invitación',
-        'reject' => 'Si no quieres unirte, abre la invitación y pulsa Rechazar: borraremos tu email al momento.',
+        'reject' => 'Si no quieres unirte, abre la invitación y pulsa Rechazar: borraremos la invitación al momento.',
         'expires' => 'Caduca el :date.',
         'privacy_title' => '**Información sobre el tratamiento de tu email**',
         'privacy_controller' => 'Responsable: :name.',
         'privacy_contact' => 'Contacto: :email.',
         'privacy_dpo' => 'Delegado de protección de datos: :dpo.',
         'privacy_policy' => 'El resto de tus derechos, en la [política de privacidad](:url).',
+        // After the text of the association, whatever it says: rejecting deletes the invitation, never this
+        'privacy_mail_log' => 'El registro de los correos que enviamos guarda tu dirección, el asunto y el estado del envío :period.',
+        'privacy_mail_log_days' => 'durante :days días',
+        'privacy_mail_log_unknown' => 'durante un tiempo limitado',
         // Only while the site has no published policy: what art. 14 GDPR asks for and the policy would tell
         'privacy_recipients' => 'Destinatarios: quienes dirigen la campaña, que ven a qué direcciones se ha invitado, y los proveedores que nos prestan el alojamiento de la web y el envío de correo. Algunos proveedores pueden tratar datos fuera del Espacio Económico Europeo, con las garantías que exige el RGPD.',
         'privacy_rights' => 'También puedes pedirnos una copia de tus datos, que los corrijamos, que los borremos o que limitemos su uso, y oponerte a que los usemos.',
@@ -350,9 +357,11 @@ return [
         'privacy_complaint' => 'Si no estás de acuerdo con cómo los tratamos, puedes reclamar ante la Agencia Española de Protección de Datos (www.aepd.es).',
         // Inside the sentences of the legal text, for whoever invites without a name to show
         'privacy_unnamed_inviter' => 'la dirección de la campaña',
-        'privacy_default' => "Finalidad: invitarte a esta campaña.\n\nLegitimación: interés legítimo (art. 6.1.f RGPD) para enviarte esta invitación, que :inviter nos ha pedido enviarte con tu permiso.\n\nOrigen: tu email nos lo ha facilitado :inviter.\n\nConservación: hasta que aceptes, rechaces o caduque la invitación, como máximo :days días. Además guardamos durante 30 días una huella del email, un dato seudonimizado que no permite leerlo, solo para limitar los envíos.\n\nDerechos: rechazar la invitación borra tu email al instante.",
+        'privacy_default' => "Finalidad: invitarte a esta campaña.\n\nLegitimación: interés legítimo (art. 6.1.f RGPD) para enviarte esta invitación, que :inviter nos ha pedido enviarte con tu permiso.\n\nOrigen: tu email nos lo ha facilitado :inviter.\n\nConservación: guardamos la invitación hasta que la aceptes, la rechaces o caduque, como máximo :days días. Además guardamos durante 30 días una huella del email, un dato seudonimizado que no permite leerlo, solo para limitar los envíos.\n\nDerechos: puedes rechazar la invitación, y la borramos al instante.",
         'notice_label' => 'Correo de invitación a una campaña',
         'notice_help' => 'Bloque de protección de datos del correo que recibe una persona invitada a una campaña.',
+        // Added to the line above while the text of the association keeps a promise of an older template
+        'notice_help_outdated' => 'Tu texto dice que rechazar la invitación borra el email al instante, pero el registro de correos lo guarda un tiempo. Cámbialo o restaura el texto por defecto.',
         'preview_campaign' => 'Campaña de ejemplo',
     ],
 

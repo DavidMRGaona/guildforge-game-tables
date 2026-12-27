@@ -3,6 +3,9 @@
 declare(strict_types=1);
 
 return [
+    // To a guest, instead of the line that names the privacy policy while the site has none published
+    'guest_data_use' => 'We use your data to manage the registrations for this table.',
+
     'guest_confirmation' => [
         'greeting' => 'Hello :name,',
         'intro' => 'Your registration as :role has been successfully recorded.',
@@ -335,13 +338,17 @@ return [
         'intro' => ':inviter invites you to join the campaign ":campaignTitle".',
         'view_campaign' => 'You can see the campaign page [here](:url).',
         'view_invitation' => 'View invitation',
-        'reject' => 'If you do not want to join, open the invitation and press Reject: we will delete your email right away.',
+        'reject' => 'If you do not want to join, open the invitation and press Reject: we will delete the invitation right away.',
         'expires' => 'Expires on :date.',
         'privacy_title' => '**Information about how we handle your email**',
         'privacy_controller' => 'Controller: :name.',
         'privacy_contact' => 'Contact: :email.',
         'privacy_dpo' => 'Data protection officer: :dpo.',
         'privacy_policy' => 'For your other rights, see the [privacy policy](:url).',
+        // After the text of the association, whatever it says: rejecting deletes the invitation, never this
+        'privacy_mail_log' => 'The log of the mails we send keeps your address, the subject and the delivery status :period.',
+        'privacy_mail_log_days' => 'for :days days',
+        'privacy_mail_log_unknown' => 'for a limited time',
         // Only while the site has no published policy: what art. 14 GDPR asks for and the policy would tell
         'privacy_recipients' => 'Recipients: the people who run the campaign, who can see which addresses were invited, and the providers that host the site and send its mail. Some providers may process data outside the European Economic Area, with the safeguards the GDPR requires.',
         'privacy_rights' => 'You can also ask us for a copy of your data, to correct it, to delete it or to restrict its use, and object to us using it.',
@@ -350,9 +357,11 @@ return [
         'privacy_complaint' => 'If you do not agree with how we handle it, you can complain to the Spanish Data Protection Agency (www.aepd.es).',
         // Inside the sentences of the legal text, for whoever invites without a name to show
         'privacy_unnamed_inviter' => 'the campaign direction',
-        'privacy_default' => "Purpose: inviting you to this campaign.\n\nLegal basis: legitimate interest (art. 6.1.f GDPR) in sending you this invitation, which :inviter asked us to send you with your permission.\n\nSource: :inviter gave it to us.\n\nRetention: until you accept, reject or the invitation expires, at most :days days. We also keep, for 30 days, a fingerprint of the email (pseudonymised data that does not reveal it), only to limit how many invitations are sent.\n\nRights: rejecting the invitation deletes your email at once.",
+        'privacy_default' => "Purpose: inviting you to this campaign.\n\nLegal basis: legitimate interest (art. 6.1.f GDPR) in sending you this invitation, which :inviter asked us to send you with your permission.\n\nSource: :inviter gave it to us.\n\nRetention: we keep the invitation until you accept it, reject it or it expires, at most :days days. We also keep, for 30 days, a fingerprint of the email (pseudonymised data that does not reveal it), only to limit how many invitations are sent.\n\nRights: you can reject the invitation, and we delete it at once.",
         'notice_label' => 'Campaign invitation email',
         'notice_help' => 'Data protection block of the email received by a person invited to a campaign.',
+        // Added to the line above while the text of the association keeps a promise of an older template
+        'notice_help_outdated' => 'Your text says that rejecting the invitation deletes the email at once, but the log of mails keeps it for a while. Change it or restore the default text.',
         'preview_campaign' => 'Sample campaign',
     ],
 

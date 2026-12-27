@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\GameTables\Tests\Unit\Notifications;
 
+use App\Application\Services\LegalPageServiceInterface;
 use App\Application\SiteNotifications\Contracts\HasSiteNotification;
 use Illuminate\Notifications\AnonymousNotifiable;
 use Modules\GameTables\Notifications\OrganizationCancellationNotification;
@@ -43,6 +44,7 @@ final class OrganizationCancellationNotificationTest extends TestCase
 
     public function test_a_guest_also_gets_the_privacy_notice(): void
     {
+        $this->mock(LegalPageServiceInterface::class)->allows('getPublishedTitles')->andReturn(['politica-de-privacidad' => 'Política de privacidad']);
         app()->setLocale('es');
         $mail = $this->notification(guest: true)->toMail(new AnonymousNotifiable);
 

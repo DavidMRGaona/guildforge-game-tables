@@ -12,9 +12,13 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
 use Mockery;
+use Modules\GameTables\Domain\Enums\ParticipantStatus;
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\GameSystemModel;
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\GameTableModel;
 use Modules\GameTables\Notifications\CampaignInvitationNotification;
+use Modules\GameTables\Notifications\GuestCancellationConfirmation;
+use Modules\GameTables\Notifications\GuestRegistrationConfirmation;
+use Modules\GameTables\Notifications\OrganizationCancellationNotification;
 use PHPUnit\Framework\Attributes\TestWith;
 use RuntimeException;
 use Tests\Support\Modules\ModuleTestCase;
@@ -162,6 +166,35 @@ final class UnpublishedPrivacyPolicyTest extends ModuleTestCase
 
         $this->assertStringNotContainsString(route('about'), $text);
         $this->assertStringContainsString('oponerte a que los usemos. Si no estás de acuerdo', $text);
+    }
+
+    /**
+     * Fixed lines, that the association cannot change
+     */
+    public function test_the_other_mails_to_guests_name_the_policy_only_while_it_can_be_read(): void
+    {
+        $mails = [
+            new GuestRegistrationConfirmation(
+                firstName: 'John',
+                tableId: $this->table->id,
+                tableTitle: 'La cripta',
+                tableDate: null,
+                tableLocation: null,
+                cancellationToken: 'token',
+                role: 'player',
+                status: ParticipantStatus::Confirmed,
+            ),
+            new GuestCancellationConfirmation('John', $this->table->id, 'La cripta', null, null),
+            new OrganizationCancellationNotification('John', $this->table->id, 'La cripta', null, null, true),
+        ];
+
+        foreach ([false => 'Usamos tus datos para gestionar las inscripciones de esta mesa.', true => 'Tus datos se tratan conforme a nuestra política de privacidad.'] as $published => $line) {
+            $this->publishPolicy((bool) $published);
+
+            foreach ($mails as $mail) {
+                $this->assertContains($line, $mail->toMail(new AnonymousNotifiable)->outroLines, $mail::class);
+            }
+        }
     }
 
     public function test_without_knowing_whether_it_is_published_nothing_links_it(): void

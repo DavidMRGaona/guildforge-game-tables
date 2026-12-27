@@ -7,6 +7,7 @@ namespace Modules\GameTables\Tests\Feature\Mail;
 use App\Application\Mail\Content\Contracts\EditableMailInterface;
 use App\Application\Mail\Content\Services\EditableMailRegistryInterface;
 use App\Application\Mail\Content\Services\MailContentStoreInterface;
+use App\Application\Services\SettingsServiceInterface;
 use App\Application\Services\SiteBrandingServiceInterface;
 use App\Application\Services\TimezoneServiceInterface;
 use App\Domain\Mail\Content\MailButton;
@@ -66,6 +67,8 @@ final class EditableParticipantMailsTest extends ModuleTestCase
 
         config()->set('modules.settings.game-tables', []);
         app()->setLocale('es');
+        app(SettingsServiceInterface::class)->set('legal_privacy_content', '<p>Política</p>');
+        app(SettingsServiceInterface::class)->set('legal_privacy_published', '1');
     }
 
     /**

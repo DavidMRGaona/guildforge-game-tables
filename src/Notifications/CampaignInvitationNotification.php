@@ -9,11 +9,15 @@ use App\Application\Legal\Services\LegalMailNoticeServiceInterface;
 use App\Application\Mail\Contracts\HasMailCategory;
 use App\Application\Mail\Contracts\HasMailSubject;
 use App\Application\Mail\DTOs\MailSubjectDTO;
+use App\Application\Privacy\Services\RetentionPolicyInterface;
 use App\Application\Services\AboutPageServiceInterface;
 use App\Application\Services\SettingsServiceInterface;
 use App\Application\Services\SiteBrandingServiceInterface;
 use App\Application\SiteNotifications\Contracts\HasSiteNotification;
 use App\Application\SiteNotifications\DTOs\SiteNotificationDTO;
+use App\Domain\Privacy\Enums\RetentionPeriodKey;
+use App\Domain\Privacy\Enums\RetentionUnit;
+use App\Domain\Privacy\Exceptions\RetentionPolicyUnavailableException;
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
 use App\Notifications\Support\LiteralMailLine;
 use Closure;
@@ -112,9 +116,27 @@ final class CampaignInvitationNotification extends Notification implements HasMa
             $message->line(LiteralMailLine::of(static fn (Closure $literal): string => $literal($paragraph)));
         }
 
+        $message->line(__('game-tables::emails.campaign_invitation.privacy_mail_log', ['period' => $this->mailLogPeriod()]));
+
         return $message->line($policy !== null
             ? __('game-tables::emails.campaign_invitation.privacy_policy', ['url' => $policy])
             : $this->rightsLine($contact !== null || $entity?->dpoEmail !== null));
+    }
+
+    /**
+     * How long the core's log of mails keeps this one, as the site has it now; without a number when it cannot be read
+     */
+    private function mailLogPeriod(): string
+    {
+        try {
+            $period = app(RetentionPolicyInterface::class)->period(RetentionPeriodKey::EmailLog);
+        } catch (RetentionPolicyUnavailableException) {
+            $period = null;
+        }
+
+        return (string) ($period?->unit === RetentionUnit::Days
+            ? __('game-tables::emails.campaign_invitation.privacy_mail_log_days', ['days' => $period->amount])
+            : __('game-tables::emails.campaign_invitation.privacy_mail_log_unknown'));
     }
 
     /**
