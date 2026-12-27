@@ -150,13 +150,20 @@ final readonly class TablePeriodActivities
     }
 
     /**
+     * Somebody runs every table, and the module keeps no kind that does without: with nobody written down,
+     * nor left once the campaign's are left out of the session, who ran it is not known, never a 0.
+     *
      * Whoever deleted their account for good is told from an external director by the mark on their
      * records, the same on all of them: they count once, and nobody knows whether they were a member.
      *
      * @param  list<GameMasterModel>  $directors
      */
-    private static function volunteers(array $directors): ActivityPeopleDTO
+    private static function volunteers(array $directors): ?ActivityPeopleDTO
     {
+        if ($directors === []) {
+            return null;
+        }
+
         $known = [];
         $deleted = [];
 
