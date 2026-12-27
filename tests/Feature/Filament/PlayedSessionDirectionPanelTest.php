@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\GameTables\Tests\Feature\Filament;
 
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
+use Filament\Forms\Components\Repeater;
 use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 use Modules\GameTables\Application\Services\GameMasterServiceInterface;
@@ -97,6 +98,51 @@ final class PlayedSessionDirectionPanelTest extends ModuleTestCase
         $form->set("data.gameMasters.{$row}.excluded", true)->call('save')->assertHasNoFormErrors();
         $this->assertSame([], $this->played->refresh()->effective_game_masters->modelKeys());
         $this->assertSame([[$this->ofAna->id, true]], array_map(static fn (array $gm): array => [$gm['id'], $gm['excluded']], array_values($this->editSession()->get('data.gameMasters'))));
+    }
+
+    /** Taking the row off the form would change nothing: they are left out instead */
+    public function test_only_the_directors_of_the_session_itself_can_be_taken_off_its_form(): void
+    {
+        $own = $this->makeDirector(['first_name' => 'John']);
+        $this->directTable($own, $this->played);
+        $this->assertDeletable([$own->id]);
+
+        $this->app->make(GameMasterServiceInterface::class)->syncCampaignGameMasters($this->campaign->id, [['user_id' => $this->luis->id, 'role' => 'main']]);
+        $this->assertDeletable([$own->id]);
+
+        // Moved on the form to another campaign, they no longer come from the one it shows
+        $form = $this->editSession();
+        $this->played->refresh();
+        $other = $this->makeTable(['campaign_id' => $this->campaign->id, 'table_type' => 'campaign_session', 'location' => 'Local']);
+        $form = Livewire::test(EditGameTable::class, ['record' => $other->getRouteKey()])->set('data.campaign_id', $this->makeCampaign()->id);
+        $this->assertCount(1, $this->deletable($form));
+    }
+
+    /**
+     * @param  list<string>  $directorIds
+     */
+    private function assertDeletable(array $directorIds): void
+    {
+        $form = $this->editSession();
+        $rows = $form->get('data.gameMasters');
+
+        $this->assertCount(2, $rows);
+        $this->assertSame($directorIds, array_map(static fn (string $key): string => $rows[$key]['id'], $this->deletable($form)));
+    }
+
+    /**
+     * @param  Testable<EditGameTable>  $form
+     * @return list<string> the keys of the rows with a bin
+     */
+    private function deletable(Testable $form): array
+    {
+        $repeater = $form->instance()->getSchema('form')?->getFlatFields(withHidden: true)['gameMasters'] ?? null;
+        $this->assertInstanceOf(Repeater::class, $repeater);
+
+        return array_values(array_filter(
+            array_map(strval(...), array_keys($form->get('data.gameMasters'))),
+            static fn (string $key): bool => $repeater->getAction('delete')?->arguments(['item' => $key])->isVisible() ?? false,
+        ));
     }
 
     /** Off the campaign, nowhere else shows their row */

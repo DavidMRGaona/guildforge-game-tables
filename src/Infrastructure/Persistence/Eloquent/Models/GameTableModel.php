@@ -219,15 +219,16 @@ final class GameTableModel extends Model
     }
 
     /**
-     * Taken out of its campaign, a played session keeps whoever directed it. Moved to another one it goes
+     * Taken out of its campaign, a played session keeps whoever directed it, also when it is completed by
+     * the same save. Moved to another one it goes
      * on following, since a played session is only moved to put it where it belongs. What a change of
      * direction wrote on it stays whatever happens to it later, being opened again included.
      */
     private static function keepTheDirectionOnLeaving(self $table): void
     {
-        $wasCompleted = $table->getRawOriginal('status') === TableStatus::Completed->value;
+        $played = $table->status === TableStatus::Completed || $table->getRawOriginal('status') === TableStatus::Completed->value;
 
-        if ($wasCompleted && $table->isDirty('campaign_id') && $table->campaign_id === null) {
+        if ($played && $table->isDirty('campaign_id') && $table->campaign_id === null) {
             app(PlayedSessionDirection::class)->beforeLeaving($table->id, (string) $table->getRawOriginal('campaign_id'));
             $table->keeps_direction = true;
         }

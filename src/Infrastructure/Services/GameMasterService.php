@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\GameTables\Infrastructure\Services;
 
+use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use LogicException;
@@ -221,6 +222,7 @@ final readonly class GameMasterService implements GameMasterServiceInterface
                 continue;
             }
 
+            $rowOf = $gmData['id'] ?? null;
             $gmData = $this->withoutTheRecordOfAnother($gmData, $existingIds);
 
             // If GM has an existing ID, update it
@@ -232,6 +234,10 @@ final readonly class GameMasterService implements GameMasterServiceInterface
                 // Create new GM
                 $gameMaster = $this->addToCampaign($campaignId, $gmData, $index, $alsoPlayed);
                 $newIds[] = $gameMaster->id;
+
+                if (is_string($rowOf) && ! isset($gmData['id'])) {
+                    $this->handOverExclusions($campaignId, $rowOf, $gameMaster);
+                }
             }
         }
 
@@ -356,6 +362,38 @@ final readonly class GameMasterService implements GameMasterServiceInterface
     }
 
     /**
+     * Without an account nothing tells for sure a name put right from somebody else, so whoever is written
+     * on the row stays out of the sessions it was out of. Another account is another person: they start afresh.
+     */
+    private function handOverExclusions(string $campaignId, string $fromId, GameMasterModel $to): void
+    {
+        if ($to->user_id !== null || GameMasterModel::query()->whereKey($fromId)->whereNull('user_id')->doesntExist()) {
+            return;
+        }
+
+        $rows = static fn (string $source): QueryBuilder => DB::table('gametables_table_gm')
+            ->where('game_master_id', $fromId)
+            ->where('source', $source)
+            ->where('excluded', true)
+            ->whereIn('game_table_id', GameTableModel::query()->select('id')->where('campaign_id', $campaignId)->toBase());
+
+        // A played session goes on saying whom it was left without, and whoever manages it now is somebody else
+        $played = $rows(GameTableModel::KEPT)->orderBy('game_table_id')->pluck('game_table_id');
+        DB::table('gametables_table_gm')->insert($played->map(static fn (string $tableId): array => [
+            'game_table_id' => $tableId,
+            'game_master_id' => $to->id,
+            'source' => 'inherited',
+            'excluded' => true,
+            'sort_order' => 0,
+            'created_at' => $to->created_at,
+            'updated_at' => $to->created_at,
+        ])->all());
+
+        // Moved, not copied: a row left behind would keep the data of somebody who directs nothing
+        $rows('inherited')->update(['game_master_id' => $to->id]);
+    }
+
+    /**
      * An account in the place of another one, or of somebody without one, or the other way round.
      *
      * @param  array<string, mixed>  $data
@@ -366,9 +404,9 @@ final readonly class GameMasterService implements GameMasterServiceInterface
     }
 
     /**
-     * Without an account only what is written tells a correction from somebody else: the same address, the
-     * same name, or the same first name with no other address, is the same person. The data of an erased
-     * one is not read at all.
+     * Without an account only what is written tells a correction from somebody else. The same address is the
+     * same person. With another address the whole name has to be the same, and without one to compare, the
+     * first name and whichever surnames are written. The data of an erased one is not read at all.
      *
      * @param  array<string, mixed>  $data
      */
@@ -380,16 +418,17 @@ final readonly class GameMasterService implements GameMasterServiceInterface
 
         $plain = static fn (mixed $text): string => Str::lower(Str::ascii(Str::squish(is_string($text) ? $text : '')));
         [$emailBefore, $emailNow] = [$plain($record->email), $plain($data['email'] ?? null)];
-        [$firstBefore, $firstNow] = [$plain($record->first_name), $plain($data['first_name'] ?? null)];
-        $bothWritten = $emailBefore !== '' && $emailNow !== '';
+        [$surnameBefore, $surnameNow] = [$plain($record->last_name), $plain($data['last_name'] ?? null)];
+        $bothHaveEmail = $emailBefore !== '' && $emailNow !== '';
 
-        if ($bothWritten && $emailBefore === $emailNow) {
+        if ($bothHaveEmail && $emailBefore === $emailNow) {
             return false;
         }
 
-        return $bothWritten
-            ? [$firstBefore, $plain($record->last_name)] !== [$firstNow, $plain($data['last_name'] ?? null)]
-            : $firstBefore !== $firstNow;
+        $sameSurname = $surnameBefore === $surnameNow
+            || (! $bothHaveEmail && ($surnameBefore === '' || $surnameNow === ''));
+
+        return ! $sameSurname || $plain($record->first_name) !== $plain($data['first_name'] ?? null);
     }
 
     /**

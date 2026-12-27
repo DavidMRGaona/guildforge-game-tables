@@ -40,6 +40,14 @@ La nueva dirección vale para las sesiones que quedan por jugar. Las sesiones co
 
 Si la dirección estaba mal puesta, marca **Cambiar también las sesiones ya jugadas** antes de guardar. La casilla solo sale si hay sesiones completadas que cambiarían. Las que ya conservaban su dirección de un cambio anterior no se tocan: corrígelas en cada sesión.
 
+Con una **Persona externa**, cambiar su fila puede ser corregir sus datos o poner a otra persona:
+
+- Si el email es el mismo, se toma por una corrección, aunque cambie el nombre, y se ve también en las sesiones ya jugadas. Si es otra persona que usa el mismo email, como el de la asociación, quita la fila y añade una nueva.
+- Si falta algún email, se toma por otra persona cuando cambia el nombre, o cuando los dos apellidos están escritos y son distintos.
+- Si los dos emails están escritos y son distintos, se toma por la misma persona solo si el nombre y los apellidos no cambian.
+
+Quien ocupa la fila de una persona externa sigue excluido de las sesiones de las que estaba excluida. Si va a dirigirlas, desactiva **Excluir de esta mesa** en cada una.
+
 ## Progreso
 
 - **Frecuencia**: **Semanal**, **Quincenal**, **Mensual** o **Irregular**.

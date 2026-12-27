@@ -273,6 +273,17 @@ final class ErasureLocksTest extends ModuleTestCase
         }
     }
 
+    /** Before reading who directs it: the second of two people saving starts from what the first one left */
+    public function test_saving_the_direction_waits_for_the_campaign_even_when_nothing_changes(): void
+    {
+        $campaign = $this->makeCampaign();
+        $save = fn () => $this->app->make(GameMasterServiceInterface::class)->syncCampaignGameMasters($campaign->id, []);
+
+        $this->whileSomebodyChanges($campaign, fn () => $this->assertWaitsFor('from "gametables_campaigns"', $save));
+
+        $this->assertSame(['gametables_campaigns'], $this->rowsTakenBy($save));
+    }
+
     public function test_deleting_a_campaign_takes_it_with_the_lock_it_needs_and_then_what_was_played(): void
     {
         $campaign = $this->makeCampaign();

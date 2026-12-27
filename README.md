@@ -421,13 +421,18 @@ Los correos a la dirección respetan el interruptor **Notificar por email** de c
 Una sesión sigue la dirección de su campaña hasta que se juega. Justo antes de cambiar esa dirección, o de borrar la campaña, sus sesiones **completadas** que aún la siguen guardan a quien la dirigía (#417). Las que quedan por jugar, y las que están en curso, siguen la nueva. Lo hace todo `PlayedSessionDirection`, en la misma transacción que el cambio.
 
 - **Qué se guarda**: el enlace a la ficha de dirección, en `gametables_table_gm` con `source = kept`, y la marca `keeps_direction` en la sesión. Nunca una copia del nombre ni del contacto. La marca hace falta también cuando la campaña no tenía a nadie: dice que la sesión ya no hereda.
-- **Qué es cambiar la dirección**: añadir a alguien, quitarlo o poner a otra persona en su fila. No lo es cambiar el orden, el papel, el título o si se enseña el nombre: eso sale igual en todas partes. En un director sin cuenta, si coincide el email o el nombre es una corrección. Si no coincide ninguno de los dos, es otra persona.
+- **Qué es cambiar la dirección**: añadir a alguien, quitarlo o poner a otra persona en su fila. No lo es cambiar el orden, el papel, el título o si se enseña el nombre: eso sale igual en todas partes. En un director sin cuenta decide lo que está escrito, sin mirar mayúsculas, acentos ni espacios:
+  - Mismo email: es la misma persona, aunque cambie el nombre.
+  - Dos emails distintos: es la misma solo si coinciden el nombre y los apellidos.
+  - Falta algún email: es la misma si coincide el nombre y los apellidos no se contradicen. Un apellido sin escribir no contradice a nadie.
+- **Quien ocupa la fila de un director sin cuenta** hereda sus exclusiones, porque sin cuenta no se sabe si es otra persona o una errata corregida. Otra cuenta es otra persona seguro y no hereda ninguna.
 - **Poner a otra persona en una fila** nunca escribe sobre la ficha de la primera, que comparten todas sus mesas y campañas: la nueva persona tiene la suya. `GameMasterService::update()` rechaza un cambio de cuenta.
 - **Si la dirección estaba mal puesta**: la casilla **Cambiar también las sesiones ya jugadas** del formulario de la campaña, desmarcada en cada guardado. Con ella, las completadas que aún siguen a la campaña toman la nueva dirección. Las que guardaron la suya en un cambio anterior no se tocan y se corrigen en su formulario, excluyendo a quien sobra y añadiendo a quien falta. La dirección de una campaña solo se cambia en el panel, así que en la web no hay casilla.
-- **Excluidos y directores propios**: quien estaba excluido de la sesión sigue excluido, y un director propio sigue siéndolo. Nadie sale dos veces por la misma ficha.
+- **Excluidos y directores propios**: quien estaba excluido de la sesión sigue excluido, y un director propio sigue siéndolo. Nadie sale dos veces por la misma ficha. Con dos fichas, de director principal y de co-director, una persona sí puede salir dos veces, como antes.
+- **En el formulario de la sesión**, las filas que vienen de la campaña no tienen papelera: se excluyen.
 - **Reabrir una sesión completada**: la aplicación no lo permite. Si algo lo hiciera, lo que guardó un cambio de dirección se queda, y la que seguía a la campaña la sigue siguiendo.
 - **Borrar la campaña y guardar la dirección** van en la misma transacción. Al borrar del todo la cuenta de quien la creó, solo si quien la borra usa una.
-- **Una sesión completada que sale de su campaña** guarda la dirección. Si se mueve a otra campaña, sigue a la nueva, salvo que ya guardara la suya.
+- **Una sesión completada que sale de su campaña** guarda la dirección, también si se completa en el mismo guardado. Si se mueve a otra campaña, sigue a la nueva, salvo que ya guardara la suya.
 
 **Constar no es gestionar.** Son dos reglas de `GameTableModel`, y cada lectura usa la suya:
 

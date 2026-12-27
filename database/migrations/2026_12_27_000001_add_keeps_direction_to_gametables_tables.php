@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
@@ -19,6 +20,11 @@ return new class extends Migration
 
     public function down(): void
     {
+        // Without the column nothing tells a kept row from whoever directs the campaign: they would come
+        // back as directors too many. Whoever was left out stays out
+        DB::table('gametables_table_gm')->where('source', 'kept')->where('excluded', false)->delete();
+        DB::table('gametables_table_gm')->where('source', 'kept')->update(['source' => 'inherited']);
+
         Schema::table('gametables_tables', function (Blueprint $table): void {
             $table->dropColumn('keeps_direction');
         });

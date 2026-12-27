@@ -74,7 +74,8 @@ final readonly class PlayedSessionDirection
     public function beforeLeaving(string $sessionId, string $campaignId): void
     {
         DB::transaction(function () use ($sessionId, $campaignId): void {
-            $this->keep($this->following($campaignId)->whereKey($sessionId), $campaignId);
+            // Whatever its status there: the save may be completing it as well
+            $this->keep(GameTableModel::query()->whereKey($sessionId)->where('campaign_id', $campaignId)->where('keeps_direction', false), $campaignId);
         });
     }
 

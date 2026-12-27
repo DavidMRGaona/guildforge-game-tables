@@ -39,7 +39,7 @@ Para que la mesa deje de ser una sesión, vacía **Campaña**. El **Tipo de mesa
 
 Los directores de la campaña salen en **Dirección** con "(heredado)" y el aviso **Heredado de la campaña**. Sus datos no se cambian aquí, sino en la campaña. Si alguno no va a estar en esta sesión, activa **Excluir de esta mesa**: seguirá en la campaña, pero no en esta mesa, y su nombre pasa a llevar "(excluido)". También puedes añadir directores solo para esta sesión con **Añadir director de juego**.
 
-Si la dirección de la campaña cambia, las sesiones completadas conservan a quien la dirigía entonces, con "(dirigía la campaña)". Para corregir una, activa **Excluir de esta mesa** en quien no la dirigió y añade a quien sí. Si esa persona no quiere que salga su nombre, desactiva **Nombre visible públicamente**: se oculta en todas sus mesas.
+Si la dirección de la campaña cambia, las sesiones completadas conservan a quien la dirigía entonces, con "(dirigía la campaña)". Para corregir una, activa **Excluir de esta mesa** en quien no la dirigió y añade a quien sí. A quien añades lo haces director de esa sesión: además de salir en ella, la gestiona, recibe sus avisos y ve la información para los inscritos. Si esa persona no quiere que salga su nombre, desactiva **Nombre visible públicamente**: se oculta en todas sus mesas.
 
 En una sesión no sale **El director gestiona las inscripciones**: sus inscritos se gestionan desde el panel, y la plantilla la lleva la dirección de la campaña.
 

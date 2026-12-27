@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\GameTables\Filament\Forms\Components;
 
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
+use Filament\Actions\Action;
 use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
@@ -19,7 +20,9 @@ use Filament\Schemas\Components\Text;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Support\Enums\FontWeight;
 use Filament\Support\Icons\Heroicon;
+use Illuminate\Database\Eloquent\Builder;
 use Modules\GameTables\Domain\Enums\GameMasterRole;
+use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\CampaignModel;
 
 final class GameMasterRepeater
 {
@@ -60,11 +63,34 @@ final class GameMasterRepeater
             ->label(__('game-tables::messages.fields.game_masters'))
             ->addActionLabel(__('game-tables::messages.actions.add_game_master'))
             ->schema(self::getSchemaForTable())
+            // Taking off a row that comes from the campaign would change nothing: they are left out instead
+            ->deleteAction(static fn (Action $action): Action => $action->visible(
+                static fn (array $arguments, Repeater $component): bool => $component->isDeletable()
+                    && ! self::comesFromTheCampaign($component->getRawState()[$arguments['item'] ?? ''] ?? [], $component->makeGetUtility()('campaign_id')),
+            ))
             ->defaultItems(0)
             ->minItems($minItems)
             ->collapsible()
             ->itemLabel(fn (array $state): string => self::getItemLabelForTable($state))
             ->columnSpanFull();
+    }
+
+    /**
+     * Whoever the session keeps, or directs the campaign chosen on the form now.
+     *
+     * @param  array<string, mixed>  $row
+     */
+    private static function comesFromTheCampaign(array $row, mixed $campaignId): bool
+    {
+        if (empty($row['is_inherited'])) {
+            return false;
+        }
+
+        return ! empty($row['is_kept'])
+            || (is_string($campaignId) && CampaignModel::query()
+                ->whereKey($campaignId)
+                ->whereHas('gameMasters', static fn (Builder $director): Builder => $director->whereKey($row['id'] ?? null))
+                ->exists());
     }
 
     /**

@@ -7,6 +7,7 @@ namespace Modules\GameTables\Tests\Integration\Services;
 use App\Application\Calendar\DTOs\CalendarEntryDTO;
 use App\Application\Calendar\Services\PersonalCalendarServiceInterface;
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
+use LogicException;
 use Modules\GameTables\Application\Services\FrontendCreationServiceInterface;
 use Modules\GameTables\Application\Services\GameMasterServiceInterface;
 use Modules\GameTables\Application\Services\NotificationRecipientResolverInterface;
@@ -20,8 +21,10 @@ use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\GameMasterMode
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\GameTableModel;
 use Modules\GameTables\Infrastructure\Surveys\CampaignSessionSurveySubjectSource;
 use Modules\GameTables\Tests\Support\BuildsTablesAndCampaigns;
+use PHPUnit\Framework\Attributes\DataProvider;
 use RuntimeException;
 use Tests\Support\Modules\ModuleTestCase;
+use ValueError;
 
 /**
  * A session already played keeps whoever directed it when its campaign changes hands (game-tables#417),
@@ -136,6 +139,72 @@ final class PlayedSessionDirectionTest extends ModuleTestCase
         $this->assertSame(['Smith'], $this->lastNames($this->sessionOf(['status' => 'scheduled'])));
     }
 
+    /**
+     * @return iterable<string, array{array<string, string|null>, array<string, string|null>, bool}>
+     */
+    public static function whoIsWho(): iterable
+    {
+        $ana = ['first_name' => 'Ana', 'last_name' => 'Ruiz', 'email' => null];
+
+        yield 'another surname' => [$ana, ['last_name' => 'Gil'], true];
+        yield 'another surname, the first one with an address' => [[...$ana, 'email' => 'ana@example.test'], ['last_name' => 'Gil', 'email' => null], true];
+        yield 'another name' => [$ana, ['first_name' => 'Eva'], true];
+        yield 'another name and address' => [[...$ana, 'email' => 'ana@example.test'], ['first_name' => 'Eva', 'email' => 'eva@example.test'], true];
+        yield 'another surname and address' => [[...$ana, 'email' => 'ana@example.test'], ['last_name' => 'Gil', 'email' => 'gil@example.test'], true];
+        yield 'capitals, accents and spaces' => [['first_name' => 'José  María', 'last_name' => 'Núñez', 'email' => null], ['first_name' => ' jose maria', 'last_name' => 'NUNEZ '], false];
+        yield 'the surname added' => [[...$ana, 'last_name' => null], ['last_name' => 'Ruiz'], false];
+        yield 'the surname taken off' => [$ana, ['last_name' => null], false];
+        yield 'the address added' => [$ana, ['email' => 'ana@example.test'], false];
+        yield 'another address' => [[...$ana, 'email' => 'ana@example.test'], ['email' => 'ruiz@example.test'], false];
+        yield 'another name with the same address' => [[...$ana, 'email' => 'ana@example.test'], ['first_name' => 'Anna', 'last_name' => 'Ruíz Gil', 'email' => ' ANA@example.test'], false];
+    }
+
+    /**
+     * @param  array<string, string|null>  $before
+     * @param  array<string, string|null>  $changes
+     */
+    #[DataProvider('whoIsWho')]
+    public function test_without_an_account_what_is_written_tells_a_correction_from_somebody_else(array $before, array $changes, bool $isSomebodyElse): void
+    {
+        $director = $this->makeDirector($before);
+        $this->campaign->gameMasters()->sync([$director->id => ['sort_order' => 0]]);
+        $played = $this->played();
+
+        $this->sync([$this->row($director, $changes)]);
+
+        $this->assertSame($isSomebodyElse, $played->refresh()->keeps_direction);
+        $this->assertSame([$director->id], $played->effective_game_masters->modelKeys());
+        $this->assertSame($isSomebodyElse, $this->campaign->gameMasters()->sole()->id !== $director->id);
+    }
+
+    /** Taken for somebody else or not, whoever has no account stays out of what their row was out of */
+    public function test_whoever_takes_the_row_of_an_external_director_stays_out_of_the_same_sessions(): void
+    {
+        $anna = $this->makeDirector(['first_name' => 'Anna']);
+        $this->campaign->gameMasters()->sync([$anna->id => ['sort_order' => 0]]);
+        [$out, $in, $played] = [$this->sessionOf(['status' => 'scheduled']), $this->sessionOf(['status' => 'scheduled']), $this->played()];
+        $this->service->excludeFromTable($out->id, $anna->id);
+        $this->service->excludeFromTable($played->id, $anna->id);
+
+        $this->sync([$this->row($anna, ['first_name' => 'Ana'])]);
+
+        $ana = $this->campaign->gameMasters()->sole();
+        $this->assertNotSame($anna->id, $ana->id);
+        $this->assertTrue($this->service->isExcluded($out->id, $ana->id));
+        $this->assertSame([[], [$ana->id], []], array_map(static fn (GameTableModel $table): array => $table->refresh()->effective_game_masters->modelKeys(), [$out, $in, $played]));
+        $this->assertSame([], $played->managingGameMasters()->modelKeys());
+    }
+
+    public function test_another_account_is_in_every_session_of_the_campaign(): void
+    {
+        $session = $this->sessionOf(['status' => 'scheduled']);
+        $this->service->excludeFromTable($session->id, $this->ofAna->id);
+
+        $this->sync([$this->row($this->ofAna, ['user_id' => $this->luis->id])]);
+
+        $this->assertDirectedBy([$this->luis], $session);
+    }
+
     public function test_saving_the_same_direction_or_its_details_changes_nothing(): void
     {
         $played = $this->played();
@@ -241,6 +310,63 @@ final class PlayedSessionDirectionTest extends ModuleTestCase
         $this->assertSame($own->id, $played->load('gameMasters', 'campaign.gameMasters')->loadedMainGameMaster()?->id);
     }
 
+    /** One brought back before had an order of its own, which nobody chose */
+    public function test_the_ones_kept_follow_the_order_of_the_campaign(): void
+    {
+        [$first, $second] = [$this->makeDirector(['first_name' => 'Eva']), $this->makeDirector(['first_name' => 'Jane'])];
+        $this->campaign->gameMasters()->sync([$first->id => ['sort_order' => 0], $second->id => ['sort_order' => 1], $this->ofAna->id => ['sort_order' => 2]]);
+        $played = $this->played();
+        $played->gameMasters()->attach($this->ofAna->id, ['source' => 'inherited', 'excluded' => false, 'sort_order' => -1]);
+
+        $this->sync([]);
+
+        $this->assertSame([$first->id, $second->id, $this->ofAna->id], $played->refresh()->effective_game_masters->modelKeys());
+    }
+
+    /** Its own directors are added by hand, and manage it whatever becomes of the campaign */
+    public function test_a_director_of_the_session_who_directs_the_campaign_too_is_still_its_own(): void
+    {
+        $played = $this->played();
+        $played->gameMasters()->attach($this->ofAna->id, ['source' => 'local', 'excluded' => false, 'sort_order' => 3]);
+
+        $this->replaceAnaWithLuis();
+
+        $row = $played->gameMasters()->sole()->getRelation('pivot');
+        $this->assertSame(['local', 3], [$row->getAttribute('source'), (int) $row->getAttribute('sort_order')]);
+        $this->assertDirectedBy([$this->ana], $played);
+        $this->assertTrue($this->app->make(TableDirectionInterface::class)->isDirector($played->id, (string) $this->ana->id));
+    }
+
+    public function test_a_change_that_fails_halfway_changes_nothing(): void
+    {
+        $played = $this->played();
+
+        try {
+            $this->sync([['user_id' => $this->luis->id, 'role' => 'main'], ['first_name' => 'Eva', 'role' => 'nobody']]);
+            $this->fail('It was saved');
+        } catch (ValueError) {
+            $this->assertSame([$this->ofAna->id], $this->campaign->gameMasters()->pluck('gametables_game_masters.id')->all());
+        }
+
+        $this->assertFalse($played->refresh()->keeps_direction);
+        $this->assertSame(0, GameMasterModel::query()->where('user_id', $this->luis->id)->count());
+    }
+
+    public function test_the_record_of_a_director_never_becomes_the_one_of_another_account(): void
+    {
+        foreach ([(string) $this->luis->id, null] as $userId) {
+            try {
+                $this->service->update($this->ofAna->id, ['user_id' => $userId, 'custom_title' => 'Narradora']);
+                $this->fail('It was handed over');
+            } catch (LogicException) {
+                $this->assertSame([(string) $this->ana->id, null], [$this->ofAna->refresh()->user_id, $this->ofAna->custom_title]);
+            }
+        }
+
+        $this->service->update($this->ofAna->id, ['user_id' => (string) $this->ana->id, 'custom_title' => 'Narradora']);
+        $this->assertSame('Narradora', $this->ofAna->refresh()->custom_title);
+    }
+
     public function test_deleting_the_campaign_keeps_who_directed_what_was_played(): void
     {
         $played = $this->played();
@@ -272,6 +398,26 @@ final class PlayedSessionDirectionTest extends ModuleTestCase
         $played->update(['campaign_id' => null]);
 
         $this->assertDirectedBy([$this->ana], $played);
+    }
+
+    public function test_so_does_completing_it_and_taking_it_out_at_once(): void
+    {
+        $session = $this->sessionOf(['status' => 'in_progress']);
+
+        $session->update(['status' => 'completed', 'campaign_id' => null]);
+
+        $this->assertTrue($session->refresh()->keeps_direction);
+        $this->assertDirectedBy([$this->ana], $session);
+    }
+
+    public function test_one_still_to_be_played_leaves_without_them(): void
+    {
+        $session = $this->sessionOf(['status' => 'scheduled']);
+
+        $session->update(['campaign_id' => null]);
+
+        $this->assertFalse($session->refresh()->keeps_direction);
+        $this->assertDirectedBy([], $session);
     }
 
     public function test_a_played_session_moved_to_another_campaign_follows_it_unless_it_kept_its_own(): void
