@@ -531,7 +531,7 @@ Los invitados (inscripción sin cuenta y cancelación con el enlace del correo),
 
 Los grupos son los del core (core ≥ 3.43): el módulo no crea grupos propios. **Campañas** es una entrada hija de **Mesas** y sale debajo al abrir una de las dos.
 
-Widget del dashboard: `PendingModerationWidget` (mesas y campañas pendientes de revisión; solo se muestra si hay alguna).
+Widget del dashboard: `PendingModerationWidget` (mesas y campañas pendientes de revisión). El escritorio solo lo muestra si hay alguna. Con él ya abierto, las peticiones siguientes comprueban solo el permiso de moderar: si alguien modera lo último entretanto, la tabla queda vacía.
 
 ## Web pública
 
