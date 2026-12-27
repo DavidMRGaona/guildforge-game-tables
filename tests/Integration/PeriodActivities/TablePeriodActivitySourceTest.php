@@ -17,6 +17,7 @@ use App\Domain\PersonalData\ValueObjects\PersonalDataSubject;
 use App\Infrastructure\Persistence\Eloquent\Models\EventModel;
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
 use DateTimeImmutable;
+use Modules\GameTables\Domain\Enums\TableType;
 use Modules\GameTables\Infrastructure\PeriodActivities\TablePeriodActivitySource;
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\GameTableModel;
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\ParticipantModel;
@@ -233,6 +234,44 @@ final class TablePeriodActivitySourceTest extends PeriodActivitySourceTestCase
         $this->assertSame([0, 1], [$after->volunteers->guests, $after->volunteers->unidentified]);
     }
 
+    /**
+     * Somebody ran it, and nobody wrote down who: a report would tell a 0 as a fact. No type of table says
+     * that nobody runs it.
+     */
+    #[DataProvider('tableTypes')]
+    public function test_who_ran_a_table_with_no_director_written_down_is_not_known(string $type): void
+    {
+        $this->makeParticipant($this->table(['table_type' => $type, 'status' => 'completed']), ['user_id' => $this->account()->id]);
+
+        $this->assertNull($this->only()->volunteers);
+        $activity = $this->onlyReadByTheCore();
+        $this->assertNull($activity->volunteers);
+        $this->assertSame(1, $activity->attendance->people?->count());
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function tableTypes(): iterable
+    {
+        foreach (TableType::cases() as $type) {
+            yield $type->value => [$type->value];
+        }
+    }
+
+    /** Taking the only director away tells who did not run it, never that nobody did */
+    public function test_who_ran_a_table_is_not_known_once_its_only_director_is_taken_away(): void
+    {
+        $director = $this->makeDirector(['user_id' => $this->account()->id]);
+        $table = $this->table();
+        $this->directTable($director, $table);
+        $this->assertSame(1, $this->only()->volunteers?->count());
+
+        $table->gameMasters()->detach($director->id);
+
+        $this->assertNull($this->only()->volunteers);
+    }
+
     /** Only a figure is ever shown, so whoever hides their name counts, and whoever has no account */
     public function test_whoever_runs_the_table_volunteers_even_with_a_hidden_name_or_no_account(): void
     {
@@ -349,7 +388,7 @@ final class TablePeriodActivitySourceTest extends PeriodActivitySourceTestCase
 
         $this->assertPeople([$ana], 0, $ran->volunteers);
         $this->assertPeople([], 0, $ran->attendance->people);
-        $this->assertPeople([], 0, $played->volunteers);
+        $this->assertNull($played->volunteers);
         $this->assertPeople([$ana], 0, $played->attendance->people);
     }
 

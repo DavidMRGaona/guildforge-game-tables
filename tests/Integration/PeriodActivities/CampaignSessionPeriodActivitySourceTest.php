@@ -151,6 +151,33 @@ final class CampaignSessionPeriodActivitySourceTest extends PeriodActivitySource
         $this->assertPeople([$inherited, $hidden, $own], 1, $this->only()->volunteers);
     }
 
+    /** Neither on the session nor on its campaign: never a 0, which a report would tell as a fact */
+    public function test_who_ran_a_session_with_no_director_written_down_is_not_known(): void
+    {
+        $this->makeParticipant($this->campaignSession($this->makeCampaign(), ['status' => 'completed']), ['user_id' => $this->account()->id]);
+
+        $this->assertNull($this->only()->volunteers);
+        $activity = $this->onlyReadByTheCore();
+        $this->assertNull($activity->volunteers);
+        $this->assertSame(1, $activity->attendance->people?->count());
+    }
+
+    /** Leaving the campaign's director out tells who did not run that session, never that nobody did */
+    public function test_who_ran_a_session_is_not_known_when_everybody_who_directs_the_campaign_is_left_out(): void
+    {
+        $director = $this->makeDirector(['user_id' => $this->account()->id]);
+        $campaign = $this->makeCampaign();
+        $this->directCampaign($director, $campaign);
+        $withoutThem = $this->campaignSession($campaign, ['starts_at' => $this->at('2026-05-16 10:00')]);
+        $this->campaignSession($campaign, ['starts_at' => $this->at('2026-05-16 17:00')]);
+        $withoutThem->gameMasters()->attach($director->id, ['source' => 'inherited', 'excluded' => true, 'sort_order' => 0]);
+
+        [$leftOut, $inherited] = $this->periodActivitySource()->activities($this->year());
+
+        $this->assertNull($leftOut->volunteers);
+        $this->assertSame(1, $inherited->volunteers?->count());
+    }
+
     /** Main director of the campaign and co-director of the session, say */
     public function test_a_deleted_account_that_ran_the_campaign_and_the_session_volunteers_once(): void
     {
