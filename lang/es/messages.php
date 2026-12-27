@@ -746,7 +746,7 @@ return [
     */
     'cookies' => [
         'guest_registrations' => [
-            'purpose' => 'Recuerda en qué mesas te has inscrito como invitado desde este navegador, para avisarte si intentas inscribirte otra vez.',
+            'purpose' => 'Recuerda en qué mesas hay una inscripción como invitado desde este navegador, para avisar si se intenta repetir.',
             'duration' => '90 días',
         ],
     ],
