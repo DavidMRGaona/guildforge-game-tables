@@ -95,7 +95,7 @@ final class GameMasterRepeater
         $label = self::getItemLabel($state);
 
         if (! empty($state['is_inherited'])) {
-            $label .= ' '.__('game-tables::messages.fields.inherited_badge');
+            $label .= ' '.__(empty($state['is_kept']) ? 'game-tables::messages.fields.inherited_badge' : 'game-tables::messages.fields.kept_badge');
         }
 
         if (! empty($state['excluded'])) {
@@ -212,6 +212,7 @@ final class GameMasterRepeater
         return [
             Hidden::make('id'),
             Hidden::make('is_inherited'),
+            Hidden::make('is_kept'),
             Hidden::make('is_anonymized'),
             self::anonymizedNotice(),
 
@@ -220,7 +221,7 @@ final class GameMasterRepeater
                 Icon::make(Heroicon::OutlinedInformationCircle)
                     ->color('primary')
                     ->grow(false),
-                Text::make(__('game-tables::messages.fields.inherited_from_campaign'))
+                Text::make(fn (Get $get): string => __($get('is_kept') ? 'game-tables::messages.fields.kept_from_campaign' : 'game-tables::messages.fields.inherited_from_campaign'))
                     ->color('primary')
                     ->weight(FontWeight::Medium),
             ])
@@ -230,7 +231,7 @@ final class GameMasterRepeater
             // Exclude toggle for inherited GMs
             Toggle::make('excluded')
                 ->label(__('game-tables::messages.fields.exclude_from_table'))
-                ->helperText(__('game-tables::messages.fields.exclude_from_table_help'))
+                ->helperText(fn (Get $get): string => __($get('is_kept') ? 'game-tables::messages.fields.exclude_kept_help' : 'game-tables::messages.fields.exclude_from_table_help'))
                 ->visible(fn (Get $get): bool => (bool) $get('is_inherited'))
                 ->live(),
 

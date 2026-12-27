@@ -249,6 +249,7 @@ use Modules\GameTables\Infrastructure\Services\LockedAccountPresence;
 use Modules\GameTables\Infrastructure\Services\NotificationRecipientResolver;
 use Modules\GameTables\Infrastructure\Services\ParticipantActorContext;
 use Modules\GameTables\Infrastructure\Services\ParticipantInformationService;
+use Modules\GameTables\Infrastructure\Services\PlayedSessionDirection;
 use Modules\GameTables\Infrastructure\Services\ProfileActivityQuery;
 use Modules\GameTables\Infrastructure\Services\ProfileCampaignInvitationsDataProvider;
 use Modules\GameTables\Infrastructure\Services\ProfileCreatedCampaignsDataProvider;
@@ -875,6 +876,9 @@ final class GameTablesServiceProvider extends ModuleServiceProvider
 
         // Notification centre and mail mutes (core contract): a deleted table or campaign is forgotten
         ForgetsDeletedSubjects::register();
+
+        // The campaigns of an account deleted for good go with it: what was played keeps its directors (game-tables#417)
+        PlayedSessionDirection::register();
 
         // An account deleted for good leaves its director's records erased and marked (game-tables#421)
         ForgetsDirectorsOfDeletedAccounts::register();

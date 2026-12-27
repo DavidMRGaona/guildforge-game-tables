@@ -168,7 +168,7 @@ final class CreationsPersonalDataSourceTest extends PersonalDataSourceTestCase
                 'game_system_id' => $link, 'campaign_id' => $link, 'event_id' => $link, 'created_by' => 'The person themselves',
                 'slug' => 'The title again', 'image_public_id' => 'A picture of the table, in the media library',
                 'notification_email' => 'Handed over to whoever it belongs to, found by the address',
-                'published_at' => $internal, 'updated_at' => $internal, 'cancelled_at' => $internal, 'rescheduled_at' => $internal,
+                'published_at' => $internal, 'updated_at' => $internal, 'cancelled_at' => $internal, 'rescheduled_at' => $internal, 'keeps_direction' => $internal,
                 'is_published' => 'Handed over as «published»', 'frontend_creation_status' => $internal,
                 ...array_fill_keys(['duration_minutes', 'table_type', 'table_format', 'min_players', 'max_players', 'max_spectators', 'minimum_age', 'language', 'genres', 'tone', 'experience_level', 'character_creation', 'safety_tools', 'registration_type', 'members_early_access_days', 'registration_opens_at', 'registration_closes_at', 'auto_confirm', 'accepts_registrations_in_progress', 'delegates_registrations'], $setting),
             ],

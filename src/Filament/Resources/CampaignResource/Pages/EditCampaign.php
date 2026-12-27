@@ -100,6 +100,8 @@ final class EditCampaign extends EditRecord
     {
         $this->showParticipantInformation();
         $this->showErasableTexts();
+        // It was for that save alone
+        $this->data[CampaignResource::CORRECT_PLAYED_SESSIONS] = false;
     }
 
     /**
@@ -109,7 +111,8 @@ final class EditCampaign extends EditRecord
     {
         // Extract game masters data before saving
         $gameMastersData = $data['gameMasters'] ?? [];
-        unset($data['gameMasters']);
+        $alsoPlayed = (bool) ($data[CampaignResource::CORRECT_PLAYED_SESSIONS] ?? false);
+        unset($data['gameMasters'], $data[CampaignResource::CORRECT_PLAYED_SESSIONS]);
 
         // Update the record
         $record->update($data);
@@ -117,7 +120,7 @@ final class EditCampaign extends EditRecord
         // Sync game masters using the service
         /** @var GameMasterServiceInterface $gameMasterService */
         $gameMasterService = app(GameMasterServiceInterface::class);
-        $gameMasterService->syncCampaignGameMasters((string) $record->getKey(), $gameMastersData);
+        $gameMasterService->syncCampaignGameMasters((string) $record->getKey(), $gameMastersData, $alsoPlayed);
 
         return $record;
     }

@@ -110,7 +110,7 @@ final readonly class GameTableLinkableRecordSource implements FindsLinkableRecor
             ->where('gametables_tables.status', '!=', TableStatus::Completed->value)
             ->where(fn (Builder $mine) => $mine
                 ->where('gametables_tables.created_by', $userId)
-                ->orWhere(fn (Builder $directed) => $directed->directedBy($userId)));
+                ->orWhere(fn (Builder $directed) => $directed->managedBy($userId)));
         $now = now();
 
         // Started ones are few: those that may still be running are read, and the end is worked

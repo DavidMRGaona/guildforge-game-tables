@@ -13,7 +13,9 @@ use App\Domain\PeriodActivities\PeriodActivityKind;
 use App\Infrastructure\Persistence\Eloquent\Models\EventModel;
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
 use DateTimeImmutable;
+use Modules\GameTables\Application\Services\GameMasterServiceInterface;
 use Modules\GameTables\Infrastructure\PeriodActivities\CampaignSessionPeriodActivitySource;
+use Modules\GameTables\Infrastructure\PeriodActivities\TablePeriodActivitySource;
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\CampaignModel;
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\GameTableModel;
 use Modules\GameTables\Tests\Support\BuildsTablesAndCampaigns;
@@ -209,6 +211,32 @@ final class CampaignSessionPeriodActivitySourceTest extends PeriodActivitySource
 
         $this->assertPeople([$director], 0, $activity->volunteers);
         $this->assertPeople([$excluded, $player], 0, $activity->attendance->people);
+    }
+
+    /** What a report of a past year reads is the same whoever directs the campaign later (game-tables#417) */
+    public function test_a_played_session_keeps_its_figures_when_the_campaign_changes_hands_or_goes(): void
+    {
+        [$before, $after] = [$this->account(), $this->account()];
+        $campaign = $this->makeCampaign();
+        $director = $this->makeDirector(['user_id' => $before->id]);
+        $this->directCampaign($director, $campaign);
+        $session = $this->campaignSession($campaign, ['status' => 'completed']);
+        // Whoever directs it later played it
+        $this->makeParticipant($session, ['user_id' => $after->id]);
+
+        $this->app->make(GameMasterServiceInterface::class)->syncCampaignGameMasters($campaign->id, [['id' => $director->id, 'user_id' => $after->id, 'role' => 'main']]);
+
+        $activity = $this->only();
+        $this->assertPeople([$before], 0, $activity->volunteers);
+        $this->assertPeople([$after], 0, $activity->attendance->people);
+
+        $campaign->delete();
+        $onItsOwn = $this->app->make(TablePeriodActivitySource::class)->activities($this->year());
+        $this->assertSame([$session->id], array_column($onItsOwn, 'id'));
+        $this->assertPeople([$before], 0, $onItsOwn[0]->volunteers);
+
+        $before->forceDelete();
+        $this->assertPeople([], 0, $this->app->make(TablePeriodActivitySource::class)->activities($this->year())[0]->volunteers, unidentified: 1);
     }
 
     public function test_each_session_counts_its_own_players(): void

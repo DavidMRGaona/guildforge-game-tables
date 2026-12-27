@@ -40,16 +40,15 @@ use WeakMap;
  * - a registration on a completed table that makes or made somebody a confirmed player with an
  *   account (confirmed, cancelled, removed, handed to an account);
  * - the direction of a completed table (GameMasterService), of a completed campaign and of its
- *   completed sessions, which inherit it; a game master linked to another account, showing or
- *   hiding their name, or deleted;
+ *   completed sessions that still follow it (one that keeps its own stays the same); a game master
+ *   linked to another account, showing or hiding their name, or deleted;
  * - a campaign saved while completed, or that stops being completed, when its status,
  *   publication, creator or game system changed; publishing or unpublishing it also for its
  *   completed sessions (they count only with it);
  * - the roster of a completed campaign (added, removed, left, join request or invitation accepted);
- * - deleting a completed table or campaign (and the sessions a deleted campaign leaves on their
- *   own), or an account for good (its tables, campaigns, registrations and roster places go with
- *   it through the foreign keys, and the sessions of the campaigns it created are left on their
- *   own);
+ * - deleting a completed table or campaign (and the sessions left on their own by a campaign that
+ *   was not published, which start to count), or an account for good (its tables, campaigns,
+ *   registrations and roster places go with it through the foreign keys);
  * - a game system renamed, since facts carry its name (one in use cannot be deleted: the foreign
  *   keys of tables and campaigns restrict it).
  *
@@ -133,10 +132,10 @@ final class AnnouncesActivityChanges
             }
         });
         // Deleting a campaign leaves its sessions as tables on their own (`set null`, no model
-        // event), without the direction they inherited: read before the delete
+        // event): read before the delete
         CampaignModel::deleting(static function (CampaignModel $campaign): void {
             self::remember($campaign, [
-                'sessions' => self::completedSessionsOf([(string) $campaign->getKey()]),
+                'sessions' => self::sessionsFreedFrom(CampaignModel::query()->whereKey($campaign->getKey())),
                 'campaigns' => $campaign->status === CampaignStatus::Completed ? [(string) $campaign->getKey()] : [],
             ]);
         });
@@ -186,7 +185,7 @@ final class AnnouncesActivityChanges
     private static function campaignDirectionChanged(string $campaignId): void
     {
         self::completedCampaigns([$campaignId]);
-        self::sessions(self::completedSessionsOf([$campaignId]));
+        self::sessions(self::sessionsFollowing([$campaignId]));
     }
 
     /**
@@ -253,7 +252,7 @@ final class AnnouncesActivityChanges
                 ...self::ids(GameTableModel::query()
                     ->where('status', TableStatus::Completed->value)
                     ->whereHas('gameMasters', static fn (Builder $query): Builder => $query->whereKey($gameMasterId))),
-                ...self::completedSessionsOf($campaigns),
+                ...self::sessionsFollowing($campaigns),
             ])),
             'campaigns' => self::ids(CampaignModel::query()->whereKey($campaigns)->where('status', CampaignStatus::Completed->value)),
         ];
@@ -274,8 +273,7 @@ final class AnnouncesActivityChanges
 
     /**
      * Completed sessions and campaigns an account created, played, ran or was on the roster of,
-     * and the completed sessions of the campaigns it created: they go with it at database level
-     * and leave their sessions on their own.
+     * and the completed sessions the campaigns it created leave on their own (sessionsFreedFrom()).
      *
      * @return array{sessions: list<string>, campaigns: list<string>}
      */
@@ -289,7 +287,7 @@ final class AnnouncesActivityChanges
                 ...self::ids($completedTables()->where('created_by', $userId)),
                 ...self::ids($completedTables()->whereHas('participants', static fn (Builder $query): Builder => $query->where('user_id', $userId))),
                 ...self::ids($completedTables()->directedBy($userId)),
-                ...self::completedSessionsOf(self::ids(CampaignModel::query()->where('created_by', $userId))),
+                ...self::sessionsFreedFrom(CampaignModel::query()->where('created_by', $userId)),
             ])),
             'campaigns' => array_values(array_unique([
                 ...self::ids($completedCampaigns()->where('created_by', $userId)),
@@ -308,6 +306,29 @@ final class AnnouncesActivityChanges
         return $campaignIds === [] ? [] : self::ids(GameTableModel::query()
             ->whereIn('campaign_id', $campaignIds)
             ->where('status', TableStatus::Completed->value));
+    }
+
+    /**
+     * The completed ones whose direction is the campaign's of now.
+     *
+     * @param  list<string>  $campaignIds
+     * @return list<string>
+     */
+    private static function sessionsFollowing(array $campaignIds): array
+    {
+        return $campaignIds === [] ? [] : self::ids(GameTableModel::query()->followingWhenPlayed()->whereIn('campaign_id', $campaignIds));
+    }
+
+    /**
+     * The completed sessions that start to count once these campaigns are gone. Those of a published one
+     * counted already, and keep whoever directed them: nothing about them changes.
+     *
+     * @param  Builder<CampaignModel>  $campaigns
+     * @return list<string>
+     */
+    private static function sessionsFreedFrom(Builder $campaigns): array
+    {
+        return self::completedSessionsOf(self::ids($campaigns->where('is_published', false)));
     }
 
     /**

@@ -33,6 +33,7 @@ use Modules\GameTables\Domain\Enums\TableStatus;
 use Modules\GameTables\Domain\Enums\TableType;
 use Modules\GameTables\Domain\Enums\Tone;
 use Modules\GameTables\Infrastructure\PersonalData\NamedParticipants;
+use Modules\GameTables\Infrastructure\Services\PlayedSessionDirection;
 
 /**
  * @property string $id
@@ -76,6 +77,7 @@ use Modules\GameTables\Infrastructure\PersonalData\NamedParticipants;
  * @property string|null $image_public_id
  * @property FrontendCreationStatus|null $frontend_creation_status
  * @property string|null $moderation_notes
+ * @property bool $keeps_direction a played session that no longer follows its campaign's direction (PlayedSessionDirection)
  * @property Carbon|null $cancelled_at
  * @property Carbon|null $rescheduled_at
  * @property Carbon|null $created_at
@@ -87,6 +89,17 @@ final class GameTableModel extends Model
     use HasSlug;
     use HasUuids;
     use StoresInstantsInStorageTimezone;
+
+    /** A game master added to the table itself */
+    public const string LOCAL = 'local';
+
+    /** One the played session keeps: whoever directed its campaign in its day */
+    public const string KEPT = 'kept';
+
+    /**
+     * @var array<string, mixed>
+     */
+    protected $attributes = ['keeps_direction' => false];
 
     /**
      * @var array<string>
@@ -176,6 +189,7 @@ final class GameTableModel extends Model
             'accepts_registrations_in_progress' => 'boolean',
             'delegates_registrations' => 'boolean',
             'is_published' => 'boolean',
+            'keeps_direction' => 'boolean',
             'published_at' => 'datetime',
             'cancelled_at' => 'datetime',
             'rescheduled_at' => 'datetime',
@@ -194,10 +208,31 @@ final class GameTableModel extends Model
                 $table->rescheduled_at = Carbon::now();
             }
 
+            if ($table->exists) {
+                self::keepOrFollowTheDirection($table);
+            }
+
             if ($table->isDirty('status')) {
                 $table->cancelled_at = $table->status === TableStatus::Cancelled ? Carbon::now() : null;
             }
         });
+    }
+
+    /**
+     * Taken out of its campaign, a played session keeps whoever directed it. Moved to another one it goes
+     * on following, since a played session is only moved to put it where it belongs. No longer completed, it
+     * is to be played again, with whoever directs the campaign then.
+     */
+    private static function keepOrFollowTheDirection(self $table): void
+    {
+        $wasCompleted = $table->getRawOriginal('status') === TableStatus::Completed->value;
+
+        if ($wasCompleted && $table->isDirty('status')) {
+            $table->keeps_direction = false;
+        } elseif ($wasCompleted && $table->isDirty('campaign_id') && $table->campaign_id === null) {
+            app(PlayedSessionDirection::class)->beforeLeaving($table->id, (string) $table->getRawOriginal('campaign_id'));
+            $table->keeps_direction = true;
+        }
     }
 
     /**
@@ -307,7 +342,27 @@ final class GameTableModel extends Model
             'game_master_id',
         )->withPivot('source', 'excluded', 'sort_order')
             ->withTimestamps()
-            ->wherePivot('source', 'local')
+            ->wherePivot('source', self::LOCAL)
+            ->wherePivot('excluded', false)
+            ->orderByPivot('sort_order');
+    }
+
+    /**
+     * Whoever directed the campaign when this session was played, once it stopped following it. They count
+     * only while the session keeps its direction, and only to say who directed it.
+     *
+     * @return BelongsToMany<GameMasterModel, $this>
+     */
+    public function keptGameMasters(): BelongsToMany
+    {
+        return $this->belongsToMany(
+            GameMasterModel::class,
+            'gametables_table_gm',
+            'game_table_id',
+            'game_master_id',
+        )->withPivot('source', 'excluded', 'sort_order')
+            ->withTimestamps()
+            ->wherePivot('source', self::KEPT)
             ->wherePivot('excluded', false)
             ->orderByPivot('sort_order');
     }
@@ -330,8 +385,8 @@ final class GameTableModel extends Model
     }
 
     /**
-     * The game masters visitors see for this table, read from the loaded relations only (no query).
-     * Same rule as effective_game_masters.
+     * Who directs this table, or directed it if it was played: whom its page, the reports and the
+     * achievements name. Read from the loaded relations only (no query). Same rule as effective_game_masters.
      *
      * @return list<GameMasterModel>
      */
@@ -339,7 +394,7 @@ final class GameTableModel extends Model
     {
         $campaign = $this->campaign_id !== null && $this->relationLoaded('campaign') ? $this->campaign : null;
 
-        return $this->effectiveFrom($this->gameMasters, $campaign->gameMasters ?? []);
+        return $this->directorsFrom($this->gameMasters, $campaign->gameMasters ?? [], $this->keeps_direction);
     }
 
     /**
@@ -359,31 +414,56 @@ final class GameTableModel extends Model
 
     /**
      * Get the effective game masters for this table, read afresh: the table's own (local) game masters,
-     * then, for a campaign session, the campaign's, leaving out those excluded from this table.
+     * then those of its campaign, leaving out those excluded from this table. A played session that keeps
+     * its direction has whoever directed the campaign in its day; any other session, whoever directs it now.
+     *
+     * Never to decide who may do something: that is managingGameMasters().
      *
      * @return Collection<int, GameMasterModel>
      */
     public function getEffectiveGameMastersAttribute(): Collection
     {
-        $campaignGameMasters = $this->campaign_id !== null
+        return $this->directorsReadAfresh($this->keeps_direction);
+    }
+
+    /**
+     * Who manages the table and hears about it now: its own game masters and whoever directs its campaign
+     * today, leaving out those excluded from it. Whoever a played session only keeps has no say over it.
+     *
+     * @return Collection<int, GameMasterModel>
+     */
+    public function managingGameMasters(): Collection
+    {
+        return $this->directorsReadAfresh(false);
+    }
+
+    /**
+     * @return Collection<int, GameMasterModel>
+     */
+    private function directorsReadAfresh(bool $keptOnes): Collection
+    {
+        $campaignGameMasters = $this->campaign_id !== null && ! $keptOnes
             ? ($this->campaign?->gameMasters()->get() ?? new Collection)
             : new Collection;
 
-        return new Collection($this->effectiveFrom($this->gameMasters()->get(), $campaignGameMasters));
+        return new Collection($this->directorsFrom($this->gameMasters()->get(), $campaignGameMasters, $keptOnes));
     }
 
     /**
      * The one rule for a table's game masters: its rows with source «local» that are not excluded, in
-     * their order, then the campaign's not excluded from this table. An inherited row only records an
-     * exclusion: an inherited director counts while they direct the campaign, never through that row.
+     * their order, then the campaign's not excluded from this table. The campaign's are the rows the
+     * session keeps when it does, and whoever directs the campaign now otherwise. An inherited row only
+     * records an exclusion: an inherited director counts while they direct the campaign, never through
+     * that row.
      *
      * @param  iterable<GameMasterModel>  $tableRows  The table's game master rows, with their pivot
      * @param  iterable<GameMasterModel>  $campaignGameMasters
      * @return list<GameMasterModel>
      */
-    private function effectiveFrom(iterable $tableRows, iterable $campaignGameMasters): array
+    private function directorsFrom(iterable $tableRows, iterable $campaignGameMasters, bool $keptOnes): array
     {
-        $effective = [];
+        $own = [];
+        $kept = [];
         $excludedIds = [];
 
         foreach ($tableRows as $gameMaster) {
@@ -395,18 +475,20 @@ final class GameTableModel extends Model
 
             if ((bool) $pivot->getAttribute('excluded')) {
                 $excludedIds[$gameMaster->id] = true;
-            } elseif ($pivot->getAttribute('source') === 'local') {
-                $effective[$gameMaster->id] = $gameMaster;
+            } elseif ($pivot->getAttribute('source') === self::LOCAL) {
+                $own[$gameMaster->id] = $gameMaster;
+            } elseif ($pivot->getAttribute('source') === self::KEPT) {
+                $kept[$gameMaster->id] = $gameMaster;
             }
         }
 
-        foreach ($campaignGameMasters as $gameMaster) {
-            if (! isset($excludedIds[$gameMaster->id]) && ! isset($effective[$gameMaster->id])) {
-                $effective[$gameMaster->id] = $gameMaster;
+        foreach ($keptOnes ? $kept : $campaignGameMasters as $gameMaster) {
+            if (! isset($excludedIds[$gameMaster->id]) && ! isset($own[$gameMaster->id])) {
+                $own[$gameMaster->id] = $gameMaster;
             }
         }
 
-        return array_values($effective);
+        return array_values($own);
     }
 
     /**
@@ -439,11 +521,10 @@ final class GameTableModel extends Model
     }
 
     /**
-     * The tables a person directs, as a query: effectiveFrom() in SQL, for lists that filter, limit and
-     * count in the database. Its own game master rows with source «local» that are not excluded, or,
-     * for a campaign session, the campaign's game masters not excluded from this table. With
+     * The tables a person directs, or directed if they were played, as a query: the rule of
+     * effective_game_masters in SQL, for lists that filter, limit and count in the database. With
      * `$namePublic` set, only through game masters whose «Nombre público» is that (true: the ones the
-     * pages may name).
+     * pages may name). Never to decide who may do something: that is scopeManagedBy().
      *
      * @param  Builder<GameTableModel>  $query
      * @return Builder<GameTableModel>
@@ -454,7 +535,45 @@ final class GameTableModel extends Model
     }
 
     /**
-     * The tables one of whose game masters, by the same rule, is as `$which` says.
+     * The tables a person manages now: the rule of managingGameMasters() in SQL.
+     *
+     * @param  Builder<GameTableModel>  $query
+     * @return Builder<GameTableModel>
+     */
+    public function scopeManagedBy(Builder $query, string $userId): Builder
+    {
+        return $this->managedByWhoever($query, static fn (Builder $gm): Builder => $gm->linkedTo($userId));
+    }
+
+    /**
+     * @param  Builder<GameTableModel>  $query
+     * @param  Closure(Builder<GameMasterModel>): Builder<GameMasterModel>  $which
+     * @return Builder<GameTableModel>
+     */
+    private function managedByWhoever(Builder $query, Closure $which): Builder
+    {
+        return $query->where(fn (Builder $managed) => $managed
+            ->whereHas('localGameMasters', $which)
+            ->orWhere(fn (Builder $session) => $this->whoseCampaignHas($session, $which)));
+    }
+
+    /**
+     * The played sessions whose directors are still those of their campaign: the ones a change of its
+     * direction would reach (PlayedSessionDirection).
+     *
+     * @param  Builder<GameTableModel>  $query
+     * @return Builder<GameTableModel>
+     */
+    public function scopeFollowingWhenPlayed(Builder $query): Builder
+    {
+        return $query
+            ->whereNotNull('gametables_tables.campaign_id')
+            ->where('gametables_tables.status', TableStatus::Completed->value)
+            ->where('gametables_tables.keeps_direction', false);
+    }
+
+    /**
+     * The tables one of whose effective game masters is as `$which` says.
      *
      * @param  Builder<GameTableModel>  $query
      * @param  Closure(Builder<GameMasterModel>): Builder<GameMasterModel>  $which
@@ -464,14 +583,30 @@ final class GameTableModel extends Model
     {
         return $query->where(fn (Builder $directed) => $directed
             ->whereHas('localGameMasters', $which)
-            ->orWhere(fn (Builder $session) => $session
-                ->whereNotNull('gametables_tables.campaign_id')
-                ->whereHas('campaign.gameMasters', fn (Builder $gm) => $which($gm)
-                    ->whereNotIn('gametables_game_masters.id', fn (QueryBuilder $excluded) => $excluded
-                        ->select('gametables_table_gm.game_master_id')
-                        ->from('gametables_table_gm')
-                        ->whereColumn('gametables_table_gm.game_table_id', 'gametables_tables.id')
-                        ->where('gametables_table_gm.excluded', true)))));
+            ->orWhere(fn (Builder $played) => $played
+                ->where('gametables_tables.keeps_direction', true)
+                ->whereHas('keptGameMasters', $which))
+            ->orWhere(fn (Builder $session) => $this->whoseCampaignHas($session, $which)
+                ->where('gametables_tables.keeps_direction', false)));
+    }
+
+    /**
+     * The sessions whose campaign has now a game master, not excluded from them, who is as `$which` says.
+     *
+     * @param  Builder<GameTableModel>  $session
+     * @param  Closure(Builder<GameMasterModel>): Builder<GameMasterModel>  $which
+     * @return Builder<GameTableModel>
+     */
+    private function whoseCampaignHas(Builder $session, Closure $which): Builder
+    {
+        return $session
+            ->whereNotNull('gametables_tables.campaign_id')
+            ->whereHas('campaign.gameMasters', fn (Builder $gm) => $which($gm)
+                ->whereNotIn('gametables_game_masters.id', fn (QueryBuilder $excluded) => $excluded
+                    ->select('gametables_table_gm.game_master_id')
+                    ->from('gametables_table_gm')
+                    ->whereColumn('gametables_table_gm.game_table_id', 'gametables_tables.id')
+                    ->where('gametables_table_gm.excluded', true)));
     }
 
     /**

@@ -18,6 +18,7 @@ use Filament\Actions\BulkAction;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
+use Filament\Forms\Components\Checkbox;
 use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
@@ -78,6 +79,9 @@ use Modules\GameTables\Infrastructure\Surveys\CampaignSurveySubjectSource;
 final class CampaignResource extends BaseResource
 {
     use ChecksPermissions;
+
+    /** The box of the form that takes a new direction to the sessions already played too */
+    public const string CORRECT_PLAYED_SESSIONS = 'correct_played_sessions';
 
     protected static ?string $model = CampaignModel::class;
 
@@ -230,6 +234,13 @@ final class CampaignResource extends BaseResource
                                 Section::make(__('game-tables::messages.sections.game_masters'))
                                     ->schema([
                                         GameMasterRepeater::make('gameMasters', minItems: 0, defaultItems: 1),
+
+                                        // Never stored: it says what this save does with what was played (game-tables#417)
+                                        Checkbox::make(self::CORRECT_PLAYED_SESSIONS)
+                                            ->label(__('game-tables::messages.fields.correct_played_sessions'))
+                                            ->helperText(__('game-tables::messages.fields.correct_played_sessions_help'))
+                                            ->default(false)
+                                            ->visible(fn (?CampaignModel $record): bool => $record?->gameTables()->followingWhenPlayed()->exists() ?? false),
                                     ]),
                             ]),
 

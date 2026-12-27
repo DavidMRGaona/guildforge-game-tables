@@ -255,7 +255,7 @@ final readonly class ProfileActivityQuery implements ProfileActivityQueryInterfa
         $table->whereNull('campaign_id')
             ->where('delegates_registrations', true)
             ->where('is_published', true)
-            ->directedBy($viewerId);
+            ->managedBy($viewerId);
     }
 
     /**

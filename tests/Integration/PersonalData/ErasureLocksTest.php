@@ -13,6 +13,7 @@ use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Modules\GameTables\Application\Services\GameMasterServiceInterface;
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\CampaignInvitationModel;
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\CampaignJoinRequestModel;
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\CampaignModel;
@@ -251,6 +252,49 @@ final class ErasureLocksTest extends ModuleTestCase
         $this->assertSame($campaign->id, $elsewhere->refresh()->campaign_id);
     }
 
+    /** The campaign first and then its sessions, as an erasure takes them: they wait for each other in turn */
+    public function test_changing_the_direction_takes_the_campaign_and_then_what_was_played(): void
+    {
+        $campaign = $this->makeCampaign();
+        $director = $this->makeDirector(['user_id' => $this->person]);
+        $this->directCampaign($director, $campaign);
+        $played = [$this->makeTable(['campaign_id' => $campaign->id, 'status' => 'completed']), $this->makeTable(['campaign_id' => $campaign->id, 'status' => 'completed'])];
+        $change = fn () => $this->app->make(GameMasterServiceInterface::class)->syncCampaignGameMasters($campaign->id, []);
+
+        DB::beginTransaction();
+        $this->erase(self::SOURCES);
+        $this->assertWaitsFor('for no key update', $change);
+        DB::rollBack();
+
+        $order = $this->rowsTakenBy($change);
+        $this->assertSame(['gametables_campaigns', 'gametables_tables'], array_slice($order, 0, 2));
+        foreach ($played as $session) {
+            $this->assertSame([$director->id], $session->refresh()->effective_game_masters->modelKeys());
+        }
+    }
+
+    public function test_deleting_a_campaign_takes_it_with_the_lock_it_needs_and_then_what_was_played(): void
+    {
+        $campaign = $this->makeCampaign();
+        $this->directCampaign($this->makeDirector(['user_id' => $this->person]), $campaign);
+        $session = $this->makeTable(['campaign_id' => $campaign->id, 'status' => 'completed']);
+
+        $locks = $this->rowsLockedBy(fn () => $campaign->delete());
+
+        $this->assertSame([['gametables_campaigns '.$campaign->id, 'update'], ['gametables_tables '.$session->id, 'no key update']], $locks);
+    }
+
+    private function playedUnderThePerson(): GameTableModel
+    {
+        $campaign = $this->makeCampaign();
+        $director = $this->makeDirector(['user_id' => $this->person]);
+        $this->directCampaign($director, $campaign);
+        $played = $this->makeTable(['campaign_id' => $campaign->id, 'status' => 'completed']);
+        $this->app->make(GameMasterServiceInterface::class)->removeFromCampaign($campaign->id, $director->id);
+
+        return $played;
+    }
+
     private function whileSomebodyChanges(CampaignModel|GameTableModel $record, Closure $then): void
     {
         DB::beginTransaction();
@@ -367,6 +411,7 @@ final class ErasureLocksTest extends ModuleTestCase
             'a session of a campaign they direct' => $this->makeTable(['campaign_id' => $directed->id]),
             'a table they direct without an account' => $external,
             'a table they were taken off as director' => $excluded,
+            'a played session of a campaign they no longer direct' => $this->playedUnderThePerson(),
             'a table they play at' => $played,
             'a table they play at as a guest' => $playedAsGuest,
             'a table whose history alone remembers them' => $remembered,

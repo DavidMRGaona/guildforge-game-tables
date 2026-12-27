@@ -45,7 +45,7 @@ final readonly class GameTableMailSubjectTitleSource implements MailSubjectTitle
             $query->where(static fn (Builder $read): Builder => $read
                 ->shownOnItsPage()
                 ->orWhere('created_by', $userId)
-                ->orWhere(static fn (Builder $own): Builder => $own->directedBy($userId)));
+                ->orWhere(static fn (Builder $own): Builder => $own->managedBy($userId)));
         }
 
         $titles = [];

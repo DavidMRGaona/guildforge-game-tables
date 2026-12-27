@@ -25,7 +25,7 @@ final readonly class TableDirection implements TableDirectionInterface
         }
 
         /** @var list<string> $ids */
-        $ids = $table->effective_game_masters
+        $ids = $table->managingGameMasters()
             ->filter(fn (GameMasterModel $gm): bool => $gm->user_id !== null)
             ->map(fn (GameMasterModel $gm): string => (string) $gm->user_id)
             ->unique()
@@ -54,9 +54,9 @@ final readonly class TableDirection implements TableDirectionInterface
             return [];
         }
 
-        // The module's one rule for a table's directors, in SQL (GameTableModel::scopeDirectedBy())
+        // The rule of managingGameMasters(), in SQL (GameTableModel::scopeManagedBy())
         return array_values(GameTableModel::query()
-            ->directedBy($userId)
+            ->managedBy($userId)
             ->pluck('id')
             ->map(fn (mixed $id): string => (string) $id)
             ->all());
