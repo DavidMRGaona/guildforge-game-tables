@@ -29,7 +29,7 @@ final class GuestCookieDeclarationTest extends ModuleTestCase
         $this->assertSame('preferences', $declared->categorySlug);
         $this->assertSame('Example guild', $declared->provider);
         $this->assertSame(
-            'Recuerda en qué mesas te has inscrito como invitado desde este navegador, para avisarte si intentas inscribirte otra vez.',
+            'Recuerda en qué mesas hay una inscripción como invitado desde este navegador, para avisar si se intenta repetir.',
             $declared->purpose,
         );
         $this->assertSame('90 días', $declared->duration);

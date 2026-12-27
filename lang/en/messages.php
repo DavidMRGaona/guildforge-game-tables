@@ -746,7 +746,7 @@ return [
     */
     'cookies' => [
         'guest_registrations' => [
-            'purpose' => 'Remembers which tables you signed up to as a guest from this browser, to warn you if you try to sign up again.',
+            'purpose' => 'Remembers which tables have a guest registration from this browser, to warn if someone tries to repeat it.',
             'duration' => '90 days',
         ],
     ],
