@@ -14,8 +14,10 @@ use Modules\GameTables\GameTablesServiceProvider;
 use Modules\GameTables\Infrastructure\Legal\GameTablesPolicyPieces;
 use Modules\GameTables\Notifications\CampaignInvitationNotification;
 use PHPUnit\Framework\Attributes\TestWith;
+use RuntimeException;
 use Tests\Support\Modules\ModuleTestCase;
 use Tests\Support\Privacy\FakeRetentionPolicy;
+use Throwable;
 
 /**
  * Rejecting an invitation deletes it, never the entry the core's log of mails keeps of its sending: the mail
@@ -62,11 +64,19 @@ final class InvitationMailLogTest extends ModuleTestCase
         $this->assertStringStartsWith('Derechos:', $lines[$log - 1]);
     }
 
-    public function test_without_knowing_the_period_the_mail_gives_no_number(): void
+    /**
+     * Whatever the failure is, the invitation still goes out
+     */
+    #[TestWith([null])]
+    #[TestWith([new RuntimeException('down')])]
+    public function test_without_knowing_the_period_the_mail_goes_out_without_a_number(?Throwable $failure): void
     {
-        $this->app->instance(RetentionPolicyInterface::class, FakeRetentionPolicy::failing());
+        $this->app->instance(RetentionPolicyInterface::class, FakeRetentionPolicy::failing($failure));
 
-        $this->assertStringContainsString('el estado del envío durante un tiempo limitado.', $this->mail());
+        $text = $this->mail();
+
+        $this->assertStringContainsString('El registro de los correos que enviamos guarda tu dirección, el asunto y el estado del envío durante un tiempo limitado.', $text);
+        $this->assertStringContainsString('Ver invitación', $text);
     }
 
     /**

@@ -102,6 +102,20 @@ final class PrivacyPolicyPiecesTest extends PrivacyPolicyPiecesTestCase
         $this->assertSame(['Invitado/a', null], [$change->guest_name, $change->reason]);
     }
 
+    /**
+     * Said once, for accepting and for rejecting, and never without what the log of mails keeps (game-tables#448)
+     */
+    public function test_nothing_is_deleted_at_once_without_saying_what_stays(): void
+    {
+        $said = implode("\n", $this->policyPiecesTexts());
+
+        $this->assertSame(1, substr_count($said, 'al instante'));
+        $this->assertStringContainsString(
+            'si la acepta o la rechaza, se borra al instante. Su correo sigue en el registro de los correos que enviamos durante {{plazo_correos}}.',
+            $said,
+        );
+    }
+
     public function test_the_periods_are_the_ones_of_the_code(): void
     {
         $this->assertPolicyPiecesStatePeriod(MessagingRules::CLOSED_RETENTION_DAYS, 'días');

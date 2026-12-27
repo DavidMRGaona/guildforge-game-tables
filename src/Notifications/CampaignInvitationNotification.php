@@ -17,7 +17,6 @@ use App\Application\SiteNotifications\Contracts\HasSiteNotification;
 use App\Application\SiteNotifications\DTOs\SiteNotificationDTO;
 use App\Domain\Privacy\Enums\RetentionPeriodKey;
 use App\Domain\Privacy\Enums\RetentionUnit;
-use App\Domain\Privacy\Exceptions\RetentionPolicyUnavailableException;
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
 use App\Notifications\Support\LiteralMailLine;
 use Closure;
@@ -29,6 +28,7 @@ use Modules\GameTables\Infrastructure\Legal\PrivacyPolicyLink;
 use Modules\GameTables\Infrastructure\Mail\GameTablesMailCategories;
 use Modules\GameTables\Infrastructure\Mail\GameTablesMailSubjects;
 use Modules\GameTables\Notifications\Concerns\ShowsOnSite;
+use Throwable;
 
 /**
  * The invitation to a campaign, sent to an address that may have no account. It carries the
@@ -130,7 +130,8 @@ final class CampaignInvitationNotification extends Notification implements HasMa
     {
         try {
             $period = app(RetentionPolicyInterface::class)->period(RetentionPeriodKey::EmailLog);
-        } catch (RetentionPolicyUnavailableException) {
+        } catch (Throwable) {
+            // Whatever failed, the invitation goes out
             $period = null;
         }
 
