@@ -17,7 +17,7 @@ use Modules\GameTables\Infrastructure\PersonalData\ActivityLocks;
 /**
  * A session already played keeps whoever directed it (game-tables#417). It follows its campaign until
  * the campaign's direction is about to change, or the campaign to go: right then, whoever directed it
- * is written on the session, which stops following. The one place that does it, asked before any of it.
+ * is written on the session, which stops following for good. The one place that does it, asked before any of it.
  *
  * Only the link to the director's record is written, never a copy of their data. The links say who
  * directed it, never who manages it now (GameTableModel::managingGameMasters()).
@@ -120,8 +120,6 @@ final readonly class PlayedSessionDirection
      */
     private function write(string $sessionId, Collection $directors): void
     {
-        // Left from before the session was opened again: whoever directed it then did not direct this one
-        $this->rows($sessionId)->where('source', GameTableModel::KEPT)->where('excluded', false)->delete();
         $written = $this->rows($sessionId)->pluck('source', 'game_master_id');
 
         foreach ($directors as $director) {

@@ -321,7 +321,7 @@ final class GameMasterRepeater
                         ->label(__('game-tables::messages.fields.is_name_public'))
                         ->helperText(__('game-tables::messages.fields.is_name_public_help'))
                         ->default(true)
-                        ->disabled(fn (Get $get): bool => (bool) $get('is_inherited')),
+                        ->disabled(fn (Get $get): bool => (bool) $get('is_inherited') && ! $get('is_kept')),
                 ])
                 ->visible(fn (Get $get): bool => ! $get('is_inherited') || ! $get('excluded')),
 

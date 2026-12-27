@@ -99,6 +99,22 @@ final class PlayedSessionDirectionPanelTest extends ModuleTestCase
         $this->assertSame([[$this->ofAna->id, true]], array_map(static fn (array $gm): array => [$gm['id'], $gm['excluded']], array_values($this->editSession()->get('data.gameMasters'))));
     }
 
+    /** Off the campaign, nowhere else shows their row */
+    public function test_the_name_of_whom_a_session_keeps_can_be_hidden_from_its_form(): void
+    {
+        $form = $this->editSession();
+        $row = array_key_first($form->get('data.gameMasters'));
+        $form->assertFormFieldIsDisabled("gameMasters.{$row}.is_name_public");
+        $this->app->make(GameMasterServiceInterface::class)->syncCampaignGameMasters($this->campaign->id, [['user_id' => $this->luis->id, 'role' => 'main']]);
+
+        $form = $this->editSession();
+        $row = array_key_first($form->get('data.gameMasters'));
+        $form->set("data.gameMasters.{$row}.is_name_public", false)->call('save')->assertHasNoFormErrors();
+
+        $this->assertFalse($this->ofAna->refresh()->is_name_public);
+        $this->assertSame([$this->ofAna->id], $this->played->refresh()->effective_game_masters->modelKeys());
+    }
+
     public function test_somebody_left_out_of_a_session_can_be_brought_back(): void
     {
         $service = $this->app->make(GameMasterServiceInterface::class);

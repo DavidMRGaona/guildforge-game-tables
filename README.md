@@ -425,16 +425,37 @@ Una sesión sigue la dirección de su campaña hasta que se juega. Justo antes d
 - **Poner a otra persona en una fila** nunca escribe sobre la ficha de la primera, que comparten todas sus mesas y campañas: la nueva persona tiene la suya. `GameMasterService::update()` rechaza un cambio de cuenta.
 - **Si la dirección estaba mal puesta**: la casilla **Cambiar también las sesiones ya jugadas** del formulario de la campaña, desmarcada en cada guardado. Con ella, las completadas que aún siguen a la campaña toman la nueva dirección. Las que guardaron la suya en un cambio anterior no se tocan y se corrigen en su formulario, excluyendo a quien sobra y añadiendo a quien falta. La dirección de una campaña solo se cambia en el panel, así que en la web no hay casilla.
 - **Excluidos y directores propios**: quien estaba excluido de la sesión sigue excluido, y un director propio sigue siéndolo. Nadie sale dos veces por la misma ficha.
+- **Reabrir una sesión completada**: la aplicación no lo permite. Si algo lo hiciera, lo que guardó un cambio de dirección se queda, y la que seguía a la campaña la sigue siguiendo.
+- **Borrar la campaña y guardar la dirección** van en la misma transacción. Al borrar del todo la cuenta de quien la creó, solo si quien la borra usa una.
 - **Una sesión completada que sale de su campaña** guarda la dirección. Si se mueve a otra campaña, sigue a la nueva, salvo que ya guardara la suya.
 
 **Constar no es gestionar.** Son dos reglas de `GameTableModel`, y cada lectura usa la suya:
 
-| Regla | Quién | Dónde se usa |
-|---|---|---|
-| **Quién la dirigió**: `effective_game_masters`, `loadedEffectiveGameMasters()`, `directedBy()` | Los propios y los que guardó la sesión. Si aún sigue a la campaña, los de la campaña | Páginas y tarjetas, memoria, logros, participantes de un evento, perfil, calendario personal y borrado de datos |
-| **Quién la gestiona ahora**: `managingGameMasters()`, `managedBy()` y `TableDirectionInterface` | Los propios y los que dirigen hoy la campaña | Permisos, avisos y correos, encuestas, "Mis mesas" e información para los inscritos |
+- **Quién la dirigió**: `effective_game_masters`, `loadedEffectiveGameMasters()`, `loadedMainGameMaster()`, `directedBy()` y `withDirector()`. Los propios y los que guardó la sesión. Si aún sigue a la campaña, los de la campaña.
+- **Quién la gestiona ahora**: `managingGameMasters()`, `managedBy()` y `TableDirectionInterface`. Los propios y los que dirigen hoy la campaña.
 
-Quien dejó la dirección consta en lo que dirigió, pero no lo gestiona ni recibe sus avisos. Quien dirige ahora gestiona también las sesiones pasadas, sin constar en ellas. Todo lo que decida un permiso o un aviso usa la segunda.
+| Qué | Regla |
+|---|---|
+| Página de la sesión, tarjetas y nombre del director en el calendario público | La dirigió |
+| Memoria anual y logros | La dirigió |
+| Participantes de un evento (sus encuestas y sus avisos, no los de la sesión) | La dirigió, como quien la jugó |
+| Mesas dirigidas en el perfil, solo publicadas y con nombre público | La dirigió |
+| Calendario personal, solo lo que ya enseña el calendario público | La dirigió |
+| Datos personales: copia, borrado, bloqueos y plazo de conservación | La dirigió |
+| Gestionar inscritos, y la guía de ayuda que lo explica | La gestiona |
+| Avisos y correos de la sesión, a dónde llevan y el título de lo silenciado | La gestiona |
+| Encuestas de la sesión: quién las prepara y ve sus resultados | La gestiona |
+| "Mis mesas" | La gestiona |
+| Información para los inscritos: leerla y cambiarla | La gestiona |
+| Registros enlazables (reservas y otros módulos) | La gestiona |
+| Plantilla, invitaciones, solicitudes y su conversación privada, crear sesiones, encuestas de la campaña | La dirección de la campaña de hoy (`CampaignDirectionInterface`) |
+| Dirección de una campaña publicada, que leen los anuncios y otros módulos | La dirección de la campaña de hoy |
+| A quién se pregunta en la encuesta de una sesión | Ninguna: solo a sus jugadores |
+| Buscador y anuncios de mesas | Ninguna: no llevan directores |
+
+Quien dejó la dirección consta en lo que dirigió, pero no lo gestiona, no recibe sus avisos y no gana acceso a una sesión sin publicar. Quien dirige ahora gestiona también las sesiones pasadas, sin constar en ellas: ya no salen en su perfil ni en su calendario personal. Todo lo que decida un permiso, un aviso o el acceso a algo privado usa la segunda. `DirectionRulesTest` falla si aparece un uso nuevo de la primera, para que alguien lo decida.
+
+**Ocultar el nombre.** La ficha es la misma en todas partes. Quien dirige alguna mesa desde la web la cambia allí, como siempre. Si ya no dirige nada, la organización lo hace con **Nombre visible públicamente** en el formulario de la sesión.
 
 ### Acceso a la plantilla
 

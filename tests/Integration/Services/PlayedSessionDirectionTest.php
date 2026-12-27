@@ -4,15 +4,23 @@ declare(strict_types=1);
 
 namespace Modules\GameTables\Tests\Integration\Services;
 
+use App\Application\Calendar\DTOs\CalendarEntryDTO;
+use App\Application\Calendar\Services\PersonalCalendarServiceInterface;
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
+use Modules\GameTables\Application\Services\FrontendCreationServiceInterface;
 use Modules\GameTables\Application\Services\GameMasterServiceInterface;
 use Modules\GameTables\Application\Services\NotificationRecipientResolverInterface;
 use Modules\GameTables\Application\Services\ParticipantInformationServiceInterface;
+use Modules\GameTables\Application\Services\ProfileActivityQueryInterface;
 use Modules\GameTables\Application\Services\TableDirectionInterface;
+use Modules\GameTables\Filament\Linking\Sources\GameTableLinkableRecordSource;
+use Modules\GameTables\Infrastructure\Mail\GameTableMailSubjectTitleSource;
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\CampaignModel;
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\GameMasterModel;
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\GameTableModel;
+use Modules\GameTables\Infrastructure\Surveys\CampaignSessionSurveySubjectSource;
 use Modules\GameTables\Tests\Support\BuildsTablesAndCampaigns;
+use RuntimeException;
 use Tests\Support\Modules\ModuleTestCase;
 
 /**
@@ -280,18 +288,84 @@ final class PlayedSessionDirectionTest extends ModuleTestCase
         $this->assertDirectedBy([$this->ana], $kept);
     }
 
-    /** The module never reopens one, but whatever does leaves it to be played again */
-    public function test_a_session_no_longer_completed_follows_the_campaign_again(): void
+    /** The module never reopens one, but whatever does: only what a change wrote on it stays */
+    public function test_opening_a_session_again_never_loses_what_a_change_wrote_on_it(): void
     {
-        $session = $this->played();
+        $kept = $this->played();
         $this->replaceAnaWithLuis();
-        $session->refresh()->update(['status' => 'scheduled']);
-        $this->assertDirectedBy([$this->luis], $session);
+        $following = $this->played();
+        foreach ([$kept, $following] as $session) {
+            $session->refresh()->update(['status' => 'scheduled']);
+        }
 
-        $session->update(['status' => 'completed']);
         $this->sync([['user_id' => UserModel::factory()->create()->id, 'role' => 'main']]);
 
-        $this->assertDirectedBy([$this->luis], $session);
+        $this->assertDirectedBy([$this->ana], $kept);
+        $this->assertSame($this->campaign->gameMasters()->pluck('user_id')->all(), $following->refresh()->effective_game_masters->pluck('user_id')->all());
+        $this->assertFalse($following->keeps_direction);
+
+        $kept->update(['status' => 'completed']);
+        $this->assertDirectedBy([$this->ana], $kept);
+    }
+
+    public function test_a_campaign_that_cannot_be_deleted_leaves_its_sessions_as_they_were(): void
+    {
+        $played = $this->played();
+        CampaignModel::deleted(static fn () => throw new RuntimeException('No'));
+
+        try {
+            $this->campaign->delete();
+            $this->fail('It was deleted');
+        } catch (RuntimeException) {
+            $this->assertTrue(CampaignModel::query()->whereKey($this->campaign->id)->exists());
+        }
+
+        $this->assertFalse($played->refresh()->keeps_direction);
+        $this->assertSame([], $played->gameMasters()->get()->all());
+    }
+
+    public function test_nobody_leaves_a_record_behind_that_nothing_needs(): void
+    {
+        $jane = $this->makeDirector(['first_name' => 'Jane', 'email' => 'jane@example.test', 'phone' => '600000000']);
+        $this->sync([$this->row($jane)]);
+        $ofJane = $this->campaign->gameMasters()->sole();
+        $jane->delete();
+
+        $this->sync([$this->row($ofJane, ['user_id' => $this->luis->id, 'first_name' => null, 'email' => null, 'phone' => null])]);
+
+        $this->assertNull($ofJane->fresh());
+        $this->assertSame(0, GameMasterModel::query()->where('email', 'jane@example.test')->count());
+    }
+
+    /** It is one record wherever they are written: hiding it on any of their tables hides it on what they directed */
+    public function test_whoever_only_was_there_still_hides_their_name(): void
+    {
+        $played = $this->played();
+        $this->replaceAnaWithLuis();
+        $this->assertTrue(GameTableModel::query()->whereKey($played->id)->directedBy((string) $this->ana->id, namePublic: true)->exists());
+
+        $this->service->syncTableGameMasters($played->id, [['id' => $this->ofAna->id, 'is_name_public' => false]]);
+
+        $this->assertFalse($played->refresh()->effective_game_masters->sole()->is_name_public);
+        $this->assertFalse(GameTableModel::query()->whereKey($played->id)->directedBy((string) $this->ana->id, namePublic: true)->exists());
+    }
+
+    /** What the calendar and the profile give for it is what everybody sees: published ones alone */
+    public function test_being_written_on_a_session_opens_no_door_to_one_nobody_sees(): void
+    {
+        $hidden = $this->played(['is_published' => false]);
+        $this->replaceAnaWithLuis();
+        $ana = (string) $this->ana->id;
+        $range = [now()->subMonth()->toDateTimeImmutable(), now()->addMonth()->toDateTimeImmutable()];
+
+        $this->assertDirectedBy([$this->ana], $hidden);
+        $this->assertSame([], array_filter($this->app->make(PersonalCalendarServiceInterface::class)->entriesFor($ana, ...$range), static fn (CalendarEntryDTO $entry): bool => $entry->id === $hidden->id));
+        $this->assertSame(0, $this->app->make(ProfileActivityQueryInterface::class)->countTablesRunBy($ana));
+        $this->assertSame([], $this->app->make(GameTableMailSubjectTitleSource::class)->titles([$hidden->id], $this->ana));
+        $this->assertSame([], array_column($this->app->make(GameTableLinkableRecordSource::class)->organizedBy($ana, 10), 'id'));
+        $this->assertSame([], $this->app->make(FrontendCreationServiceInterface::class)->getMyTables($ana)['published']);
+        $this->assertFalse($this->app->make(CampaignSessionSurveySubjectSource::class)->canManage($ana, $hidden->id));
+        $this->assertNotContains($ana, $this->app->make(CampaignSessionSurveySubjectSource::class)->find($hidden->id)->organizerIds ?? []);
     }
 
     public function test_keeping_them_is_no_change_to_the_session(): void

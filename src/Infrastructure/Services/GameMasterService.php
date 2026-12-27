@@ -278,11 +278,16 @@ final readonly class GameMasterService implements GameMasterServiceInterface
                 continue;
             }
 
-            // Check if this is an inherited GM (from campaign): the form sends its id alone, every field is disabled
+            // Check if this is an inherited GM (from campaign): the form sends its id, since what it shows of them is disabled
             if (! empty($gmData['id']) && in_array($gmData['id'], $campaignGmIds, true)) {
                 // Inherited GM - just make sure it's not excluded
                 $this->includeInTable($gameTableId, $gmData['id']);
                 $includedInheritedIds[] = $gmData['id'];
+
+                // Off the campaign, this form is where staff can still hide or show their name
+                if ($gameTable->keeps_direction && array_key_exists('is_name_public', $gmData)) {
+                    $this->update($gmData['id'], ['is_name_public' => (bool) $gmData['is_name_public']]);
+                }
 
                 continue;
             }
