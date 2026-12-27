@@ -28,6 +28,7 @@ use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\GameTableModel
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\ParticipantModel;
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\ParticipantStatusLogModel;
 use Modules\GameTables\Tests\Support\BuildsTablesAndCampaigns;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\Modules\ModuleTestCase;
 use Tests\Support\Privacy\FakeRetentionPolicy;
 use Tests\Support\Time\UsesUtcStorage;
@@ -468,6 +469,58 @@ final class AnonymizeGuestsCommandTest extends ModuleTestCase
         $this->runCommand(exitCode: Command::FAILURE);
 
         $this->assertSame('Ana', $guest->refresh()->first_name);
+    }
+
+    /**
+     * @return array<string, array{FakeRetentionPolicy, int}>
+     */
+    public static function noPeriod(): array
+    {
+        return [
+            'switched off' => [FakeRetentionPolicy::defaults()->disabled(RetentionPeriodKey::GuestAnonymization), Command::SUCCESS],
+            'unreadable' => [FakeRetentionPolicy::failing(), Command::FAILURE],
+        ];
+    }
+
+    #[DataProvider('noPeriod')]
+    public function test_what_was_written_back_on_an_erased_row_goes_without_a_period_too(FakeRetentionPolicy $policy, int $exitCode): void
+    {
+        $guest = $this->guest($this->tableEndedDaysAgo(91));
+        $director = $this->externalDirector();
+        $this->directTable($director, $this->tableEndedDaysAgo(91));
+        $this->runCommand();
+        $erasedAt = $guest->refresh()->anonymized_at;
+        ParticipantModel::query()->whereKey($guest->id)->toBase()->update(['first_name' => 'Ana', 'phone' => '600 000 000']);
+        GameMasterModel::query()->whereKey($director->id)->toBase()->update(['email' => 'ana@example.test']);
+        // Past the period as well, but never erased: it stays until there is a period again
+        $kept = $this->guest($this->tableEndedDaysAgo(2000));
+
+        $this->travelTo(now()->addDay());
+        $this->policy($policy);
+        $this->runCommand(exitCode: $exitCode);
+
+        $guest->refresh();
+        $this->assertSame(['Invitado/a', null], [$guest->first_name, $guest->phone]);
+        $this->assertEquals($erasedAt, $guest->anonymized_at);
+        $this->assertNull($director->refresh()->email);
+        $this->assertSame('Ana', $kept->refresh()->first_name);
+    }
+
+    public function test_leftovers_that_fail_are_counted_and_do_not_stop_the_rest(): void
+    {
+        $erased = $this->guest($this->tableEndedDaysAgo(91));
+        $this->runCommand();
+        ParticipantModel::query()->whereKey($erased->id)->toBase()->update(['phone' => '600 000 000']);
+        $guest = $this->guest($this->tableEndedDaysAgo(91));
+        DB::listen(static function ($query): void {
+            if (str_starts_with($query->sql, 'update') && str_contains($query->sql, '"anonymized_at" is not null') && ! str_contains($query->sql, '"id"')) {
+                throw new \RuntimeException('Failed');
+            }
+        });
+
+        $this->runCommand('Anonymized 1 guest registration(s) and 0 external director(s), failed 1.');
+
+        $this->assertSame('Invitado/a', $guest->refresh()->first_name);
     }
 
     public function test_running_again_changes_nothing(): void

@@ -31,7 +31,18 @@ final readonly class PastGuestAnonymizer
         private PersonalDataEraser $eraser,
         private ActivityEnd $end,
         private TimezoneServiceInterface $timezone,
+        private ActivityLocks $locks,
     ) {}
+
+    /**
+     * What somebody wrote again on rows erased before. No period counts for it: their day came already.
+     *
+     * @return bool false when it failed
+     */
+    public function eraseLeftovers(): bool
+    {
+        return $this->attempt([], $this->eraser->eraseLeftovers(...)) !== null;
+    }
 
     /**
      * @return array{guests: int, directors: int, failed: int}
@@ -41,10 +52,6 @@ final readonly class PastGuestAnonymizer
         $guests = 0;
         $directors = 0;
         $failed = 0;
-
-        if ($this->attempt([], $this->eraser->eraseLeftovers(...)) === null) {
-            $failed++;
-        }
 
         $this->tablesWithGuests($cutoff)->chunkById(self::BATCH, function (Collection $tables) use ($cutoff, &$guests, &$failed): void {
             foreach ($tables as $table) {
@@ -103,6 +110,8 @@ final readonly class PastGuestAnonymizer
 
     private function eraseDirector(string $directorId, DateTimeImmutable $cutoff): int
     {
+        // What they direct before their record, as whoever edits a table takes them
+        $this->locks->holdDirectedBy([$directorId]);
         $director = GameMasterModel::query()->whereKey($directorId)->lockForUpdate()->with(['gameTables', 'campaigns.gameTables'])->first();
 
         if (! $director instanceof GameMasterModel || $this->end->ofDirector($director) >= $cutoff) {

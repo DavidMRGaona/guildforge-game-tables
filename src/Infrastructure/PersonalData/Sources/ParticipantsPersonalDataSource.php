@@ -15,6 +15,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Modules\GameTables\Domain\Enums\ParticipantStatus;
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\ParticipantModel;
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\ParticipantStatusLogModel;
+use Modules\GameTables\Infrastructure\PersonalData\ActivityLocks;
 use Modules\GameTables\Infrastructure\PersonalData\ExportText;
 use Modules\GameTables\Infrastructure\PersonalData\PersonalDataEraser;
 use Modules\GameTables\Infrastructure\Services\GuestSeatsOfAccount;
@@ -29,6 +30,7 @@ final readonly class ParticipantsPersonalDataSource implements PersonalDataSourc
         private ExportText $text,
         private PersonalDataEraser $eraser,
         private GuestSeatsOfAccount $guestSeats,
+        private ActivityLocks $locks,
     ) {}
 
     public function key(): string
@@ -133,12 +135,14 @@ final readonly class ParticipantsPersonalDataSource implements PersonalDataSourc
 
     public function eraseFor(PersonalDataSubject $subject): PersonalDataErasureDTO
     {
-        // Before anything else: once its data goes, nobody can tell which seats were the account's
+        $this->locks->holdFor($subject);
+
+        // Before anything is erased: once its data goes, nobody can tell which seats were the account's
         if ($subject->userId() !== null && $subject->email() !== null) {
             $this->guestSeats->releaseBeforeErasing($subject->userId(), $subject->email());
         }
 
-        // All of them first and by id: each step below forgets notices too, and whoever deletes one
+        // Then all the registrations, by id: each step below forgets notices too, and whoever deletes one
         // from the panel takes the registration before its notices
         $this->registrationsOf($subject)->orderBy('id')->lockForUpdate()->pluck('id');
 

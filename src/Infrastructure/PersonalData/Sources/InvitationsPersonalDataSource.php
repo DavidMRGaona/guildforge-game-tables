@@ -13,6 +13,7 @@ use App\Domain\PersonalData\PersonalDataLegalBasis;
 use App\Domain\PersonalData\ValueObjects\PersonalDataSubject;
 use Illuminate\Database\Eloquent\Builder;
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\CampaignInvitationModel;
+use Modules\GameTables\Infrastructure\PersonalData\ActivityLocks;
 use Modules\GameTables\Infrastructure\PersonalData\ExportText;
 
 /**
@@ -22,7 +23,10 @@ use Modules\GameTables\Infrastructure\PersonalData\ExportText;
  */
 final readonly class InvitationsPersonalDataSource implements PersonalDataSourceInterface
 {
-    public function __construct(private ExportText $text) {}
+    public function __construct(
+        private ExportText $text,
+        private ActivityLocks $locks,
+    ) {}
 
     public function key(): string
     {
@@ -75,6 +79,8 @@ final readonly class InvitationsPersonalDataSource implements PersonalDataSource
 
     public function eraseFor(PersonalDataSubject $subject): PersonalDataErasureDTO
     {
+        $this->locks->holdFor($subject);
+
         if ($subject->email() !== null) {
             $this->sentTo($subject->email())->delete();
         }

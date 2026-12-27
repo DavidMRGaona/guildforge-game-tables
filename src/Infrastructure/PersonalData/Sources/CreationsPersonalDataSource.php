@@ -17,6 +17,7 @@ use Modules\GameTables\Domain\Enums\FrontendCreationStatus;
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\CampaignModel;
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\GameMasterModel;
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\GameTableModel;
+use Modules\GameTables\Infrastructure\PersonalData\ActivityLocks;
 use Modules\GameTables\Infrastructure\PersonalData\ExportText;
 use Modules\GameTables\Infrastructure\PersonalData\PersonalDataEraser;
 
@@ -36,7 +37,10 @@ final readonly class CreationsPersonalDataSource implements PersonalDataSourceIn
 
     private const array ERASED_CAMPAIGN_TEXTS = ['moderation_notes', ...PersonalDataEraser::ORGANIZER_TEXTS];
 
-    public function __construct(private ExportText $text) {}
+    public function __construct(
+        private ExportText $text,
+        private ActivityLocks $locks,
+    ) {}
 
     public function key(): string
     {
@@ -128,6 +132,8 @@ final readonly class CreationsPersonalDataSource implements PersonalDataSourceIn
 
     public function eraseFor(PersonalDataSubject $subject): PersonalDataErasureDTO
     {
+        $this->locks->holdFor($subject);
+
         // Through the base query: a table cancelled long ago counts its period from its last change
         if ($subject->userId() !== null) {
             $this->eraseUnpublishedProposalsOf($subject->userId());

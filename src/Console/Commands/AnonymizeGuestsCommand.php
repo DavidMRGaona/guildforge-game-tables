@@ -20,6 +20,13 @@ final class AnonymizeGuestsCommand extends Command
 
     public function handle(RetentionPolicyInterface $retention, PastGuestAnonymizer $anonymizer, TimezoneServiceInterface $timezone): int
     {
+        // Whatever the period says, or if it cannot be read: it only goes over rows erased already
+        $leftoversErased = $anonymizer->eraseLeftovers();
+
+        if (! $leftoversErased) {
+            $this->warn('What was written again on erased rows could not be erased.');
+        }
+
         try {
             $period = $retention->guestAnonymization();
         } catch (RetentionPolicyUnavailableException) {
@@ -42,7 +49,7 @@ final class AnonymizeGuestsCommand extends Command
             'Anonymized %d guest registration(s) and %d external director(s), failed %d.',
             $counts['guests'],
             $counts['directors'],
-            $counts['failed'],
+            $counts['failed'] + ($leftoversErased ? 0 : 1),
         ));
 
         return self::SUCCESS;

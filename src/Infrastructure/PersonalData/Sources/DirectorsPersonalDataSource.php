@@ -15,6 +15,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\CampaignModel;
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\GameMasterModel;
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\GameTableModel;
+use Modules\GameTables\Infrastructure\PersonalData\ActivityLocks;
 use Modules\GameTables\Infrastructure\PersonalData\ExportText;
 use Modules\GameTables\Infrastructure\PersonalData\PersonalDataEraser;
 
@@ -27,6 +28,7 @@ final readonly class DirectorsPersonalDataSource implements PersonalDataSourceIn
     public function __construct(
         private ExportText $text,
         private PersonalDataEraser $eraser,
+        private ActivityLocks $locks,
     ) {}
 
     public function key(): string
@@ -104,6 +106,8 @@ final readonly class DirectorsPersonalDataSource implements PersonalDataSourceIn
 
     public function eraseFor(PersonalDataSubject $subject): PersonalDataErasureDTO
     {
+        $this->locks->holdFor($subject);
+
         if ($subject->userId() !== null) {
             $this->eraser->eraseDirectorRecordsOf($subject->userId());
         }

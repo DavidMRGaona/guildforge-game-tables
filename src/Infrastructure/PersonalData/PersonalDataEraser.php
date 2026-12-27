@@ -23,7 +23,8 @@ use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\ParticipantSta
  * that does it, for an erasure somebody asked for and for the guests' retention period alike.
  *
  * The notices of other people that name a participant go with their data (NamedParticipants), so every
- * caller runs in a transaction.
+ * caller runs in a transaction. And every caller but the one of the leftovers, which writes on nothing
+ * else, holds the campaigns and tables first (ActivityLocks, or the table's own lock).
  *
  * Query updates on purpose: nothing listens to these columns, and the rows stop naming anybody even
  * if a listener would fail.
@@ -201,8 +202,9 @@ final readonly class PersonalDataEraser
             ->pluck('id')
             ->all();
 
-        $erased = $this->eraseWrittenAgain(ParticipantModel::query())
-            + $this->eraseWrittenAgain(GameMasterModel::query())
+        // The directors before the registrations, as an erasure somebody asked for
+        $erased = $this->eraseWrittenAgain(GameMasterModel::query())
+            + $this->eraseWrittenAgain(ParticipantModel::query())
             + $this->eraseHistory(ParticipantStatusLogModel::query()
                 ->whereIn('participant_id', ParticipantModel::query()->whereNotNull('anonymized_at')->select('id')));
         // With their name back on the row, a notice may have taken it
