@@ -43,6 +43,7 @@ use Modules\GameTables\Http\Resources\GameTableResource;
 use Modules\GameTables\Http\Support\GenreFilter;
 use Modules\GameTables\Http\Support\ParticipantInformationProps;
 use Modules\GameTables\Http\Support\SubjectSurveyLinks;
+use Modules\GameTables\Infrastructure\Legal\PrivacyPolicyLink;
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\GameTableModel;
 use Modules\GameTables\Infrastructure\Services\GuestConfirmationPolicy;
 use Modules\GameTables\Infrastructure\Services\SeatCounter;
@@ -280,6 +281,8 @@ final class GameTableController extends Controller
                 ...$this->eligibilityService->guestEligibility($table->id),
                 // What the form says before it is sent: the place held until a deadline, or not guaranteed
                 'confirmation' => $this->guestConfirmationNotice($table->id, $now),
+                // Null while there is no published policy: the form then asks for the consent without a link
+                'privacyPolicyUrl' => app(PrivacyPolicyLink::class)->url(),
             ];
         } else {
             // Get current user's registration

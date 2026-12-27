@@ -26,6 +26,8 @@ interface Props {
     waitingListHelp?: string;
     /** What the server tells the guest about the email confirmation (null when it has nothing to say) */
     confirmation?: GuestConfirmationNotice | null;
+    /** Where the privacy policy is read (null while the site has none published) */
+    privacyPolicyUrl?: string | null;
     /** ISO 8601 start of the table, for the browser hint */
     tableStartsAt: string;
 }
@@ -36,6 +38,7 @@ const props = withDefaults(defineProps<Props>(), {
     waitingList: false,
     waitingListHelp: '',
     confirmation: null,
+    privacyPolicyUrl: null,
 });
 
 const emit = defineEmits<{
@@ -376,14 +379,17 @@ function goBack(): void {
 
                     <!-- GDPR Consent -->
                     <FormCheckbox id="guest-gdpr" v-model="form.gdpr_consent" name="gdpr_consent">
-                        {{ t('guestRegistration.gdprConsent') }}
-                        <a
-                            :href="routes.legal.privacy"
-                            target="_blank"
-                            class="text-primary underline"
-                        >
-                            {{ t('guestRegistration.privacyPolicy') }}
-                        </a>
+                        <template v-if="privacyPolicyUrl">
+                            {{ t('guestRegistration.gdprConsent') }}
+                            <a
+                                :href="privacyPolicyUrl"
+                                target="_blank"
+                                class="text-primary underline"
+                            >
+                                {{ t('guestRegistration.privacyPolicy') }}
+                            </a>
+                        </template>
+                        <template v-else>{{ t('guestRegistration.dataConsent') }}</template>
                     </FormCheckbox>
 
                     <!-- What happens after sending -->

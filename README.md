@@ -223,7 +223,7 @@ Una inscripción de invitado hecha después de desactivar la cuenta no se cancel
 
 ### Inscripciones de invitados
 
-Un invitado se inscribe con nombre, email y consentimiento, y su inscripción queda **sin confirmar** hasta que pulsa el enlace del correo que recibe. Qué pasa mientras tanto lo decide **Plaza mientras no confirma**:
+Un invitado se inscribe con nombre, email y consentimiento, y su inscripción queda **sin confirmar** hasta que pulsa el enlace del correo que recibe. La casilla del consentimiento enlaza la política de privacidad solo mientras está publicada (`PrivacyPolicyLink`), y sin ella pide aceptar el tratamiento de los datos. No se guarda qué frase se aceptó. Qué pasa mientras tanto lo decide **Plaza mientras no confirma**:
 
 - **`hold`** (por defecto): la inscripción reserva su plaza hasta un plazo de `guest_confirmation.hold_hours` horas (2 por defecto) desde el envío, contadas como tiempo real también la noche del cambio de hora, y el plazo nunca pasa del cierre de inscripciones de la mesa. Si la mesa tiene lista de espera y estaba llena, el invitado conserva su puesto en ella con el mismo plazo.
 - **`wait`**: no ocupa plaza hasta que confirma; el correo avisa de que la plaza no está garantizada. Sin plaza, la inscripción espera hasta que se cierran las inscripciones de la mesa.
@@ -454,7 +454,7 @@ La dirección puede invitar o aceptar mientras la campaña está cerrada a nuevo
 
 #### Aviso legal del correo
 
-El bloque de protección de datos del correo de invitación (finalidad, legitimación, origen, conservación y derechos) se edita en el core, en **Páginas legales → Avisos en correos**, con una vista previa del correo. Los huecos `:inviter`, `:campaign`, `:site` y `:days` se rellenan solos; un texto vacío vuelve al texto por defecto del módulo. El responsable y sus contactos salen siempre de la pestaña **Datos de la asociación** de **Páginas legales** (con el nombre del sitio si el nombre legal está vacío), y el resto del correo, con el enlace a la política de privacidad, no se edita. La política de privacidad del sitio debe recoger esta finalidad.
+El bloque de protección de datos del correo de invitación (finalidad, legitimación, origen, conservación y derechos) se edita en el core, en **Páginas legales → Avisos en correos**, con una vista previa del correo. Los huecos `:inviter`, `:campaign`, `:site` y `:days` se rellenan solos; un texto vacío vuelve al texto por defecto del módulo. El responsable y sus contactos salen siempre de la pestaña **Datos de la asociación** de **Páginas legales** (con el nombre del sitio si el nombre legal está vacío), y el resto del correo no se edita. La última línea enlaza la política de privacidad si está publicada al enviarlo. Si no lo está, o no se puede comprobar, dice quién más recibe los datos, los derechos que faltan, cómo pedirlos y dónde reclamar (`PrivacyPolicyLink`). Sin email en los datos de la asociación, el contacto es el de **Nosotros**. Sin ninguno de los dos se enlaza esa página, si tiene teléfono, dirección o redes. La política de privacidad del sitio debe recoger esta finalidad.
 
 La pestaña de Ajustes de la cuenta que se oculta y el aviso editable usan el core `^3.14`, la versión mínima que exige el módulo.
 

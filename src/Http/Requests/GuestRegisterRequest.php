@@ -7,6 +7,7 @@ namespace Modules\GameTables\Http\Requests;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Modules\GameTables\Domain\Enums\ParticipantRole;
+use Modules\GameTables\Infrastructure\Legal\PrivacyPolicyLink;
 
 final class GuestRegisterRequest extends FormRequest
 {
@@ -51,6 +52,11 @@ final class GuestRegisterRequest extends FormRequest
      */
     public function messages(): array
     {
+        // The words of the box, which names the policy only while it can be read
+        $consentRequired = app(PrivacyPolicyLink::class)->url() !== null
+            ? __('game-tables::messages.validation.gdpr_consent_required')
+            : __('game-tables::messages.validation.data_consent_required');
+
         return [
             'first_name.required' => __('game-tables::messages.validation.first_name_required'),
             'first_name.max' => __('game-tables::messages.validation.first_name_max'),
@@ -59,8 +65,8 @@ final class GuestRegisterRequest extends FormRequest
             'phone.max' => __('game-tables::messages.validation.phone_max'),
             'role.in' => __('game-tables::messages.validation.invalid_role'),
             'notes.max' => __('game-tables::messages.validation.notes_max'),
-            'gdpr_consent.required' => __('game-tables::messages.validation.gdpr_consent_required'),
-            'gdpr_consent.accepted' => __('game-tables::messages.validation.gdpr_consent_required'),
+            'gdpr_consent.required' => $consentRequired,
+            'gdpr_consent.accepted' => $consentRequired,
         ];
     }
 

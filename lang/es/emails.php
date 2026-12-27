@@ -342,6 +342,12 @@ return [
         'privacy_contact' => 'Contacto: :email.',
         'privacy_dpo' => 'Delegado de protección de datos: :dpo.',
         'privacy_policy' => 'El resto de tus derechos, en la [política de privacidad](:url).',
+        // Only while the site has no published policy: what art. 14 GDPR asks for and the policy would tell
+        'privacy_recipients' => 'Destinatarios: quienes dirigen la campaña, que ven a qué direcciones se ha invitado, y los proveedores que nos prestan el alojamiento de la web y el envío de correo. Algunos proveedores pueden tratar datos fuera del Espacio Económico Europeo, con las garantías que exige el RGPD.',
+        'privacy_rights' => 'También puedes pedirnos una copia de tus datos, que los corrijamos, que los borremos o que limitemos su uso, y oponerte a que los usemos.',
+        'privacy_rights_write' => 'Escríbenos a la dirección de contacto de arriba.',
+        'privacy_rights_page' => 'En [nuestra página](:url) verás cómo contactar con nosotros.',
+        'privacy_complaint' => 'Si no estás de acuerdo con cómo los tratamos, puedes reclamar ante la Agencia Española de Protección de Datos (www.aepd.es).',
         // Inside the sentences of the legal text, for whoever invites without a name to show
         'privacy_unnamed_inviter' => 'la dirección de la campaña',
         'privacy_default' => "Finalidad: invitarte a esta campaña.\n\nLegitimación: interés legítimo (art. 6.1.f RGPD) para enviarte esta invitación, que :inviter nos ha pedido enviarte con tu permiso.\n\nOrigen: tu email nos lo ha facilitado :inviter.\n\nConservación: hasta que aceptes, rechaces o caduque la invitación, como máximo :days días. Además guardamos durante 30 días una huella del email, un dato seudonimizado que no permite leerlo, solo para limitar los envíos.\n\nDerechos: rechazar la invitación borra tu email al instante.",

@@ -58,7 +58,7 @@ En las mesas abiertas a todos puedes apuntarte sin cuenta:
 
 1. Pulsa **Inscribirse como invitado** (o **Apuntarse a la lista de espera** si la mesa está completa).
 2. Escribe tu **Nombre** y tu **Correo electrónico**. El **Teléfono (opcional)** y las notas para el director no son obligatorios.
-3. Marca que aceptas la **política de privacidad** y pulsa **Inscribirse**.
+3. Marca la casilla de protección de datos y pulsa **Inscribirse**.
 4. Si la mesa admite espectadores, el botón dice **Siguiente**: pulsa y elige **Inscribirse como jugador** o **Inscribirse como espectador**.
 5. Abre el correo "Confirma tu inscripción" y pulsa **Confirmar inscripción**. En la página que se abre, vuelve a pulsar **Confirmar inscripción**.
 
