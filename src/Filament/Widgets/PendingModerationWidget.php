@@ -10,6 +10,7 @@ use DateTimeInterface;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Support\ArrayRecord;
+use Filament\Support\Components\Attributes\Unexposed;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Filament\Widgets\TableWidget as BaseWidget;
@@ -31,12 +32,25 @@ final class PendingModerationWidget extends BaseWidget
 
     protected static ?int $sort = 10;
 
+    /**
+     * Whether the dashboard has it when it is loaded: with nothing pending there is nothing to show
+     */
     public static function canView(): bool
     {
         $pending = FrontendCreationStatus::PendingReview->value;
 
         return (GameTableResource::canModerate() && GameTableModel::query()->where('frontend_creation_status', $pending)->exists())
             || (CampaignResource::canModerate() && CampaignModel::query()->where('frontend_creation_status', $pending)->exists());
+    }
+
+    /**
+     * Filament asks canView() again at every request of the widget. Once it is on the page only the
+     * permission counts: when the last one is moderated meanwhile, the table is empty, not forbidden.
+     */
+    #[Unexposed]
+    public function bootCanAuthorizeAccess(): void
+    {
+        abort_unless(GameTableResource::canModerate() || CampaignResource::canModerate(), 403);
     }
 
     public function table(Table $table): Table

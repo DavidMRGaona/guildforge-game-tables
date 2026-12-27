@@ -15,6 +15,7 @@ use Modules\GameTables\Filament\Widgets\PendingModerationWidget;
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\CampaignModel;
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\GameSystemModel;
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\GameTableModel;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\Modules\InteractsWithModulePanel;
 use Tests\Support\Modules\ModuleTestCase;
 
@@ -118,6 +119,43 @@ final class PendingModerationWidgetTest extends ModuleTestCase
         $this->assertTrue(PendingModerationWidget::canView());
         Livewire::test(PendingModerationWidget::class)
             ->assertCanSeeTableRecords([$this->table, $this->campaign]);
+    }
+
+    /**
+     * @return array<string, array{string}>
+     */
+    public static function moderators(): array
+    {
+        return [
+            'of tables' => ['gametables:gametables.update'],
+            'of campaigns' => ['gametables:campaigns.update'],
+        ];
+    }
+
+    #[DataProvider('moderators')]
+    public function test_the_last_one_moderated_while_it_is_open_leaves_it_empty(string $permission): void
+    {
+        $this->actingAs($this->editorWith([$permission]));
+        $widget = Livewire::test(PendingModerationWidget::class)->assertCountTableRecords(1);
+
+        $this->table->update(['frontend_creation_status' => 'approved']);
+        $this->campaign->update(['frontend_creation_status' => 'approved']);
+
+        $widget->call('$refresh')->assertOk()->assertCountTableRecords(0)->assertSee('No hay mesas ni campañas pendientes de revisión');
+        // And the dashboard, once loaded again, leaves it out
+        $this->assertFalse(PendingModerationWidget::canView());
+    }
+
+    #[DataProvider('moderators')]
+    public function test_whoever_loses_the_permission_gets_nothing_more_of_it(string $permission): void
+    {
+        $this->actingAs($this->editorWith([$permission]));
+        $widget = Livewire::test(PendingModerationWidget::class)->assertOk();
+
+        $this->actingAs($this->editorWith(['gametables:gametables.view_any', 'gametables:campaigns.view_any']));
+
+        $widget->call('$refresh')->assertForbidden();
+        Livewire::test(PendingModerationWidget::class)->assertForbidden();
     }
 
     /**
