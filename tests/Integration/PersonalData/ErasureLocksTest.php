@@ -16,6 +16,7 @@ use Illuminate\Support\Str;
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\CampaignInvitationModel;
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\CampaignJoinRequestModel;
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\CampaignModel;
+use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\ContentWarningModel;
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\GameTableModel;
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\ParticipantModel;
 use Modules\GameTables\Infrastructure\PersonalData\PastGuestAnonymizer;
@@ -67,7 +68,7 @@ final class ErasureLocksTest extends ModuleTestCase
         parent::setUp();
 
         config()->set('modules.settings.game-tables', []);
-        $this->person = (string) UserModel::factory()->create(['email' => self::EMAIL])->id;
+        $this->person = (string) UserModel::factory()->create(['name' => 'Ana Ruiz', 'email' => self::EMAIL])->id;
     }
 
     public function test_every_source_waits_for_a_campaign_and_a_table_before_it_writes_anything(): void
@@ -134,6 +135,55 @@ final class ErasureLocksTest extends ModuleTestCase
         ], array_values(array_filter(array_slice($order, 2), static fn (string $table): bool => str_starts_with($table, 'gametables_'))));
     }
 
+    /**
+     * A stronger lock on a row already held waits for whoever points at it, and they may be waiting for
+     * this one to save it.
+     */
+    public function test_no_row_is_asked_for_a_stronger_lock_later(): void
+    {
+        $this->writeThePersonEverywhere();
+        $seat = $this->guestSeatOfTheAccount();
+        $proposal = ['created_by' => $this->person, 'is_published' => false, 'frontend_creation_status' => 'draft'];
+        $tables = [$this->makeTable([...$proposal, 'status' => 'draft']), $this->makeTable([...$proposal, 'status' => 'draft'])];
+        $campaigns = [$this->makeCampaign($proposal), $this->makeCampaign($proposal)];
+        // Goes too, since its only session does
+        $tables[] = $this->makeTable([...$proposal, 'status' => 'draft', 'campaign_id' => $campaigns[1]->id]);
+
+        $locks = $this->rowsLockedBy(fn () => $this->erase(self::SOURCES));
+
+        $this->assertSame('cancelled', $seat->refresh()->status->value);
+        $this->assertSame(0, GameTableModel::query()->whereKey(array_column($tables, 'id'))->count() + CampaignModel::query()->whereKey(array_column($campaigns, 'id'))->count());
+
+        $first = [];
+        foreach ($locks as [$row, $strength]) {
+            $first[$row] ??= $strength;
+            $this->assertFalse($first[$row] === 'no key update' && $strength === 'update', $row);
+        }
+
+        // Moving a table into a campaign takes the table first: a campaign that is deleted comes after them all
+        $order = array_keys($first);
+        $lastTable = array_key_last(array_filter($order, static fn (string $row): bool => str_starts_with($row, 'gametables_tables')));
+        $this->assertNotNull($lastTable);
+        foreach ($campaigns as $campaign) {
+            $this->assertGreaterThan($lastTable, array_search('gametables_campaigns '.$campaign->id, $order, true));
+        }
+    }
+
+    public function test_a_seat_is_released_while_somebody_only_points_at_its_table(): void
+    {
+        $seat = $this->guestSeatOfTheAccount();
+        $warning = ContentWarningModel::query()->create(['id' => (string) Str::uuid(), 'name' => 'violencia', 'slug' => 'violencia', 'label' => 'Violencia', 'severity' => 'mild', 'is_active' => true]);
+
+        // As the panel does before it saves the table itself
+        DB::beginTransaction();
+        GameTableModel::query()->findOrFail($seat->game_table_id)->contentWarnings()->attach($warning->id);
+        $this->onSecond(fn () => $this->erase(self::SOURCES));
+        GameTableModel::query()->whereKey($seat->game_table_id)->update(['location' => 'Sala 2']);
+        DB::commit();
+
+        $this->assertSame('cancelled', $seat->refresh()->status->value);
+    }
+
     public function test_the_retention_period_takes_what_a_director_ran_before_their_record(): void
     {
         $director = $this->makeDirector(['first_name' => 'Ana']);
@@ -160,6 +210,11 @@ final class ErasureLocksTest extends ModuleTestCase
         ));
 
         $this->assertSame('600 000 000', $director->refresh()->phone);
+
+        $order = $this->rowsTakenBy(fn () => DB::transaction(fn () => UserModel::query()->findOrFail($this->person)->forceDelete()));
+
+        $this->assertSame(['users', 'gametables_campaigns', 'gametables_tables', 'gametables_game_masters'], array_values(array_intersect($order, ['users', 'gametables_campaigns', 'gametables_tables', 'gametables_game_masters'])));
+        $this->assertNull($director->refresh()->phone);
     }
 
     public function test_two_people_who_direct_what_the_other_created_are_erased_one_after_the_other(): void
@@ -234,6 +289,35 @@ final class ErasureLocksTest extends ModuleTestCase
         $work();
 
         return array_values(array_unique($taken));
+    }
+
+    /**
+     * Every row a query locks, each time it does, with how strongly. The query is asked again without
+     * its lock to know which rows they were.
+     *
+     * @return list<array{string, string}>
+     */
+    private function rowsLockedBy(Closure $work): array
+    {
+        $locked = [];
+        DB::listen(static function (QueryExecuted $query) use (&$locked): void {
+            if (preg_match('/^(select .*? from "(\w+)".*) for (update|no key update)$/', $query->sql, $match) !== 1) {
+                return;
+            }
+
+            foreach (DB::select($match[1], $query->bindings) as $row) {
+                $locked[] = [$match[2].' '.$row->id, $match[3]];
+            }
+        });
+        $work();
+
+        return $locked;
+    }
+
+    /** One the erasure releases: it carries the name and the address of the account */
+    private function guestSeatOfTheAccount(): ParticipantModel
+    {
+        return $this->makeParticipant($this->makeTable(), ['first_name' => 'Ana', 'last_name' => 'Ruiz', 'email' => self::EMAIL]);
     }
 
     private function invite(string $email, ?string $inviter): CampaignModel

@@ -23,14 +23,23 @@ use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\ParticipantSta
  * lock its own as it goes, the erasure and whoever edits a table, or two erasures, could wait for each
  * other, and the database would cancel one of them.
  *
- * FOR NO KEY UPDATE, never lockForUpdate(): it keeps every other change to the row waiting all the same,
- * but not somebody who only points at it. Moving a session into a campaign writes the table and then
- * checks the campaign: with FOR UPDATE that would be the opposite order.
+ * Each row is taken once, with the lock it needs until the end. Asking later for a stronger one waits
+ * for whoever points at the row, and they may be waiting for this one to save it.
+ *
+ * - FOR NO KEY UPDATE for what stays: every other change to the row waits, but not somebody who only
+ *   points at it. Moving a session into a campaign writes the table and then checks the campaign:
+ *   with FOR UPDATE that would be the opposite order.
+ * - FOR UPDATE for the proposals that are deleted, since deleting needs it. The campaigns among them
+ *   come after the tables, in the order of whoever moves a table into one.
  *
  * Held until the caller's transaction ends, and harmless when already held.
  */
 final readonly class ActivityLocks
 {
+    private const string TO_WRITE = 'for no key update';
+
+    public function __construct(private UnapprovedProposals $proposals) {}
+
     public function holdFor(PersonalDataSubject $subject): void
     {
         $userId = $subject->userId();
@@ -80,6 +89,8 @@ final readonly class ActivityLocks
                         ->orWhereIn('id', ParticipantModel::query()->select('game_table_id')->whereNull('user_id')->whereRaw('LOWER(TRIM(email)) = ?', [$email]));
                 }
             }),
+            $userId === null ? null : $this->proposals->campaignsToDelete($userId),
+            $userId === null ? null : $this->proposals->tablesToDelete($userId),
         );
     }
 
@@ -101,11 +112,52 @@ final readonly class ActivityLocks
     /**
      * @param  Builder<CampaignModel>  $campaigns
      * @param  Builder<GameTableModel>  $tables
+     * @param  Builder<CampaignModel>|null  $campaignsToDelete
+     * @param  Builder<GameTableModel>|null  $tablesToDelete
      */
-    private function hold(Builder $campaigns, Builder $tables): void
+    private function hold(Builder $campaigns, Builder $tables, ?Builder $campaignsToDelete = null, ?Builder $tablesToDelete = null): void
     {
-        $campaigns->orderBy('id')->lock('for no key update')->pluck('id');
-        $tables->orderBy('id')->lock('for no key update')->pluck('id');
+        // Read once: both steps have to agree on which ones go
+        $goingCampaigns = $this->idsOf($campaignsToDelete);
+        $goingTables = $this->idsOf($tablesToDelete);
+
+        $campaigns->whereKeyNot($goingCampaigns)->orderBy('id')->lock(self::TO_WRITE)->pluck('id');
+
+        // One pass by id, each row with its own lock
+        $after = null;
+        foreach ($goingTables as $id) {
+            $this->between($tables, $after, $id)->orderBy('id')->lock(self::TO_WRITE)->pluck('id');
+            GameTableModel::query()->whereKey($id)->lockForUpdate()->pluck('id');
+            $after = $id;
+        }
+        $this->between($tables, $after, null)->orderBy('id')->lock(self::TO_WRITE)->pluck('id');
+
+        if ($goingCampaigns !== []) {
+            CampaignModel::query()->whereKey($goingCampaigns)->orderBy('id')->lockForUpdate()->pluck('id');
+        }
+    }
+
+    /**
+     * @param  Builder<CampaignModel>|Builder<GameTableModel>|null  $query
+     * @return list<string>
+     */
+    private function idsOf(?Builder $query): array
+    {
+        /** @var list<string> $ids */
+        $ids = $query?->orderBy('id')->pluck('id')->all() ?? [];
+
+        return $ids;
+    }
+
+    /**
+     * @param  Builder<GameTableModel>  $tables
+     * @return Builder<GameTableModel>
+     */
+    private function between(Builder $tables, ?string $after, ?string $before): Builder
+    {
+        return (clone $tables)
+            ->when($after !== null, static fn (Builder $rest): Builder => $rest->where('id', '>', $after))
+            ->when($before !== null, static fn (Builder $rest): Builder => $rest->where('id', '<', $before));
     }
 
     /**

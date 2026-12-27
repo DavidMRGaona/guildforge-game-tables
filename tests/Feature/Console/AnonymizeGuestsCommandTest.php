@@ -508,19 +508,23 @@ final class AnonymizeGuestsCommandTest extends ModuleTestCase
 
     public function test_leftovers_that_fail_are_counted_and_do_not_stop_the_rest(): void
     {
-        $erased = $this->guest($this->tableEndedDaysAgo(91));
-        $this->runCommand();
-        ParticipantModel::query()->whereKey($erased->id)->toBase()->update(['phone' => '600 000 000']);
+        $this->failOnLeftovers();
         $guest = $this->guest($this->tableEndedDaysAgo(91));
-        DB::listen(static function ($query): void {
-            if (str_starts_with($query->sql, 'update') && str_contains($query->sql, '"anonymized_at" is not null') && ! str_contains($query->sql, '"id"')) {
-                throw new \RuntimeException('Failed');
-            }
-        });
 
         $this->runCommand('Anonymized 1 guest registration(s) and 0 external director(s), failed 1.');
 
         $this->assertSame('Invitado/a', $guest->refresh()->first_name);
+    }
+
+    #[DataProvider('noPeriod')]
+    public function test_leftovers_that_fail_are_told_without_a_period_too(FakeRetentionPolicy $policy, int $exitCode): void
+    {
+        $erased = $this->failOnLeftovers();
+        $this->policy($policy);
+
+        $this->runCommand('What was written again on erased rows could not be erased.', $exitCode);
+
+        $this->assertSame('600 000 000', $erased->refresh()->phone);
     }
 
     public function test_running_again_changes_nothing(): void
@@ -613,6 +617,21 @@ final class AnonymizeGuestsCommandTest extends ModuleTestCase
         }
 
         return $director;
+    }
+
+    /** A guest erased before with a phone on the row again, which cannot be taken away */
+    private function failOnLeftovers(): ParticipantModel
+    {
+        $erased = $this->guest($this->tableEndedDaysAgo(91));
+        $this->runCommand();
+        ParticipantModel::query()->whereKey($erased->id)->toBase()->update(['phone' => '600 000 000']);
+        DB::listen(static function ($query): void {
+            if (str_starts_with($query->sql, 'update') && str_contains($query->sql, '"anonymized_at" is not null') && ! str_contains($query->sql, '"id"')) {
+                throw new \RuntimeException('Failed');
+            }
+        });
+
+        return $erased;
     }
 
     private function runCommand(?string $output = null, int $exitCode = Command::SUCCESS): void

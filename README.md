@@ -779,18 +779,22 @@ Ante la duda vale la fecha más tardía: algo se puede guardar de más, nunca bo
 
 **No vuelven.** Una fila con `anonymized_at` no admite datos personales, la guarde quien la guarde (`StaysAnonymized`): ni un formulario que ya estaba abierto ni la sincronización de directores traen de vuelta a la persona. La fila se vuelve a leer con bloqueo antes de guardar. Los repositorios de mesas, campañas, solicitudes e invitaciones guardan solo lo que ha cambiado desde que se leyó, y nunca vuelven a crear lo que se borró entretanto. Si aun así quedara algún dato en una fila anonimizada, la tarea diaria lo quita sin cambiar su fecha, también con el plazo desactivado o si no se puede leer: solo repasa filas que ya se habían anonimizado. Borrar dos veces no cambia nada: una fila ya limpia no se escribe, ni se mueve su `anonymized_at` ni su `updated_at`.
 
-**Orden de los bloqueos.** Un borrado bloquea primero todo lo que va a tocar (`ActivityLocks`), y todo el módulo sigue el mismo orden:
+**Orden de los bloqueos.** Un borrado bloquea primero todo lo que va a tocar (`ActivityLocks`). Dentro del módulo, el orden es siempre este:
 
 1. La cuenta. En un borrado la bloquea el core.
 2. Las campañas, por id.
 3. Las mesas, por id.
-4. Lo que cuelga de ellas: solicitudes, directores, invitaciones, inscripciones (por id) e historial.
-5. Los avisos que nombran a un participante (`NamedParticipants`).
+4. Las propuestas de campaña que el borrado elimina, por id.
+5. Lo que cuelga de campañas y mesas: solicitudes, directores, invitaciones, inscripciones (por id) e historial.
 
 - **Nunca hacia atrás**: quien ya tiene una fila de la lista no pide otra de un paso anterior. Quien solo necesita mirar una inscripción la bloquea a ella sola y no pide después su mesa ni su campaña.
-- **Quién lo usa**: cada fuente de datos personales, al empezar (`holdFor()`). La tarea diaria con cada director externo, y el borrado definitivo de una cuenta (`holdDirectedBy()`). La tarea diaria bloquea también cada mesa antes de borrar a sus invitados.
-- **`FOR NO KEY UPDATE`, nunca `lockForUpdate()`**, en las campañas y mesas de un borrado. Pasar una sesión a una campaña escribe la mesa y después comprueba que la campaña existe, que es el orden contrario. Con `FOR UPDATE`, esa comprobación esperaría al borrado y el borrado a la mesa.
+- **Quién lo usa**: cada fuente de datos personales, al empezar (`holdFor()`), y la tarea diaria con cada director externo (`holdDirectedBy()`). La tarea diaria bloquea también cada mesa antes de borrar a sus invitados.
+- **Cada fila, una vez y con la fuerza que necesita hasta el final.** Pedir después un bloqueo más fuerte sobre la misma fila espera a quien solo apunta a ella, y esa persona puede estar esperando para guardarla. Pasa al editar una mesa en el panel: primero se guardan sus advertencias de contenido, que apuntan a la mesa, y después la mesa.
+- **`FOR NO KEY UPDATE`** en lo que se queda, también al inscribir y al liberar una plaza (`RegistrationLockInterface::forTable()`). No frena a quien solo apunta a la fila. Pasar una sesión a una campaña escribe la mesa y después comprueba que la campaña existe, y con `FOR UPDATE` ese sería el orden contrario. Toda alta de inscripción se hace dentro de `forTable()`, así que ninguna depende de un bloqueo más fuerte.
+- **`FOR UPDATE`** en las propuestas que se eliminan (`UnapprovedProposals`), porque eliminarlas lo necesita. Las de campaña van después de las mesas, en el mismo orden que quien mete una mesa en una campaña.
 - **Mientras dura el borrado**, quien se inscribe en una de esas mesas o la edita espera a que acabe. La vista previa de una baja también las bloquea y las suelta al terminar.
+- **Los avisos quedan fuera de este orden.** Dentro del módulo se olvidan al final (`NamedParticipants`), pero en un borrado el core borra los avisos de la cuenta (`core.site-notifications`) antes de llamar a las fuentes del módulo. Si a la vez se elimina una mesa o una inscripción que uno de esos avisos nombra, cada operación puede quedarse esperando a la otra.
+- **Cuenta borrada del todo**: si quien la borra usa una transacción, se bloquean antes la cuenta y las campañas y mesas que dirige. El resto de lo que la base de datos vacía al irse la cuenta (lo que creó, sus inscripciones, sus solicitudes) no sigue ningún orden.
 - Una fuente nueva, o una columna nueva que se borre, añade a `ActivityLocks` las campañas o mesas de las que cuelga. `ErasureLocksTest` lo comprueba en PostgreSQL con dos conexiones. SQLite no tiene bloqueos de fila.
 
 ## Comandos

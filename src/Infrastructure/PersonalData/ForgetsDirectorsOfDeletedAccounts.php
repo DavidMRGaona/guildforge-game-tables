@@ -32,8 +32,11 @@ final class ForgetsDirectorsOfDeletedAccounts
             self::$recordsOfDeleted[$user] = $ids;
 
             if ($ids !== []) {
-                // The foreign key writes on the records as the account goes: what they direct, before
-                // them. Only of use when whoever deletes the account runs in a transaction
+                // The foreign key writes on the records as the account goes: the account and what they
+                // direct, before them. Only of use when whoever deletes it runs in a transaction, and
+                // only for what they direct: the rest of the account's foreign keys follow no order.
+                // FOR UPDATE, which deleting the account needs
+                UserModel::query()->withTrashed()->whereKey($user->id)->lockForUpdate()->value('id');
                 app(ActivityLocks::class)->holdDirectedBy($ids);
             }
         });

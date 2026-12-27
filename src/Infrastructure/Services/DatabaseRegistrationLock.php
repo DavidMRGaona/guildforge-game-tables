@@ -12,8 +12,10 @@ use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\GameTableModel
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\ParticipantModel;
 
 /**
- * A row lock (SELECT … FOR UPDATE) on the table, held until the transaction ends (PostgreSQL).
- * SQLite ignores FOR UPDATE: it runs one write transaction at a time, but a transaction only takes
+ * A row lock on the table or the campaign, held until the transaction ends (PostgreSQL). The table's
+ * is FOR NO KEY UPDATE, the one an erasure holds already when it releases a seat (ActivityLocks): every
+ * registration is made under it, so nobody relies on keeping out those who only point at the table.
+ * SQLite has no row locks: it runs one write transaction at a time, but a transaction only takes
  * the write lock at its first write, so the reads before it are not serialised. That is enough for
  * the test suite, not a guarantee; the guarantee is PostgreSQL's row lock.
  */
@@ -22,7 +24,7 @@ final readonly class DatabaseRegistrationLock implements RegistrationLockInterfa
     public function forTable(string $gameTableId, Closure $callback): mixed
     {
         return DB::transaction(function () use ($gameTableId, $callback): mixed {
-            GameTableModel::query()->whereKey($gameTableId)->lockForUpdate()->value('id');
+            GameTableModel::query()->whereKey($gameTableId)->lock('for no key update')->value('id');
 
             return $callback();
         });
