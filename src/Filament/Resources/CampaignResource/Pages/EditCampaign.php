@@ -19,8 +19,10 @@ use Modules\GameTables\Filament\Concerns\KeepsParticipantInformationChangedElsew
 use Modules\GameTables\Filament\Concerns\KeepsTextsErasedElsewhere;
 use Modules\GameTables\Filament\Concerns\RefusesDirectionChangedElsewhere;
 use Modules\GameTables\Filament\Resources\CampaignResource;
+use Modules\GameTables\Filament\Support\LoadedDirection;
 use Modules\GameTables\Filament\Support\PublicationLock;
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\CampaignModel;
+use Modules\GameTables\Infrastructure\PersonalData\ActivityLocks;
 
 /**
  * @property CampaignModel $record
@@ -79,6 +81,24 @@ final class EditCampaign extends EditRecord
     protected function beforeValidate(): void
     {
         $this->refuseDirectionChangedElsewhere();
+    }
+
+    private function directorRows(): array
+    {
+        $campaign = CampaignModel::query()->whereKey($this->record->getKey())->firstOrFail();
+
+        return array_values($campaign->gameMasters()->orderBy('gametables_game_masters.id')->get()
+            ->map(LoadedDirection::row(...))->all());
+    }
+
+    private function holdDirection(): void
+    {
+        CampaignModel::query()->whereKey($this->record->getKey())->lock(ActivityLocks::TO_WRITE)->value('id');
+    }
+
+    private function directionChangedTitle(): string
+    {
+        return __('game-tables::messages.notifications.campaign_direction_changed_elsewhere');
     }
 
     protected function afterSave(): void

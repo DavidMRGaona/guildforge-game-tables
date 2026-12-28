@@ -90,12 +90,13 @@ final class PlayedSessionDirectionPanelTest extends ModuleTestCase
 
         $form = $this->editSession()->assertSee(__('game-tables::messages.fields.kept_from_campaign'))
             ->assertDontSee(__('game-tables::messages.fields.inherited_from_campaign'));
-        $row = array_key_first($form->get('data.gameMasters'));
         $this->assertSame([$this->ofAna->id], array_column($form->get('data.gameMasters'), 'id'));
 
         $form->call('save')->assertHasNoFormErrors();
         $this->assertSame([$this->ofAna->id], $this->played->refresh()->effective_game_masters->modelKeys());
 
+        // Saving fills the rows again
+        $row = array_key_first($form->get('data.gameMasters'));
         $form->set("data.gameMasters.{$row}.excluded", true)->call('save')->assertHasNoFormErrors();
         $this->assertSame([], $this->played->refresh()->effective_game_masters->modelKeys());
         $this->assertSame([[$this->ofAna->id, true]], array_map(static fn (array $gm): array => [$gm['id'], $gm['excluded']], array_values($this->editSession()->get('data.gameMasters'))));
@@ -185,8 +186,10 @@ final class PlayedSessionDirectionPanelTest extends ModuleTestCase
         $this->assertPlayedKeeps([$this->ofAna]);
         $this->assertSame([$this->ofAna->id, $luis->id], $this->campaign->gameMasters()->pluck('gametables_game_masters.id')->all(), 'They still direct the campaign');
 
-        $form->call('save')->assertHasNoFormErrors();
+        // Out of the campaign, whoever it keeps is left out with the switch, no longer with the bin
+        $form->call('save')->assertHasNoFormErrors()->call('save')->assertHasNoFormErrors();
         $this->assertPlayedKeeps([$this->ofAna]);
+        $this->assertSame([], $this->deletable($form));
     }
 
     public function test_it_keeps_all_of_them_when_nobody_is_taken_off(): void
@@ -240,6 +243,75 @@ final class PlayedSessionDirectionPanelTest extends ModuleTestCase
 
         $this->assertPlayedKeeps([$this->ofAna, $luis]);
         $this->assertFalse($this->played->keeps_direction);
+    }
+
+    /** With the form open they leave the campaign, so their bin shows without clearing it: the session kept them */
+    public function test_whoever_left_the_campaign_meanwhile_can_be_taken_off_without_clearing_it(): void
+    {
+        $luis = $this->alsoDirects(['user_id' => $this->luis->id]);
+        $form = $this->editSession();
+        $this->app->make(GameMasterServiceInterface::class)->removeFromCampaign($this->campaign->id, $luis->id);
+
+        $this->takeOff($form, $luis)->call('save')->assertHasNoFormErrors();
+
+        $this->assertPlayedKeeps([$this->ofAna]);
+        $this->assertSame($this->campaign->id, $this->played->campaign_id);
+    }
+
+    /** John joins with the form open, so the session keeps the other two, who still direct the campaign */
+    public function test_whoever_still_directs_the_campaign_is_not_taken_off_a_session_that_stays_on_it(): void
+    {
+        $luis = $this->alsoDirects(['user_id' => $this->luis->id]);
+        [$withoutRows, $chosenAgain] = [$this->editSession(), $this->editSession()];
+        $this->app->make(GameMasterServiceInterface::class)->addToCampaign($this->campaign->id, ['first_name' => 'John', 'role' => 'co_gm'], 2);
+
+        $withoutRows->set('data.gameMasters', [])->call('save')->assertHasNoFormErrors();
+        $this->assertPlayedKeeps([$this->ofAna, $luis]);
+
+        $this->takeOff($this->clearCampaign($chosenAgain), $luis)
+            ->set('data.campaign_id', $this->campaign->id)
+            ->call('save')->assertHasNoFormErrors();
+        $this->assertPlayedKeeps([$this->ofAna, $luis]);
+    }
+
+    /** Each save starts from the directors the one before left on the form */
+    public function test_somebody_taken_off_once_is_kept_when_another_campaign_brings_them_back(): void
+    {
+        $luis = $this->alsoDirects(['user_id' => $this->luis->id]);
+        $other = $this->makeCampaign(['location' => 'Local']);
+        $this->directCampaign($luis, $other);
+        $form = $this->takeOff($this->clearCampaign($this->editSession()), $luis);
+
+        $form->set('data.campaign_id', $other->id)->call('save')->assertHasNoFormErrors();
+        $this->assertPlayedKeeps([$luis]);
+
+        $this->clearCampaign($form)->call('save')->assertHasNoFormErrors();
+        $this->assertPlayedKeeps([$luis]);
+    }
+
+    /** Taken off before the last save, and never on the form since */
+    public function test_nor_is_somebody_who_joins_that_campaign_later_taken_off_again(): void
+    {
+        $luis = $this->alsoDirects(['user_id' => $this->luis->id]);
+        $other = $this->makeCampaign(['location' => 'Local']);
+        $this->directCampaign($this->ofAna, $other);
+        $form = $this->takeOff($this->clearCampaign($this->editSession()), $luis);
+        $form->set('data.campaign_id', $other->id)->call('save')->assertHasNoFormErrors();
+        $other->gameMasters()->attach($luis->id, ['sort_order' => 1]);
+
+        $this->clearCampaign($form)->call('save')->assertHasNoFormErrors();
+
+        $this->assertPlayedKeeps([$this->ofAna, $luis]);
+    }
+
+    /** They have no bin, so a form without their row is not somebody taking them off */
+    public function test_the_ones_it_keeps_stay_when_their_row_is_missing(): void
+    {
+        $this->played->update(['campaign_id' => null, 'table_type' => 'one_shot']);
+
+        $this->editSession()->set('data.gameMasters', [])->call('save')->assertHasNoFormErrors();
+
+        $this->assertPlayedKeeps([$this->ofAna]);
     }
 
     /** The buttons of the page read the directors again, and the form does not show the new ones */

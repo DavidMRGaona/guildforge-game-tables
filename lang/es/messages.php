@@ -880,7 +880,8 @@ return [
         'status_already_changed' => 'La mesa ya no está en un estado que permita este cambio',
         'campaign_status_already_changed' => 'La campaña ya no está en un estado que permita este cambio',
         'campaign_direction_changed_elsewhere' => 'Los directores de la campaña han cambiado',
-        'campaign_direction_changed_elsewhere_help' => 'Han cambiado desde que abriste esta página, así que no se ha guardado nada. Recarga la página para ver quién dirige ahora y vuelve a hacer tus cambios.',
+        'table_direction_changed_elsewhere' => 'Los directores de la mesa han cambiado',
+        'direction_changed_elsewhere_help' => 'Han cambiado desde que abriste esta página, así que no se ha guardado nada. Recarga la página para ver quién dirige ahora y vuelve a hacer tus cambios.',
     ],
 
     'game_system_deletion' => [

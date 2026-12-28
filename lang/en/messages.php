@@ -880,7 +880,8 @@ return [
         'status_already_changed' => 'The table is no longer in a status that allows this change',
         'campaign_status_already_changed' => 'The campaign is no longer in a status that allows this change',
         'campaign_direction_changed_elsewhere' => "The campaign's directors have changed",
-        'campaign_direction_changed_elsewhere_help' => 'They have changed since you opened this page, so nothing has been saved. Reload the page to see who directs it now and make your changes again.',
+        'table_direction_changed_elsewhere' => "The table's directors have changed",
+        'direction_changed_elsewhere_help' => 'They have changed since you opened this page, so nothing has been saved. Reload the page to see who directs it now and make your changes again.',
     ],
 
     'game_system_deletion' => [

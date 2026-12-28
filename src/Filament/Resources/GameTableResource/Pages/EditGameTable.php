@@ -24,11 +24,14 @@ use Modules\GameTables\Domain\Exceptions\NotEditableException;
 use Modules\GameTables\Domain\Exceptions\SessionBelowRosterException;
 use Modules\GameTables\Filament\Concerns\KeepsParticipantInformationChangedElsewhere;
 use Modules\GameTables\Filament\Concerns\KeepsTextsErasedElsewhere;
+use Modules\GameTables\Filament\Concerns\RefusesDirectionChangedElsewhere;
 use Modules\GameTables\Filament\Resources\GameTableResource;
 use Modules\GameTables\Filament\Support\CampaignSessionType;
 use Modules\GameTables\Filament\Support\DelegatedDirectors;
+use Modules\GameTables\Filament\Support\LoadedDirection;
 use Modules\GameTables\Filament\Support\PublicationLock;
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\GameTableModel;
+use Modules\GameTables\Infrastructure\PersonalData\ActivityLocks;
 
 /**
  * @property GameTableModel $record
@@ -38,6 +41,7 @@ final class EditGameTable extends EditRecord
     use HasKnowledgeGuideAction;
     use KeepsParticipantInformationChangedElsewhere;
     use KeepsTextsErasedElsewhere;
+    use RefusesDirectionChangedElsewhere;
 
     protected static string $resource = GameTableResource::class;
 
@@ -69,70 +73,51 @@ final class EditGameTable extends EditRecord
      */
     protected function mutateFormDataBeforeFill(array $data): array
     {
-        /** @var GameTableModel $record */
-        $record = $this->record;
+        $data['gameMasters'] = $this->readDirectors();
 
-        // Build the gameMasters array for the form
-        $gameMastersData = [];
+        return $data;
+    }
+
+    private function directorRows(): array
+    {
+        $table = GameTableModel::query()->whereKey($this->record->getKey())->firstOrFail();
 
         // The campaign's GMs: whoever directed it when the session was played, if it keeps them, or
         // whoever directs it now
-        $campaignGameMasters = $record->keeps_direction
-            ? $record->gameMasters()->wherePivot('source', GameTableModel::KEPT)->get()
-            : $record->campaign?->gameMasters;
+        $fromTheCampaign = $table->keeps_direction
+            ? $table->gameMasters()->wherePivot('source', GameTableModel::KEPT)
+            : $table->campaign?->gameMasters();
+        $excluded = $table->excludedGameMasters()->pluck('gametables_game_masters.id')->all();
+        $rows = [];
 
-        if ($campaignGameMasters !== null) {
-            $excludedIds = $record->excludedGameMasters()
-                ->pluck('gametables_game_masters.id')
-                ->toArray();
-
-            foreach ($campaignGameMasters as $gm) {
-                $isExcluded = in_array($gm->id, $excludedIds, true);
-                $gameMastersData[] = [
-                    'id' => $gm->id,
-                    'gm_type' => $gm->user_id !== null ? 'user' : 'external',
-                    'user_id' => $gm->user_id,
-                    'first_name' => $gm->first_name,
-                    'last_name' => $gm->last_name,
-                    'email' => $gm->email,
-                    'phone' => $gm->phone,
-                    'role' => $gm->role->value,
-                    'custom_title' => $gm->custom_title,
-                    'notify_by_email' => $gm->notify_by_email,
-                    'is_name_public' => $gm->is_name_public,
-                    'notes' => $gm->notes,
-                    'is_anonymized' => $gm->isAnonymized(),
-                    'is_inherited' => true,
-                    'is_kept' => $record->keeps_direction,
-                    'excluded' => $isExcluded,
-                ];
-            }
-        }
-
-        // Get local GMs for this table
-        foreach ($record->localGameMasters as $gm) {
-            $gameMastersData[] = [
-                'id' => $gm->id,
-                'gm_type' => $gm->user_id !== null ? 'user' : 'external',
-                'user_id' => $gm->user_id,
-                'first_name' => $gm->first_name,
-                'last_name' => $gm->last_name,
-                'email' => $gm->email,
-                'phone' => $gm->phone,
-                'role' => $gm->role->value,
-                'custom_title' => $gm->custom_title,
-                'notify_by_email' => $gm->notify_by_email,
-                'is_name_public' => $gm->is_name_public,
-                'notes' => $gm->notes,
-                'is_anonymized' => $gm->isAnonymized(),
-                'is_inherited' => false,
-                'excluded' => false,
+        foreach ($fromTheCampaign?->orderBy('gametables_game_masters.id')->get() ?? [] as $gm) {
+            $rows[] = [
+                ...LoadedDirection::row($gm),
+                'is_inherited' => true,
+                'is_kept' => $table->keeps_direction,
+                'excluded' => in_array($gm->id, $excluded, true),
             ];
         }
 
-        $data['gameMasters'] = $gameMastersData;
+        foreach ($table->localGameMasters()->orderBy('gametables_game_masters.id')->get() as $gm) {
+            $rows[] = [...LoadedDirection::row($gm), 'is_inherited' => false, 'excluded' => false];
+        }
 
-        return $data;
+        return $rows;
+    }
+
+    /**
+     * The table alone: whoever changes a campaign holds it first and its sessions after, so asking for the
+     * campaign from here could leave each one waiting for the other.
+     */
+    private function holdDirection(): void
+    {
+        GameTableModel::query()->whereKey($this->record->getKey())->lock(ActivityLocks::TO_WRITE)->value('id');
+    }
+
+    private function directionChangedTitle(): string
+    {
+        return __('game-tables::messages.notifications.table_direction_changed_elsewhere');
     }
 
     protected function afterFill(): void
@@ -140,7 +125,13 @@ final class EditGameTable extends EditRecord
         $this->loadedStatus = $this->record->status->value;
         $this->rememberParticipantInformation();
         $this->rememberErasableTexts();
-        // The ones a session keeps have no bin: they are left out of it
+        $this->rememberDirection();
+        $this->rememberInheritedDirectors();
+    }
+
+    /** The ones a session keeps have no bin: they are left out of it */
+    private function rememberInheritedDirectors(): void
+    {
         $this->loadedInheritedDirectors = $this->directorsOnTheForm(static fn (array $row): bool => ! empty($row['is_inherited']) && empty($row['is_kept']));
     }
 
@@ -160,6 +151,8 @@ final class EditGameTable extends EditRecord
     {
         $this->showParticipantInformation();
         $this->showErasableTexts();
+        $this->showDirection();
+        $this->rememberInheritedDirectors();
     }
 
     /**
@@ -176,12 +169,16 @@ final class EditGameTable extends EditRecord
     }
 
     /**
-     * A status that moved since the form was filled wins over the one on the form, before the
+     * Nothing goes on when its directors changed since the form was filled.
+     *
+     * A status that moved since then wins over the one on the form, before the
      * validation (an old «Borrador» is no longer an option). Saving the current status leaves the
      * column clean, so a move that lands right after this check is not overwritten either.
      */
     protected function beforeValidate(): void
     {
+        $this->refuseDirectionChangedElsewhere();
+
         $current = $this->record->status->value;
 
         if ($this->loadedStatus === null || $current === $this->loadedStatus) {
