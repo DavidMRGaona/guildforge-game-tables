@@ -69,7 +69,17 @@ final class GameTableDirectedByScopeTest extends ModuleTestCase
         $staleInherited = $this->table($otherCampaign);
         $staleInherited->gameMasters()->attach($public->id, ['source' => 'inherited', 'excluded' => false, 'sort_order' => 0]);
 
+        // Two records of the same person, one of them hiding the name: hidden, unless that one is left out
+        $showsAndHides = $this->table($campaign);
+        $showsAndHides->gameMasters()->attach($hidden->id, ['source' => 'local', 'excluded' => false, 'sort_order' => 1]);
+        $hidesAndShows = $this->table($hiddenCampaign);
+        $hidesAndShows->gameMasters()->attach($public->id, ['source' => 'local', 'excluded' => false, 'sort_order' => 1]);
+        $hidingLeftOut = $this->table($hiddenCampaign);
+        $hidingLeftOut->gameMasters()->attach($hidden->id, ['source' => 'inherited', 'excluded' => true, 'sort_order' => 0]);
+        $hidingLeftOut->gameMasters()->attach($public->id, ['source' => 'local', 'excluded' => false, 'sort_order' => 1]);
+
         $tables = [
+            $showsAndHides, $hidesAndShows, $hidingLeftOut,
             $local, $localExcluded, $inheritedRowOnly, $session, $excludedSession, $hiddenLocal, $hiddenSession, $someoneElse,
             $localExcludedSession, $localSession, $emptySession, $staleInherited,
         ];
@@ -93,7 +103,7 @@ final class GameTableDirectedByScopeTest extends ModuleTestCase
         }
 
         $this->assertEqualsCanonicalizing(
-            [$local->id, $session->id, $localSession->id],
+            [$local->id, $session->id, $localSession->id, $hidingLeftOut->id],
             GameTableModel::query()->directedBy($user->id, true)->pluck('id')->all(),
         );
     }

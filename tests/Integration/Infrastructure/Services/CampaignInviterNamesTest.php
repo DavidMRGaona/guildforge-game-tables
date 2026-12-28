@@ -15,6 +15,7 @@ use Modules\GameTables\Domain\ValueObjects\CampaignInvitationId;
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\CampaignModel;
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\GameMasterModel;
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\GameSystemModel;
+use PHPUnit\Framework\Attributes\TestWith;
 use Tests\Support\Modules\ModuleTestCase;
 
 /**
@@ -71,6 +72,17 @@ final class CampaignInviterNamesTest extends ModuleTestCase
         $this->direct($ana, public: false);
 
         $this->assertSame(self::DIRECTION, $this->names()->nameOf($this->invitation($ana, 'Ana Reader')));
+        $this->assertSame(self::DIRECTION, $this->names()->forNewInvitation($this->campaign->id, (string) $ana->id));
+    }
+
+    #[TestWith([true, false])]
+    #[TestWith([false, true])]
+    public function test_a_director_who_hides_the_name_on_one_of_two_records_invites_as_the_direction(bool $first, bool $second): void
+    {
+        $ana = $this->account('Ana Account', 'Ana Reader');
+        $this->direct($ana, public: $first);
+        $this->direct($ana, public: $second);
+
         $this->assertSame(self::DIRECTION, $this->names()->forNewInvitation($this->campaign->id, (string) $ana->id));
     }
 

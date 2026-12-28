@@ -175,6 +175,22 @@ final class SessionActivitySourceTest extends ActivitySourceTestCase
         $this->assertContains([$hidden->id, 'player'], $pairs);
     }
 
+    /** The page of the session names nobody then (game-tables#450) */
+    public function test_a_game_master_who_hides_their_name_on_one_of_two_records_is_never_a_director(): void
+    {
+        $director = UserModel::factory()->create();
+        $campaign = $this->campaign();
+        $this->directCampaign($campaign, $director);
+        $session = $this->table(['campaign_id' => $campaign->id, 'table_type' => 'campaign_session']);
+        $hidden = $this->gameMaster($director, GameMasterRole::CoGm, namePublic: false);
+        $session->gameMasters()->attach($hidden->id, ['source' => 'local', 'excluded' => false, 'sort_order' => 2]);
+
+        $this->assertNotContains([$director->id, 'director'], $this->pairs($this->activitySource()->facts($session->id)));
+
+        $hidden->update(['is_name_public' => true]);
+        $this->assertContains([$director->id, 'director'], $this->pairs($this->activitySource()->facts($session->id)));
+    }
+
     public function test_a_campaign_session_counts_the_campaign_direction_it_inherits(): void
     {
         $campaignDirector = UserModel::factory()->create();

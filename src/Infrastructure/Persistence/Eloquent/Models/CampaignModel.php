@@ -25,6 +25,7 @@ use Modules\GameTables\Domain\Enums\RosterAccess;
 use Modules\GameTables\Domain\Enums\TableFormat;
 use Modules\GameTables\Domain\Enums\Tone;
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Pivots\CampaignGameMasterPivot;
+use Modules\GameTables\Infrastructure\Services\DirectorsByPerson;
 use Modules\GameTables\Infrastructure\Services\PlayedSessionDirection;
 
 /**
@@ -246,6 +247,30 @@ final class CampaignModel extends Model
             'campaign_id',
             'game_master_id',
         )->using(CampaignGameMasterPivot::class)->withPivot('sort_order')->withTimestamps()->orderByPivot('sort_order');
+    }
+
+    /**
+     * Who directs the campaign, one per person: whom its page, its card and the achievements name. The
+     * relation holds the records instead, which may be two of the same person.
+     *
+     * @return list<GameMasterModel>
+     */
+    public function directors(): array
+    {
+        return DirectorsByPerson::of($this->gameMasters);
+    }
+
+    /**
+     * The campaigns a person directs under a name their page shows: the rule of directors() in SQL.
+     *
+     * @param  Builder<CampaignModel>  $query
+     * @return Builder<CampaignModel>
+     */
+    public function scopeNamingDirector(Builder $query, string $userId): Builder
+    {
+        return $query
+            ->whereHas('gameMasters', static fn (Builder $gm): Builder => $gm->linkedTo($userId, true))
+            ->whereDoesntHave('gameMasters', static fn (Builder $gm): Builder => $gm->linkedTo($userId, false));
     }
 
     /**
