@@ -248,7 +248,7 @@ final readonly class GameMasterService implements GameMasterServiceInterface
         }
     }
 
-    public function syncTableGameMasters(string $gameTableId, array $gameMastersData): void
+    public function syncTableGameMasters(string $gameTableId, array $gameMastersData, array $takenOff = []): void
     {
         $gameTable = GameTableModel::findOrFail($gameTableId);
 
@@ -257,6 +257,13 @@ final readonly class GameMasterService implements GameMasterServiceInterface
             ->wherePivot('source', 'local')
             ->pluck('gametables_game_masters.id')
             ->toArray();
+
+        // Out of its campaign, a played session wrote down everybody who directed it: whoever was taken off the form goes
+        if ($takenOff !== [] && $gameTable->keeps_direction && $gameTable->campaign_id === null) {
+            foreach ($gameTable->gameMasters()->wherePivot('source', GameTableModel::KEPT)->whereKey($takenOff)->pluck('gametables_game_masters.id') as $gmId) {
+                $this->removeFromTable($gameTableId, (string) $gmId);
+            }
+        }
 
         // Get campaign GM IDs if linked to campaign: the ones a played session keeps, when it does
         $campaignGmIds = [];
