@@ -4,13 +4,19 @@ declare(strict_types=1);
 
 namespace Modules\GameTables\Notifications;
 
+use App\Application\Legal\DTOs\LegalEntityDTO;
 use App\Application\Legal\Services\LegalMailNoticeServiceInterface;
 use App\Application\Mail\Contracts\HasMailCategory;
 use App\Application\Mail\Contracts\HasMailSubject;
 use App\Application\Mail\DTOs\MailSubjectDTO;
+use App\Application\Privacy\Services\RetentionPolicyInterface;
+use App\Application\Services\AboutPageServiceInterface;
+use App\Application\Services\SettingsServiceInterface;
 use App\Application\Services\SiteBrandingServiceInterface;
 use App\Application\SiteNotifications\Contracts\HasSiteNotification;
 use App\Application\SiteNotifications\DTOs\SiteNotificationDTO;
+use App\Domain\Privacy\Enums\RetentionPeriodKey;
+use App\Domain\Privacy\Enums\RetentionUnit;
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
 use App\Notifications\Support\LiteralMailLine;
 use Closure;
@@ -18,9 +24,11 @@ use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
+use Modules\GameTables\Infrastructure\Legal\PrivacyPolicyLink;
 use Modules\GameTables\Infrastructure\Mail\GameTablesMailCategories;
 use Modules\GameTables\Infrastructure\Mail\GameTablesMailSubjects;
 use Modules\GameTables\Notifications\Concerns\ShowsOnSite;
+use Throwable;
 
 /**
  * The invitation to a campaign, sent to an address that may have no account. It carries the
@@ -89,8 +97,18 @@ final class CampaignInvitationNotification extends Notification implements HasMa
             ->line(__('game-tables::emails.campaign_invitation.expires', ['date' => $this->expiresAt]))
             ->line(__('game-tables::emails.campaign_invitation.privacy_title'));
 
-        foreach ($this->controllerLines() as $line) {
+        $entity = $this->noticeService()?->entity();
+        $contact = $entity->email ?? $this->siteEmail();
+
+        foreach ($this->controllerLines($entity, $contact) as $line) {
             $message->line($line);
+        }
+
+        // Looked up when the mail goes out. Without a policy to read, the mail itself says what it would tell
+        $policy = app(PrivacyPolicyLink::class)->url();
+
+        if ($policy === null) {
+            $message->line(__('game-tables::emails.campaign_invitation.privacy_recipients'));
         }
 
         // The association's legal text, with the names already in it: text, never Markdown
@@ -98,7 +116,56 @@ final class CampaignInvitationNotification extends Notification implements HasMa
             $message->line(LiteralMailLine::of(static fn (Closure $literal): string => $literal($paragraph)));
         }
 
-        return $message->line(__('game-tables::emails.campaign_invitation.privacy_policy', ['url' => route('legal.show', ['slug' => 'politica-de-privacidad'])]));
+        $message->line(__('game-tables::emails.campaign_invitation.privacy_mail_log', ['period' => $this->mailLogPeriod()]));
+
+        return $message->line($policy !== null
+            ? __('game-tables::emails.campaign_invitation.privacy_policy', ['url' => $policy])
+            : $this->rightsLine($contact !== null || $entity?->dpoEmail !== null));
+    }
+
+    /**
+     * How long the core's log of mails keeps this one, as the site has it now; without a number when it cannot be read
+     */
+    private function mailLogPeriod(): string
+    {
+        try {
+            $period = app(RetentionPolicyInterface::class)->period(RetentionPeriodKey::EmailLog);
+        } catch (Throwable) {
+            // Whatever failed, the invitation goes out
+            $period = null;
+        }
+
+        return (string) ($period?->unit === RetentionUnit::Days
+            ? __('game-tables::emails.campaign_invitation.privacy_mail_log_days', ['days' => $period->amount])
+            : __('game-tables::emails.campaign_invitation.privacy_mail_log_unknown'));
+    }
+
+    /**
+     * The rights and the complaint the policy would tell, and how to ask for them when there is a way
+     */
+    private function rightsLine(bool $hasAddress): string
+    {
+        $how = match (true) {
+            $hasAddress => __('game-tables::emails.campaign_invitation.privacy_rights_write'),
+            $this->aboutPageGivesContact() => __('game-tables::emails.campaign_invitation.privacy_rights_page', ['url' => route('about')]),
+            default => null,
+        };
+
+        return implode(' ', array_filter([
+            __('game-tables::emails.campaign_invitation.privacy_rights'),
+            $how,
+            __('game-tables::emails.campaign_invitation.privacy_complaint'),
+        ]));
+    }
+
+    /**
+     * Without an address its form sends nothing: only what the page shows besides it counts
+     */
+    private function aboutPageGivesContact(): bool
+    {
+        $about = app(AboutPageServiceInterface::class)->getAboutPageData();
+
+        return trim(implode('', [$about->contactPhone, $about->contactAddress, ...array_values($about->socialLinks->toArray())])) !== '';
     }
 
     /**
@@ -106,15 +173,14 @@ final class CampaignInvitationNotification extends Notification implements HasMa
      *
      * @return list<string|LiteralMailLine>
      */
-    private function controllerLines(): array
+    private function controllerLines(?LegalEntityDTO $entity, ?string $contact): array
     {
-        $entity = $this->noticeService()?->entity();
         $lines = [LiteralMailLine::translated('game-tables::emails.campaign_invitation.privacy_controller', [
             'name' => $entity->name ?? $this->siteName(),
         ])];
 
-        if ($entity?->email !== null) {
-            $lines[] = LiteralMailLine::translated('game-tables::emails.campaign_invitation.privacy_contact', ['email' => $entity->email]);
+        if ($contact !== null) {
+            $lines[] = LiteralMailLine::translated('game-tables::emails.campaign_invitation.privacy_contact', ['email' => $contact]);
         }
 
         if ($entity?->dpoEmail !== null) {
@@ -122,6 +188,17 @@ final class CampaignInvitationNotification extends Notification implements HasMa
         }
 
         return $lines;
+    }
+
+    /**
+     * The address of the site's contact page, for an association without one among its legal data
+     */
+    private function siteEmail(): ?string
+    {
+        $email = app(SettingsServiceInterface::class)->get('contact_email');
+        $email = is_string($email) ? trim($email) : '';
+
+        return filter_var($email, FILTER_VALIDATE_EMAIL) !== false ? $email : null;
     }
 
     /**

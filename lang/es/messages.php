@@ -751,7 +751,7 @@ return [
     */
     'cookies' => [
         'guest_registrations' => [
-            'purpose' => 'Recuerda en qué mesas te has inscrito como invitado desde este navegador, para avisarte si intentas inscribirte otra vez.',
+            'purpose' => 'Recuerda en qué mesas hay una inscripción como invitado desde este navegador, para avisar si se intenta repetir.',
             'duration' => '90 días',
         ],
     ],
@@ -955,6 +955,7 @@ return [
         'invitation_consent_required' => 'Confirma que esta persona te ha dado permiso para invitarla.',
         'phone_max' => 'El teléfono no puede superar los 20 caracteres',
         'gdpr_consent_required' => 'Debes aceptar la política de privacidad para continuar',
+        'data_consent_required' => 'Debes aceptar el tratamiento de tus datos para continuar',
         'title_required' => 'El título es obligatorio',
         'title_min' => 'El título debe tener al menos 5 caracteres',
         'starts_at_future' => 'La fecha de inicio debe ser posterior a ahora',

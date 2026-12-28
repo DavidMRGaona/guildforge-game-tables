@@ -37,6 +37,7 @@ use App\Application\Proposals\Contracts\EventProposalRequestInterface;
 use App\Application\Publications\Contracts\PublicationSourceInterface;
 use App\Application\Search\Contracts\IndexedSearchSourceInterface;
 use App\Application\Services\EventQueryServiceInterface;
+use App\Application\Services\SettingsServiceInterface;
 use App\Application\Services\SiteBrandingServiceInterface;
 use App\Application\Services\TimezoneServiceInterface;
 use App\Application\Surveys\Contracts\SurveySubjectSourceInterface;
@@ -673,7 +674,7 @@ final class GameTablesServiceProvider extends ModuleServiceProvider
                 key: CampaignInvitationNotification::NOTICE_KEY,
                 module: 'game-tables',
                 label: (string) __('game-tables::emails.campaign_invitation.notice_label'),
-                help: (string) __('game-tables::emails.campaign_invitation.notice_help'),
+                help: $this->invitationNoticeHelp(),
                 defaultContent: (string) __('game-tables::emails.campaign_invitation.privacy_default'),
                 placeholders: [':inviter', ':campaign', ':site', ':days'],
                 preview: static fn (string $content): string => (string) (new CampaignInvitationNotification(
@@ -687,6 +688,24 @@ final class GameTablesServiceProvider extends ModuleServiceProvider
                 ))->toMail(new AnonymousNotifiable)->render(),
             ));
         });
+    }
+
+    /**
+     * What the block is for and, while the site's own text keeps the promise of an older template, that it is not
+     * so: the core's log of mails keeps the address (game-tables#448). An update never changes that text.
+     */
+    private function invitationNoticeHelp(): string
+    {
+        $help = (string) __('game-tables::emails.campaign_invitation.notice_help');
+        $own = $this->app->make(SettingsServiceInterface::class)->get('legal_mail_notice:'.CampaignInvitationNotification::NOTICE_KEY);
+
+        foreach (['borra tu email al instante', 'deletes your email at once'] as $promise) {
+            if (is_string($own) && mb_stripos($own, $promise) !== false) {
+                return $help.' '.__('game-tables::emails.campaign_invitation.notice_help_outdated');
+            }
+        }
+
+        return $help;
     }
 
     /**

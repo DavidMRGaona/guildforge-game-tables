@@ -751,7 +751,7 @@ return [
     */
     'cookies' => [
         'guest_registrations' => [
-            'purpose' => 'Remembers which tables you signed up to as a guest from this browser, to warn you if you try to sign up again.',
+            'purpose' => 'Remembers which tables have a guest registration from this browser, to warn if someone tries to repeat it.',
             'duration' => '90 days',
         ],
     ],
@@ -955,6 +955,7 @@ return [
         'invitation_consent_required' => 'Confirm that this person has given you permission to invite them.',
         'phone_max' => 'The phone cannot be longer than 20 characters',
         'gdpr_consent_required' => 'You must accept the privacy policy to continue',
+        'data_consent_required' => 'You must accept the processing of your data to continue',
         'title_required' => 'Title is required',
         'title_min' => 'Title must be at least 5 characters',
         'starts_at_future' => 'Start date must be in the future',
