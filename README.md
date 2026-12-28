@@ -470,6 +470,8 @@ La ficha de un director es por persona y papel, así que quien dirige una campa�
 - **Quién es la misma persona**: dos fichas de la misma cuenta, también si se borró del todo (`deleted_account_key`), o dos fichas sin cuenta con el mismo email, sin contar mayúsculas ni espacios. Nunca por el nombre. Una ficha con cuenta y otra sin ella no se juntan aunque coincida el email.
 - **Papel**: el más alto. Si alguna es de director principal, sale como director principal, en el lugar de esa ficha y con su título.
 - **Nombre**: si una de las dos lo oculta, queda oculto. Tampoco sale el título propio ni el id de la ficha que lo enseña, porque en otras páginas van junto al nombre. En su lugar sale el título del sistema de juego o el papel. Su perfil no enseña esa mesa o campaña, y no cuenta como `director` en la actividad.
+- **Logros**: al volver a leer esa partida, el módulo de logros retira los reconocimientos dados y recibidos en ella por quien la dirigía con una ficha oculta. Es lo mismo que ya pasa al ocultar el nombre con una sola ficha.
+- **Límite conocido**: si la campaña enseña a su directora y solo la ficha de la sesión la oculta, comparando las dos páginas se puede deducir quién es.
 - **Correos**: uno, si alguna de las dos quiere avisos.
 - **Exclusiones**: van ficha a ficha y se miran antes de juntar. Excluida de una sesión con una ficha, la persona sigue saliendo con la otra, tal como diga esa.
 - **Memoria anual**: con cuenta cuenta una vez, como siempre. Sin cuenta cuentan las dos fichas, porque el email no se lee.
