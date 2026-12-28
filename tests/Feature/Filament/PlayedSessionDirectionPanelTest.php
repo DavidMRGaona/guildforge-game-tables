@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\GameTables\Tests\Feature\Filament;
 
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
+use Filament\Actions\Testing\TestAction;
 use Filament\Forms\Components\Repeater;
 use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
@@ -171,6 +172,130 @@ final class PlayedSessionDirectionPanelTest extends ModuleTestCase
         $form->set("data.gameMasters.{$row}.excluded", false)->call('save')->assertHasNoFormErrors();
 
         $this->assertSame([$this->ofAna->id], $this->played->refresh()->effective_game_masters->modelKeys());
+    }
+
+    /** The bin shows once the campaign is cleared, and whoever is taken off with it is gone (game-tables#453) */
+    public function test_a_session_taken_out_of_its_campaign_keeps_only_whoever_stays_on_its_form(): void
+    {
+        $luis = $this->alsoDirects(['user_id' => $this->luis->id]);
+        $form = $this->takeOff($this->clearCampaign($this->editSession()), $luis);
+
+        $form->call('save')->assertHasNoFormErrors();
+
+        $this->assertPlayedKeeps([$this->ofAna]);
+        $this->assertSame([$this->ofAna->id, $luis->id], $this->campaign->gameMasters()->pluck('gametables_game_masters.id')->all(), 'They still direct the campaign');
+
+        $form->call('save')->assertHasNoFormErrors();
+        $this->assertPlayedKeeps([$this->ofAna]);
+    }
+
+    public function test_it_keeps_all_of_them_when_nobody_is_taken_off(): void
+    {
+        $luis = $this->alsoDirects(['user_id' => $this->luis->id]);
+
+        $this->clearCampaign($this->editSession())->call('save')->assertHasNoFormErrors();
+
+        $this->assertPlayedKeeps([$this->ofAna, $luis]);
+    }
+
+    public function test_everybody_can_be_taken_off(): void
+    {
+        $this->takeOff($this->clearCampaign($this->editSession()), $this->ofAna)->call('save')->assertHasNoFormErrors();
+
+        $this->assertPlayedKeeps([]);
+    }
+
+    /** Never on the form, so nobody took them off it */
+    public function test_somebody_the_form_never_showed_is_kept(): void
+    {
+        $luis = $this->alsoDirects(['user_id' => $this->luis->id]);
+        $form = $this->editSession();
+        $john = $this->alsoDirects(['first_name' => 'John']);
+
+        $this->takeOff($this->clearCampaign($form), $luis)->call('save')->assertHasNoFormErrors();
+
+        $this->assertPlayedKeeps([$this->ofAna, $john]);
+    }
+
+    /** Its campaign changed hands with the form open: the session keeps the ones the form shows */
+    public function test_one_that_already_kept_its_direction_loses_whoever_is_taken_off_too(): void
+    {
+        $luis = $this->alsoDirects(['user_id' => $this->luis->id]);
+        $form = $this->editSession();
+        $this->app->make(GameMasterServiceInterface::class)->removeFromCampaign($this->campaign->id, $this->ofAna->id);
+
+        $this->takeOff($this->clearCampaign($form), $luis)->call('save')->assertHasNoFormErrors();
+
+        $this->assertPlayedKeeps([$this->ofAna]);
+    }
+
+    /** The bin is for a session that leaves: back on its campaign, it follows it as before */
+    public function test_nobody_is_taken_off_a_session_that_stays_on_its_campaign(): void
+    {
+        $luis = $this->alsoDirects(['user_id' => $this->luis->id]);
+
+        $this->takeOff($this->clearCampaign($this->editSession()), $luis)
+            ->set('data.campaign_id', $this->campaign->id)
+            ->call('save')->assertHasNoFormErrors();
+
+        $this->assertPlayedKeeps([$this->ofAna, $luis]);
+        $this->assertFalse($this->played->keeps_direction);
+    }
+
+    /** The buttons of the page read the directors again, and the form does not show the new ones */
+    public function test_refreshing_other_fields_takes_nobody_off(): void
+    {
+        $form = $this->editSession();
+        $john = $this->alsoDirects(['first_name' => 'John']);
+        $form->instance()->refreshFormData(['status']);
+
+        $this->clearCampaign($form)->call('save')->assertHasNoFormErrors();
+
+        $this->assertPlayedKeeps([$this->ofAna, $john]);
+    }
+
+    /**
+     * @param  array<string, mixed>  $who
+     */
+    private function alsoDirects(array $who): GameMasterModel
+    {
+        $director = $this->makeDirector($who);
+        $this->campaign->gameMasters()->attach($director->id, ['sort_order' => $this->campaign->gameMasters()->count()]);
+
+        return $director;
+    }
+
+    /**
+     * Without a campaign it is no longer a session, so the form asks for the type.
+     *
+     * @param  Testable<EditGameTable>  $form
+     * @return Testable<EditGameTable>
+     */
+    private function clearCampaign(Testable $form): Testable
+    {
+        return $form->set('data.campaign_id')->set('data.table_type', 'one_shot');
+    }
+
+    /**
+     * Clicks their bin.
+     *
+     * @param  Testable<EditGameTable>  $form
+     * @return Testable<EditGameTable>
+     */
+    private function takeOff(Testable $form, GameMasterModel $director): Testable
+    {
+        $row = array_find_key($form->get('data.gameMasters'), static fn (array $row): bool => $row['id'] === $director->id);
+        $this->assertContains((string) $row, $this->deletable($form));
+
+        return $form->callAction(TestAction::make('delete')->schemaComponent('gameMasters')->arguments(['item' => $row]));
+    }
+
+    /**
+     * @param  list<GameMasterModel>  $directors
+     */
+    private function assertPlayedKeeps(array $directors): void
+    {
+        $this->assertSame(array_column($directors, 'id'), $this->played->refresh()->effective_game_masters->modelKeys());
     }
 
     /**

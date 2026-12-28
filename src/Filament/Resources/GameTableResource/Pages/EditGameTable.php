@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\GameTables\Filament\Resources\GameTableResource\Pages;
 
 use App\Filament\Concerns\HasKnowledgeGuideAction;
+use Closure;
 use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
 use Filament\Forms\Components\Checkbox;
@@ -48,6 +49,15 @@ final class EditGameTable extends EditRecord
      */
     #[Locked]
     public ?string $loadedStatus = null;
+
+    /**
+     * The campaign's directors the form was filled with: one of them missing when it is saved was taken
+     * off with the bin, and any other missing one was never on it (game-tables#453).
+     *
+     * @var list<string>
+     */
+    #[Locked]
+    public array $loadedInheritedDirectors = [];
 
     public function getTitle(): string
     {
@@ -130,6 +140,20 @@ final class EditGameTable extends EditRecord
         $this->loadedStatus = $this->record->status->value;
         $this->rememberParticipantInformation();
         $this->rememberErasableTexts();
+        // The ones a session keeps have no bin: they are left out of it
+        $this->loadedInheritedDirectors = $this->directorsOnTheForm(static fn (array $row): bool => ! empty($row['is_inherited']) && empty($row['is_kept']));
+    }
+
+    /**
+     * @param  Closure(array<string, mixed>): bool  $which
+     * @return list<string>
+     */
+    private function directorsOnTheForm(Closure $which): array
+    {
+        /** @var array<string, array<string, mixed>> $rows */
+        $rows = $this->data['gameMasters'] ?? [];
+
+        return array_values(array_filter(array_column(array_filter($rows, $which), 'id'), is_string(...)));
     }
 
     protected function afterSave(): void
@@ -222,7 +246,11 @@ final class EditGameTable extends EditRecord
         // Sync game masters using the service
         /** @var GameMasterServiceInterface $gameMasterService */
         $gameMasterService = app(GameMasterServiceInterface::class);
-        $gameMasterService->syncTableGameMasters((string) $record->getKey(), $gameMastersData);
+        $gameMasterService->syncTableGameMasters(
+            (string) $record->getKey(),
+            $gameMastersData,
+            array_values(array_diff($this->loadedInheritedDirectors, $this->directorsOnTheForm(static fn (): bool => true))),
+        );
 
         return $record;
     }
