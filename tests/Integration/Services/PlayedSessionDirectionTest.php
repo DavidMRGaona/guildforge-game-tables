@@ -233,7 +233,7 @@ final class PlayedSessionDirectionTest extends ModuleTestCase
         $this->assertDirectedBy([$this->luis], $session);
     }
 
-    /** An account is surely another person than whoever has none, on whichever side of the change it is */
+    /** An account counts as another person than whoever has none, on whichever side of the change it is */
     public function test_nothing_is_handed_over_between_an_account_and_somebody_without_one(): void
     {
         $session = $this->sessionOf(['status' => 'scheduled']);
@@ -445,6 +445,16 @@ final class PlayedSessionDirectionTest extends ModuleTestCase
         $this->assertDirectedBy([$this->ana], $played);
     }
 
+    public function test_so_does_completing_it_and_taking_it_out_at_once(): void
+    {
+        $session = $this->sessionOf(['status' => 'in_progress']);
+
+        $session->update(['status' => 'completed', 'campaign_id' => null]);
+
+        $this->assertTrue($session->refresh()->keeps_direction);
+        $this->assertDirectedBy([$this->ana], $session);
+    }
+
     /** Whoever directs the campaign now had nothing to do with it */
     public function test_one_that_already_kept_who_directed_it_leaves_with_them_alone(): void
     {
@@ -454,16 +464,6 @@ final class PlayedSessionDirectionTest extends ModuleTestCase
         $played->refresh()->update(['campaign_id' => null]);
 
         $this->assertDirectedBy([$this->ana], $played);
-    }
-
-    public function test_so_does_completing_it_and_taking_it_out_at_once(): void
-    {
-        $session = $this->sessionOf(['status' => 'in_progress']);
-
-        $session->update(['status' => 'completed', 'campaign_id' => null]);
-
-        $this->assertTrue($session->refresh()->keeps_direction);
-        $this->assertDirectedBy([$this->ana], $session);
     }
 
     public function test_one_still_to_be_played_leaves_without_them(): void
