@@ -11,11 +11,14 @@ use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\GameMasterMode
  * what is stored (game-tables#452, #458). Only what the save writes counts: telling somebody that the
  * directors have changed when their form would undo nothing is worse than saying nothing.
  *
- * - The record's own directors: who they are, in what order and what their rows send.
+ * - The record's own directors: who they are, in what order and what their rows send. Untouched, a row may
+ *   leave out something that changed, since it writes none of it. Touched, it may turn into the row of
+ *   somebody else and send whatever it was filled with, so then any change to the record counts.
  * - The ones a table takes from its campaign: only whether they are left out of it, and the visibility of
  *   the name of the ones a played session keeps. The campaign changing hands is no change to the table.
  *
- * @phpstan-type Loaded array{own: list<array{id: string, user_id: string|null, written: string, erased: bool}>, campaign: array<string, array{excluded: bool, name_public: bool|null}>}
+ * @phpstan-type Own array{id: string, row: string, written: string, left: string, erased: bool}
+ * @phpstan-type Loaded array{own: list<Own>, campaign: array<string, array{excluded: bool, name_public: bool|null}>}
  */
 final readonly class LoadedDirection
 {
@@ -66,12 +69,11 @@ final readonly class LoadedDirection
                 continue;
             }
 
-            $userId = self::text($row['user_id'] ?? null);
-            $fields = $userId === null ? [...self::WRITTEN, ...self::WRITTEN_WITHOUT_ACCOUNT] : self::WRITTEN;
             $loaded['own'][] = [
                 'id' => $id,
-                'user_id' => $userId,
-                'written' => hash('sha256', json_encode(array_intersect_key($row, array_flip($fields)), JSON_THROW_ON_ERROR)),
+                'row' => self::seal($row, [...self::WRITTEN, ...self::WRITTEN_WITHOUT_ACCOUNT, 'gm_type', 'is_anonymized']),
+                'written' => self::seal($row, self::text($row['user_id'] ?? null) === null ? [...self::WRITTEN, ...self::WRITTEN_WITHOUT_ACCOUNT] : self::WRITTEN),
+                'left' => self::seal($row, array_diff(self::WRITTEN, GameMasterModel::personalColumns())),
                 'erased' => ! empty($row['is_anonymized']),
             ];
         }
@@ -87,27 +89,35 @@ final readonly class LoadedDirection
     public static function hasChanged(?array $loaded, array $now, array $onTheForm): bool
     {
         return $loaded === null
-            || self::ownHaveChanged($loaded['own'], $now['own'])
+            || self::ownHaveChanged($loaded['own'], $now['own'], $onTheForm)
             || self::campaignOnesHaveChanged($loaded['campaign'], $now['campaign'], $onTheForm);
     }
 
     /**
-     * Somebody whose data was erased meanwhile never takes it back, whatever an old form sends (StaysAnonymized).
-     *
-     * @param  list<array{id: string, user_id: string|null, written: string, erased: bool}>  $loaded
-     * @param  list<array{id: string, user_id: string|null, written: string, erased: bool}>  $now
+     * @param  list<Own>  $loaded
+     * @param  list<Own>  $now
+     * @param  array<array<string, mixed>>  $onTheForm
      */
-    private static function ownHaveChanged(array $loaded, array $now): bool
+    private static function ownHaveChanged(array $loaded, array $now, array $onTheForm): bool
     {
         if (array_column($loaded, 'id') !== array_column($now, 'id')) {
             return true;
         }
 
-        return array_any($now, static function (array $is, int $place) use ($loaded): bool {
-            $was = $loaded[$place];
-            $erasedMeanwhile = $is['erased'] && ! $was['erased'];
+        $sent = [];
+        foreach (self::of(array_values($onTheForm))['own'] as $row) {
+            $sent[$row['id']][] = $row['row'];
+        }
 
-            return $is['user_id'] !== $was['user_id'] || ($is['written'] !== $was['written'] && ! $erasedMeanwhile);
+        return array_any($now, static function (array $is, int $place) use ($loaded, $sent): bool {
+            $was = $loaded[$place];
+
+            if (($sent[$is['id']] ?? []) !== [$was['row']]) {
+                return $is['row'] !== $was['row'];
+            }
+
+            // The model refuses the data of somebody erased, whatever the row sends (StaysAnonymized). The rest it takes
+            return $is['erased'] && ! $was['erased'] ? $is['left'] !== $was['left'] : $is['written'] !== $was['written'];
         });
     }
 
@@ -147,6 +157,23 @@ final readonly class LoadedDirection
             'excluded' => ! empty($row['excluded']),
             'name_public' => empty($row['is_kept']) ? null : ! empty($row['is_name_public']),
         ];
+    }
+
+    /**
+     * The same for a row read from the database and for the one the browser sends back untouched.
+     *
+     * @param  array<string, mixed>  $row
+     * @param  array<string>  $fields
+     */
+    private static function seal(array $row, array $fields): string
+    {
+        $values = [];
+        foreach ($fields as $field) {
+            $value = $row[$field] ?? null;
+            $values[$field] = $value === '' ? null : $value;
+        }
+
+        return hash('sha256', json_encode($values, JSON_THROW_ON_ERROR));
     }
 
     private static function text(mixed $value): ?string

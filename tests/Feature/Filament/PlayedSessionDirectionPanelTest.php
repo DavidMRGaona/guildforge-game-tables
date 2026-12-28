@@ -258,6 +258,22 @@ final class PlayedSessionDirectionPanelTest extends ModuleTestCase
         $this->assertSame($this->campaign->id, $this->played->campaign_id);
     }
 
+    /** John joins with the form open, so the session keeps the other two, who still direct the campaign */
+    public function test_whoever_still_directs_the_campaign_is_not_taken_off_a_session_that_stays_on_it(): void
+    {
+        $luis = $this->alsoDirects(['user_id' => $this->luis->id]);
+        [$withoutRows, $chosenAgain] = [$this->editSession(), $this->editSession()];
+        $this->app->make(GameMasterServiceInterface::class)->addToCampaign($this->campaign->id, ['first_name' => 'John', 'role' => 'co_gm'], 2);
+
+        $withoutRows->set('data.gameMasters', [])->call('save')->assertHasNoFormErrors();
+        $this->assertPlayedKeeps([$this->ofAna, $luis]);
+
+        $this->takeOff($this->clearCampaign($chosenAgain), $luis)
+            ->set('data.campaign_id', $this->campaign->id)
+            ->call('save')->assertHasNoFormErrors();
+        $this->assertPlayedKeeps([$this->ofAna, $luis]);
+    }
+
     /** Each save starts from the directors the one before left on the form */
     public function test_somebody_taken_off_once_is_kept_when_another_campaign_brings_them_back(): void
     {

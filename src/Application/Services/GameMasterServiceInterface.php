@@ -97,7 +97,7 @@ interface GameMasterServiceInterface
      *
      * A row of the campaign's that is missing says nothing on its own: the form may have been opened before
      * they directed it. Only the ones named in $takenOff are gone, and only from a played session that keeps
-     * its direction, with the rest. While it follows its campaign, they are left out of the session instead.
+     * its direction, with the rest. Whoever directs the campaign it is on is left out of the session instead.
      *
      * @param  array<int, array<string, mixed>>  $gameMastersData
      * @param  list<string>  $takenOff  the campaign's directors whose row was taken off the form

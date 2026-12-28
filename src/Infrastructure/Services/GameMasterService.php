@@ -259,9 +259,11 @@ final readonly class GameMasterService implements GameMasterServiceInterface
             ->toArray();
 
         // A played session that stopped following its campaign wrote down everybody who directed it: whoever was
-        // taken off the form goes
+        // taken off the form goes, unless they direct the campaign it is still on
         if ($takenOff !== [] && $gameTable->keeps_direction) {
-            foreach ($gameTable->gameMasters()->wherePivot('source', GameTableModel::KEPT)->whereKey($takenOff)->pluck('gametables_game_masters.id') as $gmId) {
+            $directing = $gameTable->campaign?->gameMasters()->pluck('gametables_game_masters.id')->all() ?? [];
+
+            foreach ($gameTable->gameMasters()->wherePivot('source', GameTableModel::KEPT)->whereKey(array_diff($takenOff, $directing))->pluck('gametables_game_masters.id') as $gmId) {
                 $this->removeFromTable($gameTableId, (string) $gmId);
             }
         }
