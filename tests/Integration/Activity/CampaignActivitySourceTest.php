@@ -122,6 +122,16 @@ final class CampaignActivitySourceTest extends ActivitySourceTestCase
         ], $pairs);
     }
 
+    public function test_somebody_who_hides_their_name_on_one_of_two_records_is_never_a_director(): void
+    {
+        $director = UserModel::factory()->create();
+        $campaign = $this->campaign();
+        $this->direct($campaign, $director);
+        $this->direct($campaign, $director, namePublic: false);
+
+        $this->assertNotContains([$director->id, 'director'], $this->pairs($this->activitySource()->facts($campaign->id)));
+    }
+
     public function test_deactivated_accounts_on_the_roster_are_reported(): void
     {
         $campaign = $this->campaign();

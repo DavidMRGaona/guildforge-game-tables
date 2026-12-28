@@ -429,16 +429,17 @@ final readonly class FrontendCreationService implements FrontendCreationServiceI
     {
         // Get all tables created by user in draft status, with game masters loaded
         $tables = GameTableModel::query()
-            ->with(['gameSystem', 'gameMasters.user'])
+            ->with(['gameSystem', 'localGameMasters.user'])
             ->where('created_by', $userId)
             ->where('is_published', false)
             ->orderBy('created_at', 'desc')
             ->get();
 
         return $tables->map(function ($model): GameTableResponseDTO {
-            $gameMasters = $model->gameMasters->map(
-                fn ($gm) => GameMasterResponseDTO::fromModel($gm, $model->id)
-            )->all();
+            $gameMasters = array_map(
+                static fn (GameMasterModel $gm): GameMasterResponseDTO => GameMasterResponseDTO::fromModel($gm, $model->id),
+                DirectorsByPerson::of($model->localGameMasters),
+            );
 
             $table = $this->gameTableRepository->find(new GameTableId($model->id));
             if (! $table instanceof GameTable) {

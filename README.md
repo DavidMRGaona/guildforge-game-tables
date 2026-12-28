@@ -307,7 +307,7 @@ Las partidas y las campañas completadas se ofrecen por el contrato de actividad
 - **`game-tables.campaign`** (tipo `campaign`): cada campaña completada. Juega su plantilla (también las cuentas desactivadas: decide quien las lee), dirigen sus másteres con cuenta y nombre público, y quien la creó tiene `creator`. Ocurrió en su última sesión completada o, sin ninguna, cuando se creó. Completarla otra vez solo actualiza sus datos.
 - **Atributo** `game_system`: el id y el nombre del sistema de juego, para contar sistemas distintos aunque se renombren.
 - **Qué cuenta**: solo mesas y campañas publicadas (una sesión, además, de una campaña publicada), que cualquier persona con cuenta puede saber que existen. Nunca los espectadores, los pendientes, la lista de espera, los no presentados ni los invitados sin cuenta. La respuesta es la misma para cualquiera: nunca depende de quién la pida.
-- **Másteres con el nombre oculto**: quien eligió no mostrar su nombre nunca figura como `director`, igual que en el perfil y en las fichas; si además jugó, cuenta como `player`. El contrato solo lleva el id de la cuenta, nunca un nombre: quien lo muestra es quien aplica la regla del nombre público.
+- **Másteres con el nombre oculto**: quien eligió no mostrar su nombre nunca figura como `director`, igual que en el perfil y en las fichas, también si solo lo oculta una de sus dos fichas; si además jugó, cuenta como `player`. El contrato solo lleva el id de la cuenta, nunca un nombre: quien lo muestra es quien aplica la regla del nombre público.
 - **Jugadores, una excepción aceptada**: la plantilla de una campaña y los jugadores confirmados de una sesión cuentan como `player`, aunque el perfil solo enseña a otras personas lo que alguien dirige con nombre público. Quien lee la actividad solo muestra a los demás totales («10 partidas»), nunca una mesa o campaña concreta salvo que `describe()` la dé para quien mira (`describe()` decide por persona), y cada cual puede ocultar sus logros.
 - **Avisos de cambio**: se avisa al core, después de guardar, cada vez que pueden cambiar los datos de una mesa o campaña completada: al completarla (botón **Completar**, estado del formulario del panel o cambio de estado automático), al confirmar, cancelar o quitar a un jugador, al cambiar la dirección o el nombre público de un máster (si cambia la dirección de una campaña, solo sus sesiones completadas que aún la siguen), al publicarla o retirarla, al salir del estado completada, al cambiar la plantilla de una campaña completada, al mover o borrar una sesión completada (cambia la fecha de su campaña), al renombrar su sistema de juego y al borrarla (también cuando se borra una cuenta del todo y se lleva lo suyo). Guardar sin cambiar nada de eso no avisa.
 - **Enlaces**: el título y la dirección de una mesa o campaña solo se dan si su página se puede abrir, la misma regla que la página.
@@ -428,7 +428,7 @@ Una sesión sigue la dirección de su campaña hasta que se juega. Justo antes d
 - **Quien ocupa la fila de un director sin cuenta** hereda sus exclusiones, porque sin cuenta no se sabe si es otra persona o una errata corregida. Otra cuenta es otra persona seguro y no hereda ninguna.
 - **Poner a otra persona en una fila** nunca escribe sobre la ficha de la primera, que comparten todas sus mesas y campañas: la nueva persona tiene la suya. `GameMasterService::update()` rechaza un cambio de cuenta.
 - **Si la dirección estaba mal puesta**: la casilla **Cambiar también las sesiones ya jugadas** del formulario de la campaña, desmarcada en cada guardado. Con ella, las completadas que aún siguen a la campaña toman la nueva dirección. Las que guardaron la suya en un cambio anterior no se tocan y se corrigen en su formulario, excluyendo a quien sobra y añadiendo a quien falta. La dirección de una campaña solo se cambia en el panel, así que en la web no hay casilla.
-- **Excluidos y directores propios**: quien estaba excluido de la sesión sigue excluido, y un director propio sigue siéndolo. Nadie sale dos veces por la misma ficha. Con dos fichas, de director principal y de co-director, una persona sí puede salir dos veces, como antes.
+- **Excluidos y directores propios**: quien estaba excluido de la sesión sigue excluido, y un director propio sigue siéndolo. Nadie sale dos veces, tampoco con dos fichas (ver [Una persona con dos fichas de dirección](#una-persona-con-dos-fichas-de-dirección)).
 - **En el formulario de la sesión**, las filas que vienen de la campaña no tienen papelera: se excluyen.
 - **Reabrir una sesión completada**: la aplicación no lo permite. Si algo lo hiciera, lo que guardó un cambio de dirección se queda, y la que seguía a la campaña la sigue siguiendo.
 - **Borrar la campaña y guardar la dirección** van en la misma transacción. Al borrar del todo la cuenta de quien la creó, solo si quien la borra usa una.
@@ -461,6 +461,20 @@ Una sesión sigue la dirección de su campaña hasta que se juega. Justo antes d
 Quien dejó la dirección consta en lo que dirigió, pero no lo gestiona, no recibe sus avisos y no gana acceso a una sesión sin publicar. Quien dirige ahora gestiona también las sesiones pasadas, sin constar en ellas: ya no salen en su perfil ni en su calendario personal. Todo lo que decida un permiso, un aviso o el acceso a algo privado usa la segunda. `DirectionRulesTest` falla si aparece un uso nuevo de la primera, para que alguien lo decida.
 
 **Ocultar el nombre.** La ficha es la misma en todas partes. Quien dirige alguna mesa desde la web la cambia allí, como siempre. Si ya no dirige nada, la organización lo hace con **Nombre visible públicamente** en el formulario de la sesión.
+
+### Una persona con dos fichas de dirección
+
+La ficha de un director es por persona y papel, así que quien dirige una campaña y co-dirige una de sus sesiones tiene dos. En todo lo que dice quién dirige sale una sola vez: páginas, tarjetas, calendario, perfil, "Mis mesas", correos y actividad. Lo decide un solo sitio al leer, `DirectorsByPerson`, y las fichas se quedan como están.
+
+- **Quién es la misma persona**: dos fichas de la misma cuenta, también si se borró del todo (`deleted_account_key`), o dos fichas sin cuenta con el mismo email, sin contar mayúsculas ni espacios. Nunca por el nombre. Una ficha con cuenta y otra sin ella no se juntan aunque coincida el email.
+- **Papel**: el más alto. Si alguna es de director principal, sale como director principal, en el lugar de esa ficha y con su título.
+- **Nombre**: si una de las dos lo oculta, queda oculto. Tampoco sale el título propio ni el id de la ficha que lo enseña, porque en otras páginas van junto al nombre. En su lugar sale el título del sistema de juego o el papel. Su perfil no enseña esa mesa o campaña, y no cuenta como `director` en la actividad.
+- **Correos**: uno, si alguna de las dos quiere avisos.
+- **Exclusiones**: van ficha a ficha y se miran antes de juntar. Excluida de una sesión con una ficha, la persona sigue saliendo con la otra, tal como diga esa.
+- **Memoria anual**: con cuenta cuenta una vez, como siempre. Sin cuenta cuentan las dos fichas, porque el email no se lee.
+- **Formularios del panel y de la web**: enseñan las dos fichas, que es lo que se edita. La copia de los datos personales también.
+
+En una mesa se usan `effective_game_masters` y `managingGameMasters()`, y en una campaña `CampaignModel::directors()`. La relación `gameMasters` da las fichas, no las personas.
 
 ### Acceso a la plantilla
 

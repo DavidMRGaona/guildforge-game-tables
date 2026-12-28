@@ -163,8 +163,6 @@ final readonly class CampaignActivitySource implements ActivitySourceInterface, 
         $occurredAt = self::occurredAt($campaign);
         $attributes = GameSystemActivityAttribute::of($campaign->gameSystem);
 
-        /** @var list<GameMasterModel> $gameMasters */
-        $gameMasters = $campaign->gameMasters->all();
         /** @var list<UserModel> $players */
         $players = $campaign->players->all();
 
@@ -172,7 +170,7 @@ final readonly class CampaignActivitySource implements ActivitySourceInterface, 
             ActivityRole::Player->value => array_map(static fn (UserModel $player): string => (string) $player->getKey(), $players),
             ActivityRole::Director->value => array_map(
                 static fn (GameMasterModel $gameMaster): ?string => $gameMaster->is_name_public ? $gameMaster->user_id : null,
-                $gameMasters,
+                $campaign->directors(),
             ),
             ActivityRole::Creator->value => [$campaign->created_by],
         ];

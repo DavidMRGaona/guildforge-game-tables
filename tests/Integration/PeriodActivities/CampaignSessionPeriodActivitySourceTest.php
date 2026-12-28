@@ -193,6 +193,25 @@ final class CampaignSessionPeriodActivitySourceTest extends PeriodActivitySource
         $this->assertPeople([], 0, $this->only()->volunteers, unidentified: 1);
     }
 
+    /** With their account whichever record says so; without one nobody reads the address that would tell (game-tables#450) */
+    public function test_an_account_with_two_records_volunteers_once_and_never_attends_as_well(): void
+    {
+        $account = $this->account();
+        $campaign = $this->makeCampaign();
+        $session = $this->campaignSession($campaign, ['status' => 'completed']);
+        $this->directCampaign($this->makeDirector(['user_id' => $account->id]), $campaign);
+        $this->directTable($this->makeDirector(['user_id' => $account->id, 'role' => 'co_gm', 'is_name_public' => false]), $session);
+        $this->makeParticipant($session, ['user_id' => $account->id]);
+
+        $this->assertPeople([$account], 0, $this->only()->volunteers);
+        $this->assertPeople([], 0, $this->only()->attendance->people);
+
+        $this->directCampaign($this->makeDirector(['first_name' => 'John', 'email' => 'john@example.test']), $campaign);
+        $this->directTable($this->makeDirector(['first_name' => 'John', 'email' => 'john@example.test', 'role' => 'co_gm']), $session);
+
+        $this->assertPeople([$account], 2, $this->only()->volunteers);
+    }
+
     /** Somebody left out of the direction of a session may well play it */
     public function test_only_who_runs_that_session_is_kept_from_attending_it(): void
     {
