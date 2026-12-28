@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace Modules\GameTables\Tests\Feature\Filament;
 
+use App\Domain\PersonalData\ValueObjects\PersonalDataSubject;
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
 use Closure;
 use Illuminate\Database\Events\QueryExecuted;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 use Modules\GameTables\Application\Services\GameMasterServiceInterface;
@@ -16,6 +19,7 @@ use Modules\GameTables\Filament\Resources\CampaignResource\Pages\EditCampaign;
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\CampaignModel;
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\GameMasterModel;
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\GameTableModel;
+use Modules\GameTables\Infrastructure\PersonalData\Sources\DirectorsPersonalDataSource;
 use Modules\GameTables\Tests\Support\BuildsTablesAndCampaigns;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\Modules\InteractsWithModulePanel;
@@ -111,6 +115,54 @@ final class CampaignDirectionChangedElsewhereTest extends ModuleTestCase
             ->assertNotified(__('game-tables::messages.notifications.campaign_direction_changed_elsewhere'));
 
         $this->assertSame('Antes', $this->campaign->refresh()->title);
+    }
+
+    public function test_the_order_of_the_directors_counts(): void
+    {
+        $john = $this->makeDirector(['first_name' => 'John', 'role' => 'co_gm']);
+        $this->campaign->gameMasters()->attach($john->id, ['sort_order' => 1]);
+        $form = $this->open();
+        $this->campaign->gameMasters()->updateExistingPivot($this->anna->id, ['sort_order' => 2]);
+
+        $form->call('save')
+            ->assertNotified(__('game-tables::messages.notifications.campaign_direction_changed_elsewhere'));
+
+        $this->assertSame([$john->id, $this->anna->id], $this->campaign->gameMasters()->pluck('gametables_game_masters.id')->all());
+    }
+
+    /** Refused before the form is read, or the file would stay in the store with nothing that uses it */
+    public function test_an_image_chosen_on_a_form_that_is_refused_is_not_uploaded(): void
+    {
+        Storage::fake('images');
+        $form = $this->open()->fillForm(['image_public_id' => UploadedFile::fake()->image('portada.jpg')]);
+        $this->anna->update(['custom_title' => 'Narradora']);
+
+        $form->call('save')
+            ->assertNotified(__('game-tables::messages.notifications.campaign_direction_changed_elsewhere'));
+        $this->assertSame(0, $this->storedImages());
+
+        // The same image on a form that is up to date is
+        $this->open()->fillForm(['image_public_id' => UploadedFile::fake()->image('portada.jpg')])->call('save')->assertHasNoFormErrors();
+        $this->assertSame(1, $this->storedImages());
+    }
+
+    private function storedImages(): int
+    {
+        return count(Storage::disk('images')->allFiles());
+    }
+
+    /** Nobody changed who directs it, and the erased data does not come back */
+    public function test_erasing_the_data_of_a_director_does_not_count(): void
+    {
+        $this->anna->update(['email' => 'anna@example.test']);
+        $form = $this->open();
+        $this->app->make(DirectorsPersonalDataSource::class)->eraseFor(PersonalDataSubject::forEmail('anna@example.test'));
+
+        $form->fillForm(['title' => 'Después'])->call('save')->assertHasNoFormErrors();
+
+        $this->assertSame('Después', $this->campaign->refresh()->title);
+        $this->assertNull($this->anna->refresh()->email);
+        $this->assertSame([$this->anna->id], $this->campaign->gameMasters()->pluck('gametables_game_masters.id')->all());
     }
 
     public function test_changes_to_anything_else_do_not_count(): void

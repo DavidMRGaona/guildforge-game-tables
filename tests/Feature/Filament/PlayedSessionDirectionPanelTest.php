@@ -90,12 +90,13 @@ final class PlayedSessionDirectionPanelTest extends ModuleTestCase
 
         $form = $this->editSession()->assertSee(__('game-tables::messages.fields.kept_from_campaign'))
             ->assertDontSee(__('game-tables::messages.fields.inherited_from_campaign'));
-        $row = array_key_first($form->get('data.gameMasters'));
         $this->assertSame([$this->ofAna->id], array_column($form->get('data.gameMasters'), 'id'));
 
         $form->call('save')->assertHasNoFormErrors();
         $this->assertSame([$this->ofAna->id], $this->played->refresh()->effective_game_masters->modelKeys());
 
+        // Saving fills the rows again
+        $row = array_key_first($form->get('data.gameMasters'));
         $form->set("data.gameMasters.{$row}.excluded", true)->call('save')->assertHasNoFormErrors();
         $this->assertSame([], $this->played->refresh()->effective_game_masters->modelKeys());
         $this->assertSame([[$this->ofAna->id, true]], array_map(static fn (array $gm): array => [$gm['id'], $gm['excluded']], array_values($this->editSession()->get('data.gameMasters'))));
@@ -185,8 +186,10 @@ final class PlayedSessionDirectionPanelTest extends ModuleTestCase
         $this->assertPlayedKeeps([$this->ofAna]);
         $this->assertSame([$this->ofAna->id, $luis->id], $this->campaign->gameMasters()->pluck('gametables_game_masters.id')->all(), 'They still direct the campaign');
 
-        $form->call('save')->assertHasNoFormErrors();
+        // Out of the campaign, whoever it keeps is left out with the switch, no longer with the bin
+        $form->call('save')->assertHasNoFormErrors()->call('save')->assertHasNoFormErrors();
         $this->assertPlayedKeeps([$this->ofAna]);
+        $this->assertSame([], $this->deletable($form));
     }
 
     public function test_it_keeps_all_of_them_when_nobody_is_taken_off(): void
