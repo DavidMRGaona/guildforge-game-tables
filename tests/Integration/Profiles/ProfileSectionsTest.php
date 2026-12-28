@@ -151,15 +151,41 @@ final class ProfileSectionsTest extends ModuleTestCase
         $this->directedBy($this->owner, $this->table(), namePublic: false);
         $this->directedBy($this->owner, $this->table(['status' => 'draft']), namePublic: false);
         $this->directedBy($this->owner, $this->table(['starts_at' => '2026-11-01 17:00:00']), namePublic: false);
-        // Run under a public name too: it shows, so it is not counted as hidden
-        $both = $this->directedBy($this->owner, $this->table(), namePublic: false);
-        $this->directedBy($this->owner, $both);
+        $shown = $this->directedBy($this->owner, $this->table());
+        // Hidden on one of their two records: its page does not name them, nor does the profile tie it to them
+        $this->directedBy($this->owner, $this->directedBy($this->owner, $this->table(), namePublic: false));
 
         $props = $this->section($this->render($this->owner), 'game-tables.tables')?->props;
 
-        $this->assertSame([$both->id], array_column($props['directing'] ?? [], 'id'));
-        $this->assertSame(1, $props['hiddenDirecting'] ?? null);
+        $this->assertSame([$shown->id], array_column($props['directing'] ?? [], 'id'));
+        $this->assertSame(2, $props['hiddenDirecting'] ?? null);
         $this->assertSame(0, $this->section($this->render(null), 'game-tables.tables')?->props['hiddenDirecting']);
+        $this->assertSame(1, $this->stat($this->render(null), 'game-tables.tables_run')?->value);
+    }
+
+    public function test_what_somebody_directs_with_the_name_hidden_on_one_of_two_records_is_not_tied_to_them(): void
+    {
+        $campaign = $this->campaign();
+        $this->directedCampaign($this->owner, $campaign);
+        // Shown on the campaign and hidden on this session of it
+        $this->directedBy($this->owner, $this->table(['campaign_id' => $campaign->id]), namePublic: false);
+        $both = $this->campaign();
+        $this->directedCampaign($this->owner, $both);
+        $this->directedCampaign($this->owner, $both, namePublic: false);
+
+        foreach ($this->viewers() as $label => $viewer) {
+            $profile = $this->render($viewer);
+
+            $this->assertNull($this->section($profile, 'game-tables.tables'), $label);
+            $this->assertNull($this->stat($profile, 'game-tables.tables_run'), $label);
+            $this->assertSame([$campaign->id], array_column($this->section($profile, 'game-tables.campaigns')?->props['campaigns'] ?? [], 'id'), $label);
+            $this->assertSame(1, $this->stat($profile, 'game-tables.campaign_count')?->value, $label);
+        }
+
+        // Listed for playing in it, it says nothing of directing it
+        $this->onRoster($this->owner, $both);
+        $listed = $this->section($this->render($this->owner), 'game-tables.campaigns')?->props['campaigns'] ?? [];
+        $this->assertEquals([$campaign->id => 'director', $both->id => 'player'], array_column($listed, 'role', 'id'));
     }
 
     public function test_a_campaign_session_counts_for_its_game_masters_unless_excluded(): void

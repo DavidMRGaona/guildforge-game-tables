@@ -123,11 +123,20 @@ final readonly class CampaignQueryService implements CampaignQueryServiceInterfa
         return $query;
     }
 
+    /**
+     * @return list<CampaignGameMasterResponseDTO>
+     */
+    private function directorsOf(CampaignModel $campaign): array
+    {
+        return array_map(
+            static fn (GameMasterModel $gm): CampaignGameMasterResponseDTO => CampaignGameMasterResponseDTO::fromModel($gm, $campaign->gameSystem?->game_master_title),
+            $campaign->directors(),
+        );
+    }
+
     private function toDTO(CampaignModel $campaign): CampaignResponseDTO
     {
-        $gameMasters = $campaign->gameMasters->map(
-            fn (GameMasterModel $gm) => CampaignGameMasterResponseDTO::fromModel($gm, $campaign->gameSystem?->game_master_title)
-        )->all();
+        $gameMasters = $this->directorsOf($campaign);
 
         return new CampaignResponseDTO(
             id: $campaign->id,
@@ -172,9 +181,7 @@ final readonly class CampaignQueryService implements CampaignQueryServiceInterfa
 
     private function toDetailDTO(CampaignModel $campaign): CampaignResponseDTO
     {
-        $gameMasters = $campaign->gameMasters->map(
-            fn (GameMasterModel $gm) => CampaignGameMasterResponseDTO::fromModel($gm, $campaign->gameSystem?->game_master_title)
-        )->all();
+        $gameMasters = $this->directorsOf($campaign);
 
         $gameTables = $campaign->gameTables->map(
             fn (GameTableModel $table) => $this->toGameTableListDTO($table->setRelation('campaign', $campaign))

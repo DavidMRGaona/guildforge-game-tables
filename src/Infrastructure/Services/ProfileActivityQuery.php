@@ -48,7 +48,6 @@ final readonly class ProfileActivityQuery implements ProfileActivityQueryInterfa
     {
         return $this->upcomingTables()
             ->directedBy($ownerId, namePublic: false)
-            ->whereNot(fn (Builder $query) => $query->directedBy($ownerId, namePublic: true))
             ->count();
     }
 
@@ -86,10 +85,17 @@ final readonly class ProfileActivityQuery implements ProfileActivityQueryInterfa
         $campaigns = $this->campaignsOf($ownerId, $viewer)
             ->whereIn('status', self::ACTIVE_CAMPAIGN_STATUSES)
             ->with('gameSystem')
-            ->withExists(['gameMasters as directed_by_owner' => function (Builder $gm) use ($ownerId): void {
-                /** @var Builder<GameMasterModel> $gm */
-                $gm->linkedTo($ownerId, true);
-            }])
+            ->withExists([
+                'gameMasters as directed_by_owner' => function (Builder $gm) use ($ownerId): void {
+                    /** @var Builder<GameMasterModel> $gm */
+                    $gm->linkedTo($ownerId, true);
+                },
+                // On one of two records is enough (CampaignModel::scopeNamingDirector())
+                'gameMasters as hidden_by_owner' => function (Builder $gm) use ($ownerId): void {
+                    /** @var Builder<GameMasterModel> $gm */
+                    $gm->linkedTo($ownerId, false);
+                },
+            ])
             ->orderBy('title')
             ->orderBy('id')
             ->limit($limit)
@@ -101,7 +107,9 @@ final readonly class ProfileActivityQuery implements ProfileActivityQueryInterfa
             url: route('campaigns.show', $campaign->slug ?? $campaign->id, false),
             gameSystemName: $campaign->gameSystem->name ?? '',
             status: $campaign->status,
-            role: (bool) $campaign->getAttribute('directed_by_owner') ? ProfileCampaignItemDTO::ROLE_DIRECTOR : ProfileCampaignItemDTO::ROLE_PLAYER,
+            role: (bool) $campaign->getAttribute('directed_by_owner') && ! (bool) $campaign->getAttribute('hidden_by_owner')
+                ? ProfileCampaignItemDTO::ROLE_DIRECTOR
+                : ProfileCampaignItemDTO::ROLE_PLAYER,
         ))->all());
     }
 
@@ -110,7 +118,7 @@ final readonly class ProfileActivityQuery implements ProfileActivityQueryInterfa
         return CampaignModel::query()
             ->publiclyListed()
             ->where(fn (Builder $query) => $query
-                ->whereHas('gameMasters', fn (Builder $gm) => $gm->linkedTo($ownerId, true))
+                ->where(fn (Builder $directed) => $directed->namingDirector($ownerId))
                 ->orWhereExists(fn (QueryBuilder $roster) => $this->rosterOf($roster, $ownerId, 'gametables_campaigns.id')
                     ->whereExists(fn (QueryBuilder $account) => $this->activeAccount($account, 'gametables_campaign_players.user_id'))))
             ->count();
@@ -293,7 +301,7 @@ final readonly class ProfileActivityQuery implements ProfileActivityQueryInterfa
         return CampaignModel::query()
             ->publiclyListed()
             ->where(function (Builder $query) use ($ownerId, $isOwner, $rosterManager): void {
-                $query->whereHas('gameMasters', fn (Builder $gm) => $gm->linkedTo($ownerId, true));
+                $query->where(fn (Builder $directed) => $directed->namingDirector($ownerId));
 
                 if ($isOwner || $rosterManager !== null) {
                     $query->orWhere(function (Builder $played) use ($ownerId, $rosterManager): void {

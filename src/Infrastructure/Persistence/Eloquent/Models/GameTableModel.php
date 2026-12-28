@@ -33,6 +33,7 @@ use Modules\GameTables\Domain\Enums\TableStatus;
 use Modules\GameTables\Domain\Enums\TableType;
 use Modules\GameTables\Domain\Enums\Tone;
 use Modules\GameTables\Infrastructure\PersonalData\NamedParticipants;
+use Modules\GameTables\Infrastructure\Services\DirectorsByPerson;
 use Modules\GameTables\Infrastructure\Services\PlayedSessionDirection;
 
 /**
@@ -453,7 +454,7 @@ final class GameTableModel extends Model
      * their order, then the campaign's not excluded from this table. The campaign's are the rows the
      * session keeps when it does, and whoever directs the campaign now otherwise. An inherited row only
      * records an exclusion: an inherited director counts while they direct the campaign, never through
-     * that row.
+     * that row. Somebody with two of these records is one director (DirectorsByPerson).
      *
      * @param  iterable<GameMasterModel>  $tableRows  The table's game master rows, with their pivot
      * @param  iterable<GameMasterModel>  $campaignGameMasters
@@ -487,7 +488,7 @@ final class GameTableModel extends Model
             }
         }
 
-        return array_values($own);
+        return DirectorsByPerson::of($own);
     }
 
     /**
@@ -522,15 +523,19 @@ final class GameTableModel extends Model
     /**
      * The tables a person directs, or directed if they were played, as a query: the rule of
      * effective_game_masters in SQL, for lists that filter, limit and count in the database. With
-     * `$namePublic` set, only through game masters whose «Nombre público» is that (true: the ones the
-     * pages may name). Never to decide who may do something: that is scopeManagedBy().
+     * `$namePublic` set, only those whose pages may name them (true) or may not (false): hidden on one of
+     * their records there, their name is hidden. Never to decide who may do something: that is scopeManagedBy().
      *
      * @param  Builder<GameTableModel>  $query
      * @return Builder<GameTableModel>
      */
     public function scopeDirectedBy(Builder $query, string $userId, ?bool $namePublic = null): Builder
     {
-        return $query->withDirector(static fn (Builder $gm): Builder => $gm->linkedTo($userId, $namePublic));
+        $query->withDirector(static fn (Builder $gm): Builder => $gm->linkedTo($userId, $namePublic));
+
+        return $namePublic === true
+            ? $query->whereNot(static fn (Builder $hidden): Builder => $hidden->withDirector(static fn (Builder $gm): Builder => $gm->linkedTo($userId, false)))
+            : $query;
     }
 
     /**

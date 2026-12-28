@@ -65,8 +65,9 @@ final readonly class CampaignInviterNames implements CampaignInviterNamesInterfa
 
     private function publicNameOf(?CampaignModel $campaign, UserModel $inviter): ?string
     {
-        $director = $campaign?->gameMasters->first(
-            fn (GameMasterModel $gameMaster): bool => $gameMaster->user_id === $inviter->id
+        $director = array_find(
+            $campaign?->directors() ?? [],
+            static fn (GameMasterModel $gameMaster): bool => $gameMaster->user_id === $inviter->id,
         );
 
         // As the campaign page names them: their name only when they chose to show it
