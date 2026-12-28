@@ -17,6 +17,7 @@ use Modules\GameTables\Domain\Enums\FrontendCreationStatus;
 use Modules\GameTables\Domain\Exceptions\NotEditableException;
 use Modules\GameTables\Filament\Concerns\KeepsParticipantInformationChangedElsewhere;
 use Modules\GameTables\Filament\Concerns\KeepsTextsErasedElsewhere;
+use Modules\GameTables\Filament\Concerns\RefusesDirectionChangedElsewhere;
 use Modules\GameTables\Filament\Resources\CampaignResource;
 use Modules\GameTables\Filament\Support\PublicationLock;
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\CampaignModel;
@@ -29,6 +30,7 @@ final class EditCampaign extends EditRecord
     use HasKnowledgeGuideAction;
     use KeepsParticipantInformationChangedElsewhere;
     use KeepsTextsErasedElsewhere;
+    use RefusesDirectionChangedElsewhere;
 
     protected static string $resource = CampaignResource::class;
 
@@ -44,31 +46,7 @@ final class EditCampaign extends EditRecord
      */
     protected function mutateFormDataBeforeFill(array $data): array
     {
-        /** @var CampaignModel $record */
-        $record = $this->record;
-
-        // Build the gameMasters array for the form
-        $gameMastersData = [];
-
-        foreach ($record->gameMasters as $gm) {
-            $gameMastersData[] = [
-                'id' => $gm->id,
-                'gm_type' => $gm->user_id !== null ? 'user' : 'external',
-                'user_id' => $gm->user_id,
-                'first_name' => $gm->first_name,
-                'last_name' => $gm->last_name,
-                'email' => $gm->email,
-                'phone' => $gm->phone,
-                'role' => $gm->role->value,
-                'custom_title' => $gm->custom_title,
-                'notify_by_email' => $gm->notify_by_email,
-                'is_name_public' => $gm->is_name_public,
-                'notes' => $gm->notes,
-                'is_anonymized' => $gm->isAnonymized(),
-            ];
-        }
-
-        $data['gameMasters'] = $gameMastersData;
+        $data['gameMasters'] = $this->readDirectors();
 
         return $data;
     }
@@ -94,12 +72,20 @@ final class EditCampaign extends EditRecord
     {
         $this->rememberParticipantInformation();
         $this->rememberErasableTexts();
+        $this->rememberDirection();
+    }
+
+    /** Before anything is validated, uploaded or written */
+    protected function beforeValidate(): void
+    {
+        $this->refuseDirectionChangedElsewhere();
     }
 
     protected function afterSave(): void
     {
         $this->showParticipantInformation();
         $this->showErasableTexts();
+        $this->showDirection();
         // It was for that save alone
         $this->data[CampaignResource::CORRECT_PLAYED_SESSIONS] = false;
     }
