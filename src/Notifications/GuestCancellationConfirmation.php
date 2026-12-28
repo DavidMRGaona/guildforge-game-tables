@@ -9,10 +9,12 @@ use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
+use Modules\GameTables\Notifications\Concerns\TellsGuestDataUse;
 
 final class GuestCancellationConfirmation extends Notification implements ShouldQueue
 {
     use Queueable;
+    use TellsGuestDataUse;
 
     public function __construct(
         private readonly string $firstName,
@@ -52,6 +54,6 @@ final class GuestCancellationConfirmation extends Notification implements Should
 
         return $message
             ->action(__('game-tables::emails.cancellation_confirmation.view_table'), $tableUrl)
-            ->line(__('game-tables::emails.cancellation_confirmation.guest_gdpr_notice'));
+            ->line($this->guestDataLine('cancellation_confirmation.guest_gdpr_notice'));
     }
 }

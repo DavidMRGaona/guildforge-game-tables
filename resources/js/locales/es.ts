@@ -911,6 +911,7 @@ export default {
         phonePlaceholder: '+34 600 000 000',
         gdprConsent: 'Acepto la',
         privacyPolicy: 'política de privacidad',
+        dataConsent: 'Acepto el tratamiento de mis datos para gestionar mi inscripción',
         submit: 'Inscribirse',
         success: 'Te has inscrito correctamente. Recibirás un email de confirmación.',
         emailSent: 'Hemos enviado un email a {email} con los detalles de tu inscripción.',

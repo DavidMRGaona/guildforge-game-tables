@@ -36,6 +36,8 @@ export interface GuestEligibility extends RoleEligibility {
     waitingList: boolean;
     spectator: RoleEligibility;
     confirmation?: GuestConfirmationNotice | null;
+    /** Null while the site has no published privacy policy */
+    privacyPolicyUrl?: string | null;
 }
 
 export interface ParticipantData {

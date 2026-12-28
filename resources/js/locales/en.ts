@@ -912,6 +912,7 @@ export default {
         phonePlaceholder: '+1 555 000 0000',
         gdprConsent: 'I accept the',
         privacyPolicy: 'privacy policy',
+        dataConsent: 'I accept the processing of my data to manage my registration',
         submit: 'Register',
         success: 'You have been registered successfully. You will receive a confirmation email.',
         emailSent: 'We have sent an email to {email} with your registration details.',

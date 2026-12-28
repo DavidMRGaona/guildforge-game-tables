@@ -950,6 +950,7 @@ return [
         'invitation_consent_required' => 'Confirm that this person has given you permission to invite them.',
         'phone_max' => 'The phone cannot be longer than 20 characters',
         'gdpr_consent_required' => 'You must accept the privacy policy to continue',
+        'data_consent_required' => 'You must accept the processing of your data to continue',
         'title_required' => 'Title is required',
         'title_min' => 'Title must be at least 5 characters',
         'starts_at_future' => 'Start date must be in the future',

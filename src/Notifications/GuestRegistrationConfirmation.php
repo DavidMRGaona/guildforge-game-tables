@@ -13,6 +13,7 @@ use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 use Modules\GameTables\Domain\Enums\ParticipantStatus;
 use Modules\GameTables\Notifications\Concerns\DescribesRegistrationStatus;
+use Modules\GameTables\Notifications\Concerns\TellsGuestDataUse;
 use Modules\GameTables\Notifications\Concerns\UsesEditableContent;
 use Modules\GameTables\Notifications\EditableMails\RegistrationEditableMail;
 
@@ -20,6 +21,7 @@ final class GuestRegistrationConfirmation extends Notification implements Should
 {
     use DescribesRegistrationStatus;
     use Queueable;
+    use TellsGuestDataUse;
     use UsesEditableContent;
 
     public function __construct(
@@ -104,6 +106,6 @@ final class GuestRegistrationConfirmation extends Notification implements Should
 
         return $message
             ->line('')
-            ->line(__('game-tables::emails.guest_confirmation.gdpr_notice'));
+            ->line($this->guestDataLine('guest_confirmation.gdpr_notice'));
     }
 }

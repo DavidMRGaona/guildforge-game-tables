@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\GameTables\Tests\Feature\Providers;
 
 use App\Application\Legal\Services\LegalMailNoticeRegistryInterface;
+use App\Application\Services\SettingsServiceInterface;
 use App\Filament\Pages\Settings\LegalPagesSettings;
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
 use Filament\Actions\Testing\TestAction;
@@ -28,6 +29,8 @@ final class CampaignInvitationLegalNoticeTest extends ModuleTestCase
 
         config()->set('app.name', 'Gremio de prueba');
         app()->setLocale('es');
+        app(SettingsServiceInterface::class)->set('legal_privacy_content', '<p>Política</p>');
+        app(SettingsServiceInterface::class)->set('legal_privacy_published', '1');
     }
 
     public function test_the_notice_is_registered(): void

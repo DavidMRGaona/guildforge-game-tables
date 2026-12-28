@@ -50,6 +50,8 @@ final class CampaignInvitationMailsTest extends ModuleTestCase
         config()->set('modules.settings.game-tables', []);
         config()->set('app.name', 'Gremio de prueba');
         app()->setLocale('es');
+        app(SettingsServiceInterface::class)->set('legal_privacy_content', '<p>Política</p>');
+        app(SettingsServiceInterface::class)->set('legal_privacy_published', '1');
 
         $this->john = UserModel::factory()->create(['name' => 'John Doe', 'display_name' => 'John Doe', 'email' => 'john@example.com']);
         $this->mary = UserModel::factory()->create(['name' => 'Mary Account', 'display_name' => 'Mary Major', 'email' => 'mary@example.com']);

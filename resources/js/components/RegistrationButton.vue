@@ -1014,6 +1014,7 @@ function cancelRoleSelect(): void {
                 :waiting-list="guestJoinsWaitingList"
                 :waiting-list-help="waitingListHelp"
                 :confirmation="guestEligibility?.confirmation ?? null"
+                :privacy-policy-url="guestEligibility?.privacyPolicyUrl ?? null"
                 :table-starts-at="tableData.startsAt"
                 @close="closeGuestModal"
                 @success="onGuestSuccess"

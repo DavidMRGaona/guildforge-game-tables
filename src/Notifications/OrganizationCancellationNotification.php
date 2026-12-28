@@ -17,6 +17,7 @@ use Illuminate\Notifications\Notification;
 use Modules\GameTables\Infrastructure\Mail\GameTablesMailCategories;
 use Modules\GameTables\Infrastructure\Mail\GameTablesMailSubjects;
 use Modules\GameTables\Notifications\Concerns\ShowsOnSite;
+use Modules\GameTables\Notifications\Concerns\TellsGuestDataUse;
 
 /**
  * Sent to a participant (registered user or guest) whose registration the organisation
@@ -26,6 +27,7 @@ final class OrganizationCancellationNotification extends Notification implements
 {
     use Queueable;
     use ShowsOnSite;
+    use TellsGuestDataUse;
 
     public function __construct(
         private readonly string $participantName,
@@ -81,7 +83,7 @@ final class OrganizationCancellationNotification extends Notification implements
             ->line(__('game-tables::emails.organization_cancellation.outro'));
 
         if ($this->guest) {
-            $message->line(__('game-tables::emails.organization_cancellation.guest_gdpr_notice'));
+            $message->line($this->guestDataLine('organization_cancellation.guest_gdpr_notice'));
         }
 
         return $message;
