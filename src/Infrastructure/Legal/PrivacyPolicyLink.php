@@ -26,7 +26,7 @@ final readonly class PrivacyPolicyLink
         try {
             $isPublished = isset($this->legalPages->getPublishedTitles()[self::SLUG]);
         } catch (Throwable $exception) {
-            $this->report($exception);
+            $this->warn($exception);
 
             return null;
         }
@@ -37,7 +37,7 @@ final readonly class PrivacyPolicyLink
     /**
      * Once an hour: every visitor of a table asks
      */
-    private function report(Throwable $exception): void
+    private function warn(Throwable $exception): void
     {
         try {
             $isFirst = Cache::add('game-tables:legal-check-failed', true, now()->addHour());
