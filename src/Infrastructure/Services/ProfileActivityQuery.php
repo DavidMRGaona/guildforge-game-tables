@@ -22,8 +22,8 @@ use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\GameTableModel
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\ParticipantModel;
 
 /**
- * Who directs a table is GameTableModel::scopeDirectedBy(), the SQL form of the module's one rule
- * (effectiveFrom()). Every rule is a subquery of the list it filters, so a profile costs the same few queries however many
+ * Who directs a table, or directed it if it was played, is GameTableModel::scopeDirectedBy(), and who
+ * manages it now scopeManagedBy(). Every rule is a subquery of the list it filters, so a profile costs the same few queries however many
  * tables and campaigns the owner or the viewer has.
  */
 final readonly class ProfileActivityQuery implements ProfileActivityQueryInterface
@@ -255,7 +255,7 @@ final readonly class ProfileActivityQuery implements ProfileActivityQueryInterfa
         $table->whereNull('campaign_id')
             ->where('delegates_registrations', true)
             ->where('is_published', true)
-            ->directedBy($viewerId);
+            ->managedBy($viewerId);
     }
 
     /**

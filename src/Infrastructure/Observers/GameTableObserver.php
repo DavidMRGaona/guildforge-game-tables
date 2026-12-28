@@ -18,8 +18,8 @@ use Throwable;
  * service (approval, automatic publication, the panel «Publicar» action), the panel form (edit or
  * create) or a change of campaign. It runs once the save is committed.
  *
- * Game masters are not copied from campaigns: they are inherited through the campaign
- * relationship (effective_game_masters).
+ * Game masters are not copied from campaigns: they are inherited through the campaign relationship
+ * until a change of direction leaves them written on what was played (PlayedSessionDirection).
  *
  * Also tells a surveys module, through the core, that a table or campaign session deleted before
  * it ended will never end.

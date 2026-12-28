@@ -36,7 +36,8 @@ use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\ParticipantSta
  */
 final readonly class ActivityLocks
 {
-    private const string TO_WRITE = 'for no key update';
+    /** The strength for what stays, for whoever takes the same rows elsewhere */
+    public const string TO_WRITE = 'for no key update';
 
     public function __construct(private UnapprovedProposals $proposals) {}
 
@@ -161,7 +162,8 @@ final readonly class ActivityLocks
     }
 
     /**
-     * Any record written on the table, excluded ones too, and the sessions of the campaigns they direct.
+     * Any record written on the table, whatever its row says: excluded ones too, and whoever a played
+     * session keeps once its campaign changed hands or is gone. And the sessions of the campaigns they direct.
      *
      * @param  Builder<GameTableModel>  $table
      * @param  Builder<GameMasterModel>  $directors

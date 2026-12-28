@@ -318,6 +318,11 @@ return [
         'inherited_from_campaign' => 'Inherited from the campaign',
         'exclude_from_table' => 'Exclude from this table',
         'exclude_from_table_help' => 'The game master stays in the campaign but will not appear at this table',
+        'kept_badge' => '(directed the campaign)',
+        'kept_from_campaign' => 'Directed the campaign when this session was played',
+        'exclude_kept_help' => 'They stay written here, but will not appear as game master of this session nor count in the activity report',
+        'correct_played_sessions' => 'Change the sessions already played too',
+        'correct_played_sessions_help' => 'Tick it only if the direction was wrong. Otherwise the completed sessions keep whoever directed them until now, and the new direction is for the ones still to be played. The ones that kept theirs in an earlier change stay the same: correct them in each session.',
 
         // Image
         'image' => 'Image',

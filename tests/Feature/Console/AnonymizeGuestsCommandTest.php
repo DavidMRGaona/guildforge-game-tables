@@ -15,6 +15,7 @@ use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Testing\PendingCommand;
+use Modules\GameTables\Application\Services\GameMasterServiceInterface;
 use Modules\GameTables\Application\Services\GameTableServiceInterface;
 use Modules\GameTables\Console\Commands\AnonymizeGuestsCommand;
 use Modules\GameTables\Console\Commands\ExpireGuestRegistrationsCommand;
@@ -147,6 +148,20 @@ final class AnonymizeGuestsCommandTest extends ModuleTestCase
 
         $this->assertDatabaseHas('gametables_participant_status_log', ['participant_id' => null, 'guest_name' => 'Invitado/a', 'reason' => null]);
         $this->assertDatabaseMissing('gametables_participant_status_log', ['guest_name' => 'Ana García']);
+    }
+
+    /** Being written on what they directed never starts their period again (game-tables#417) */
+    public function test_an_external_director_a_played_session_keeps_waits_for_its_end_alone(): void
+    {
+        $director = $this->externalDirector();
+        $campaign = $this->makeCampaign();
+        $this->directCampaign($director, $campaign);
+        $played = $this->tableEndedDaysAgo(91, ['campaign_id' => $campaign->id]);
+        $this->app->make(GameMasterServiceInterface::class)->removeFromCampaign($campaign->id, $director->id);
+
+        $this->runCommand('Anonymized 0 guest registration(s) and 1 external director(s), failed 0.');
+
+        $this->assertSame(['Invitado/a'], $played->refresh()->effective_game_masters->pluck('first_name')->all());
     }
 
     public function test_an_external_director_waits_until_everything_they_direct_is_over(): void

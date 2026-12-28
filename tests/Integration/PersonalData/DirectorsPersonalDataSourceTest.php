@@ -7,8 +7,10 @@ namespace Modules\GameTables\Tests\Integration\PersonalData;
 use App\Application\PersonalData\Contracts\PersonalDataSourceInterface;
 use App\Domain\PersonalData\PersonalDataLegalBasis;
 use App\Domain\PersonalData\ValueObjects\PersonalDataSubject;
+use Modules\GameTables\Application\Services\GameMasterServiceInterface;
 use Modules\GameTables\Infrastructure\PersonalData\Sources\DirectorsPersonalDataSource;
 use Modules\GameTables\Tests\Support\BuildsTablesAndCampaigns;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\PersonalData\PersonalDataPerson;
 use Tests\Support\PersonalData\PersonalDataSourceTestCase;
 
@@ -91,6 +93,47 @@ final class DirectorsPersonalDataSourceTest extends PersonalDataSourceTestCase
         $this->assertNull($director->email);
         $this->assertSame('Nombre', $director->first_name, "The other account's own data stays.");
         $this->assertNull($director->anonymized_at);
+    }
+
+    /**
+     * @return iterable<string, array{bool, string}>
+     */
+    public static function whatBecameOfTheCampaign(): iterable
+    {
+        foreach (['with an account' => true, 'without one' => false] as $who => $hasAccount) {
+            foreach (['the same', 'in other hands', 'deleted'] as $campaign) {
+                yield "{$who}, the campaign {$campaign}" => [$hasAccount, $campaign];
+            }
+        }
+    }
+
+    /** A played session keeps who directed it, never what they were called (game-tables#417) */
+    #[DataProvider('whatBecameOfTheCampaign')]
+    public function test_a_played_session_loses_the_name_of_whoever_directed_it(bool $hasAccount, string $campaignIs): void
+    {
+        $person = PersonalDataPerson::make();
+        $subject = $hasAccount ? $this->personalDataAccountSubject($person) : PersonalDataSubject::forEmail($person->email);
+        $director = $this->makeDirector(['user_id' => $subject->userId(), 'first_name' => $person->firstName, 'email' => $person->email, 'phone' => '600000000', 'custom_title' => 'Oráculo '.$person->firstName]);
+        $campaign = $this->makeCampaign();
+        $this->directCampaign($director, $campaign);
+        $played = $this->makeTable(['title' => 'La torre', 'campaign_id' => $campaign->id, 'status' => 'completed', 'starts_at' => now()->subWeek()]);
+        match ($campaignIs) {
+            'in other hands' => $this->app->make(GameMasterServiceInterface::class)->syncCampaignGameMasters($campaign->id, [['first_name' => 'Codirectora', 'email' => 'co@example.test', 'role' => 'main']]),
+            'deleted' => $campaign->delete(),
+            default => null,
+        };
+        $text = (string) json_encode($this->personalDataSource()->exportFor($subject)->data, JSON_UNESCAPED_UNICODE);
+
+        $this->personalDataSource()->eraseFor($subject);
+
+        $kept = $played->refresh()->effective_game_masters->sole();
+        $this->assertSame($director->id, $kept->id);
+        $this->assertSame([null, null, null], [$kept->email, $kept->phone, $kept->custom_title]);
+        $this->assertStringNotContainsString($person->firstName, (string) json_encode($kept->getAttributes(), JSON_UNESCAPED_UNICODE));
+        $this->assertNotNull($kept->anonymized_at);
+        // The copy names the session once it is written on it, and never whoever came after
+        $this->assertSame($campaignIs !== 'the same', str_contains($text, 'La torre'));
+        $this->assertStringNotContainsString('Codirectora', $text);
     }
 
     public function test_the_export_lists_what_the_person_directs_without_naming_the_others(): void

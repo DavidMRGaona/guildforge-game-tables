@@ -65,13 +65,18 @@ final class EditGameTable extends EditRecord
         // Build the gameMasters array for the form
         $gameMastersData = [];
 
-        // Get inherited GMs from campaign (if linked)
-        if ($record->campaign_id !== null && $record->campaign !== null) {
+        // The campaign's GMs: whoever directed it when the session was played, if it keeps them, or
+        // whoever directs it now
+        $campaignGameMasters = $record->keeps_direction
+            ? $record->gameMasters()->wherePivot('source', GameTableModel::KEPT)->get()
+            : $record->campaign?->gameMasters;
+
+        if ($campaignGameMasters !== null) {
             $excludedIds = $record->excludedGameMasters()
                 ->pluck('gametables_game_masters.id')
                 ->toArray();
 
-            foreach ($record->campaign->gameMasters as $gm) {
+            foreach ($campaignGameMasters as $gm) {
                 $isExcluded = in_array($gm->id, $excludedIds, true);
                 $gameMastersData[] = [
                     'id' => $gm->id,
@@ -88,6 +93,7 @@ final class EditGameTable extends EditRecord
                     'notes' => $gm->notes,
                     'is_anonymized' => $gm->isAnonymized(),
                     'is_inherited' => true,
+                    'is_kept' => $record->keeps_direction,
                     'excluded' => $isExcluded,
                 ];
             }

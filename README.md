@@ -303,13 +303,13 @@ El módulo dice quién participó en un evento a través de sus mesas, con el co
 
 Las partidas y las campañas completadas se ofrecen por el contrato de actividad del core (`ActivitySourceInterface`, core#774) a los módulos que construyen sobre ellas, como el de logros. Este módulo no depende de ninguno: sin uno instalado, nada cambia.
 
-- **`game-tables.session`** (tipo `game_session`): cada mesa suelta o sesión de campaña completada. Juegan (`player`) los jugadores confirmados con cuenta; dirigen (`director`) el máster principal y los co-másteres con cuenta y nombre público, también los que hereda de su campaña salvo que estén excluidos; quien la creó tiene el papel `creator`. Una misma persona puede tener varios papeles. Ocurrió cuando empezó.
+- **`game-tables.session`** (tipo `game_session`): cada mesa suelta o sesión de campaña completada. Juegan (`player`) los jugadores confirmados con cuenta; dirigen (`director`) el máster principal y los co-másteres con cuenta y nombre público, también los de su campaña cuando se jugó, salvo que estén excluidos (ver [Quién dirigió una sesión ya jugada](#quién-dirigió-una-sesión-ya-jugada)); quien la creó tiene el papel `creator`. Una misma persona puede tener varios papeles. Ocurrió cuando empezó.
 - **`game-tables.campaign`** (tipo `campaign`): cada campaña completada. Juega su plantilla (también las cuentas desactivadas: decide quien las lee), dirigen sus másteres con cuenta y nombre público, y quien la creó tiene `creator`. Ocurrió en su última sesión completada o, sin ninguna, cuando se creó. Completarla otra vez solo actualiza sus datos.
 - **Atributo** `game_system`: el id y el nombre del sistema de juego, para contar sistemas distintos aunque se renombren.
 - **Qué cuenta**: solo mesas y campañas publicadas (una sesión, además, de una campaña publicada), que cualquier persona con cuenta puede saber que existen. Nunca los espectadores, los pendientes, la lista de espera, los no presentados ni los invitados sin cuenta. La respuesta es la misma para cualquiera: nunca depende de quién la pida.
 - **Másteres con el nombre oculto**: quien eligió no mostrar su nombre nunca figura como `director`, igual que en el perfil y en las fichas; si además jugó, cuenta como `player`. El contrato solo lleva el id de la cuenta, nunca un nombre: quien lo muestra es quien aplica la regla del nombre público.
 - **Jugadores, una excepción aceptada**: la plantilla de una campaña y los jugadores confirmados de una sesión cuentan como `player`, aunque el perfil solo enseña a otras personas lo que alguien dirige con nombre público. Quien lee la actividad solo muestra a los demás totales («10 partidas»), nunca una mesa o campaña concreta salvo que `describe()` la dé para quien mira (`describe()` decide por persona), y cada cual puede ocultar sus logros.
-- **Avisos de cambio**: se avisa al core, después de guardar, cada vez que pueden cambiar los datos de una mesa o campaña completada: al completarla (botón **Completar**, estado del formulario del panel o cambio de estado automático), al confirmar, cancelar o quitar a un jugador, al cambiar la dirección o el nombre público de un máster, al publicarla o retirarla, al salir del estado completada, al cambiar la plantilla de una campaña completada, al mover o borrar una sesión completada (cambia la fecha de su campaña), al renombrar su sistema de juego y al borrarla (también cuando se borra una cuenta del todo y se lleva lo suyo). Guardar sin cambiar nada de eso no avisa.
+- **Avisos de cambio**: se avisa al core, después de guardar, cada vez que pueden cambiar los datos de una mesa o campaña completada: al completarla (botón **Completar**, estado del formulario del panel o cambio de estado automático), al confirmar, cancelar o quitar a un jugador, al cambiar la dirección o el nombre público de un máster (si cambia la dirección de una campaña, solo sus sesiones completadas que aún la siguen), al publicarla o retirarla, al salir del estado completada, al cambiar la plantilla de una campaña completada, al mover o borrar una sesión completada (cambia la fecha de su campaña), al renombrar su sistema de juego y al borrarla (también cuando se borra una cuenta del todo y se lleva lo suyo). Guardar sin cambiar nada de eso no avisa.
 - **Enlaces**: el título y la dirección de una mesa o campaña solo se dan si su página se puede abrir, la misma regla que la página.
 
 ### Actividades para la memoria anual
@@ -325,14 +325,15 @@ Las mesas y las sesiones de campaña se ofrecen también por el contrato de acti
 - **Qué cuenta**: lo publicado que no está en borrador ni cancelado y empieza en el periodo, también lo que está por jugar. Una sesión publicada de una campaña sin publicar sale, pero sin nombrar la campaña.
 - **Asistentes**: los jugadores confirmados con cuenta y los invitados que confirmaron su correo. No cuentan los no presentados, los espectadores, los pendientes ni la lista de espera. En una mesa completada es la asistencia real. Antes de completarse son las inscripciones confirmadas.
 - **La cifra no baja al borrar datos**: cuentan inscripciones, no a quién se puede escribir. Borrar los datos de un invitado o de un director externo y desactivar o anonimizar una cuenta no la cambian.
-- **Voluntarios**: quien dirige la mesa y, en una sesión, quien dirige la campaña salvo que esté excluido de ella. Cuentan también quienes ocultan su nombre, porque de este contrato solo salen totales, y quienes no tienen cuenta, como número. Quien borró del todo su cuenta va como persona sin identificar (`unidentified`): se sabe que participó, pero no si era socia.
+- **Voluntarios**: quien dirige la mesa y, en una sesión, quien dirige la campaña, o la dirigía cuando se jugó, salvo que esté excluido de ella. Cuentan también quienes ocultan su nombre, porque de este contrato solo salen totales, y quienes no tienen cuenta, como número. Quien borró del todo su cuenta va como persona sin identificar (`unidentified`): se sabe que participó, pero no si era socia.
 - **Sin nadie en la dirección, los voluntarios no se saben**: van a `null`, nunca a 0, porque alguien la dirigió y nadie lo anotó. Pasa en una mesa sin directores y en una sesión sin los suyos ni los de su campaña, también si se excluyó de ella a todos los heredados: eso dice quién no la dirigió, no que no la dirigiera nadie. El módulo no distingue las partidas que se juegan sin director, así que salen igual.
 - **Dirigir y jugar la misma mesa**: quien dirige con su cuenta y tiene plaza con esa misma cuenta cuenta solo como voluntario. Sin cuenta no se puede saber que es la misma persona: puede contar como voluntario y como asistente, o dos veces como voluntario si tiene dos fichas de dirección.
 
 La respuesta sale de lo que hay guardado al preguntar, así que un periodo ya pasado puede cambiar en estos casos:
 
-- **Cambiar la dirección de una campaña** cambia los voluntarios de todas sus sesiones, también los de las ya jugadas, porque los directores heredados son los de ahora. Quien jugó una sesión y después pasa a dirigir la campaña deja de contar como asistente de esa sesión (#417).
-- **Borrar una campaña** deja sus sesiones como mesas sueltas: pasan a `game-tables.table` y pierden a los voluntarios que heredaban. De las que no tenían directores propios dejan de saberse los voluntarios.
+- **Corregir la dirección de una campaña**, con la casilla **Cambiar también las sesiones ya jugadas**, cambia los voluntarios de las sesiones completadas que aún la seguían. Sin la casilla, cambiar la dirección no cambia ninguna sesión completada.
+- **Borrar una campaña** deja sus sesiones como mesas sueltas: pasan a `game-tables.table`. Las completadas conservan a sus voluntarios. De las demás, si no tenían directores propios, dejan de saberse.
+- **Cambios de dirección anteriores a esta versión**: no dejaron rastro, así que las sesiones de entonces salen con los directores que tenía la campaña al actualizar.
 - **Borrar del todo la cuenta de un jugador** borra sus inscripciones, así que baja la asistencia.
 - **Borrar del todo la cuenta de quien creó una mesa** borra la mesa entera, con sus asistentes y voluntarios.
 
@@ -414,6 +415,52 @@ La **dirección** la forman:
 - todo director de la campaña que tenga cuenta. Los directores externos, sin cuenta, no dirigen ni reciben correos.
 
 Los correos a la dirección respetan el interruptor **Notificar por email** de cada director; quien creó la campaña en la web los recibe siempre. Las cuentas desactivadas o anonimizadas no cuentan mientras lo estén. Los codirectores no ven el motivo de rechazo de moderación dirigido a quien creó la campaña. La dirección gestiona la plantilla y crea sesiones de la campaña desde la web. Quien dirige una campaña no puede entrar en su plantilla como jugador.
+
+### Quién dirigió una sesión ya jugada
+
+Una sesión sigue la dirección de su campaña hasta que se juega. Justo antes de cambiar esa dirección, o de borrar la campaña, sus sesiones **completadas** que aún la siguen guardan a quien la dirigía (#417). Las que quedan por jugar, y las que están en curso, siguen la nueva. Lo hace todo `PlayedSessionDirection`, en la misma transacción que el cambio.
+
+- **Qué se guarda**: el enlace a la ficha de dirección, en `gametables_table_gm` con `source = kept`, y la marca `keeps_direction` en la sesión. Nunca una copia del nombre ni del contacto. La marca hace falta también cuando la campaña no tenía a nadie: dice que la sesión ya no hereda.
+- **Qué es cambiar la dirección**: añadir a alguien, quitarlo o poner a otra persona en su fila. No lo es cambiar el orden, el papel, el título o si se enseña el nombre: eso sale igual en todas partes. En un director sin cuenta decide lo que está escrito, sin mirar mayúsculas, acentos ni espacios:
+  - Mismo email: es la misma persona, aunque cambie el nombre.
+  - Dos emails distintos: es la misma solo si coinciden el nombre y los apellidos.
+  - Falta algún email: es la misma si coincide el nombre y los apellidos no se contradicen. Un apellido sin escribir no contradice a nadie.
+- **Quien ocupa la fila de un director sin cuenta** hereda sus exclusiones, porque sin cuenta no se sabe si es otra persona o una errata corregida. Otra cuenta es otra persona seguro y no hereda ninguna.
+- **Poner a otra persona en una fila** nunca escribe sobre la ficha de la primera, que comparten todas sus mesas y campañas: la nueva persona tiene la suya. `GameMasterService::update()` rechaza un cambio de cuenta.
+- **Si la dirección estaba mal puesta**: la casilla **Cambiar también las sesiones ya jugadas** del formulario de la campaña, desmarcada en cada guardado. Con ella, las completadas que aún siguen a la campaña toman la nueva dirección. Las que guardaron la suya en un cambio anterior no se tocan y se corrigen en su formulario, excluyendo a quien sobra y añadiendo a quien falta. La dirección de una campaña solo se cambia en el panel, así que en la web no hay casilla.
+- **Excluidos y directores propios**: quien estaba excluido de la sesión sigue excluido, y un director propio sigue siéndolo. Nadie sale dos veces por la misma ficha. Con dos fichas, de director principal y de co-director, una persona sí puede salir dos veces, como antes.
+- **En el formulario de la sesión**, las filas que vienen de la campaña no tienen papelera: se excluyen.
+- **Reabrir una sesión completada**: la aplicación no lo permite. Si algo lo hiciera, lo que guardó un cambio de dirección se queda, y la que seguía a la campaña la sigue siguiendo.
+- **Borrar la campaña y guardar la dirección** van en la misma transacción. Al borrar del todo la cuenta de quien la creó, solo si quien la borra usa una.
+- **Una sesión completada que sale de su campaña** guarda la dirección, también si se completa en el mismo guardado. Si se mueve a otra campaña, sigue a la nueva, salvo que ya guardara la suya.
+
+**Constar no es gestionar.** Son dos reglas de `GameTableModel`, y cada lectura usa la suya:
+
+- **Quién la dirigió**: `effective_game_masters`, `loadedEffectiveGameMasters()`, `loadedMainGameMaster()`, `directedBy()` y `withDirector()`. Los propios y los que guardó la sesión. Si aún sigue a la campaña, los de la campaña.
+- **Quién la gestiona ahora**: `managingGameMasters()`, `managedBy()` y `TableDirectionInterface`. Los propios y los que dirigen hoy la campaña.
+
+| Qué | Regla |
+|---|---|
+| Página de la sesión, tarjetas y nombre del director en el calendario público | La dirigió |
+| Memoria anual y logros | La dirigió |
+| Participantes de un evento (sus encuestas y sus avisos, no los de la sesión) | La dirigió, como quien la jugó |
+| Mesas dirigidas en el perfil, solo publicadas y con nombre público | La dirigió |
+| Calendario personal, solo lo que ya enseña el calendario público | La dirigió |
+| Datos personales: copia, borrado, bloqueos y plazo de conservación | La dirigió |
+| Gestionar inscritos, y la guía de ayuda que lo explica | La gestiona |
+| Avisos y correos de la sesión, a dónde llevan y el título de lo silenciado | La gestiona |
+| Encuestas de la sesión: quién las prepara y ve sus resultados | La gestiona |
+| "Mis mesas" | La gestiona |
+| Información para los inscritos: leerla y cambiarla | La gestiona |
+| Registros enlazables (reservas y otros módulos) | La gestiona |
+| Plantilla, invitaciones, solicitudes y su conversación privada, crear sesiones, encuestas de la campaña | La dirección de la campaña de hoy (`CampaignDirectionInterface`) |
+| Dirección de una campaña publicada, que leen los anuncios y otros módulos | La dirección de la campaña de hoy |
+| A quién se pregunta en la encuesta de una sesión | Ninguna: solo a sus jugadores |
+| Buscador y anuncios de mesas | Ninguna: no llevan directores |
+
+Quien dejó la dirección consta en lo que dirigió, pero no lo gestiona, no recibe sus avisos y no gana acceso a una sesión sin publicar. Quien dirige ahora gestiona también las sesiones pasadas, sin constar en ellas: ya no salen en su perfil ni en su calendario personal. Todo lo que decida un permiso, un aviso o el acceso a algo privado usa la segunda. `DirectionRulesTest` falla si aparece un uso nuevo de la primera, para que alguien lo decida.
+
+**Ocultar el nombre.** La ficha es la misma en todas partes. Quien dirige alguna mesa desde la web la cambia allí, como siempre. Si ya no dirige nada, la organización lo hace con **Nombre visible públicamente** en el formulario de la sesión.
 
 ### Acceso a la plantilla
 
@@ -741,7 +788,7 @@ El módulo cumple el contrato de datos personales del core (`docs/modules/person
 | Fuente | Qué guarda | Al borrar |
 |---|---|---|
 | `game-tables.participants` | Inscripciones (`gametables_participants`) y su historial (`gametables_participant_status_log`) | Se conservan la plaza, el estado y el puesto en la lista. Los invitados pasan a «Invitado/a», con una marca si siguen contando en el evento por otra inscripción. Los avisos de la campana de otras personas que los nombran se borran |
-| `game-tables.directors` | Fichas de dirección (`gametables_game_masters`) | La ficha sigue en sus mesas y campañas, sin datos. Los externos pasan a «Invitado/a» |
+| `game-tables.directors` | Fichas de dirección (`gametables_game_masters`) | La ficha sigue en sus mesas y campañas, y en las sesiones jugadas que la guardan, sin datos. Los externos pasan a «Invitado/a» |
 | `game-tables.campaigns` | Plantillas y solicitudes para unirse | Se vacían el mensaje y el motivo |
 | `game-tables.invitations` | Invitaciones recibidas y enviadas | Las recibidas se borran, las enviadas pierden el nombre. El registro de envíos (HMAC) sigue 30 días |
 | `game-tables.creations` | Mesas y campañas creadas, notas de revisión y email de avisos | Se vacían las notas y el email. Lo que propuso desde la web, sin publicar, sin inscritos y sin otra persona con cuenta en la dirección, se borra. Lo demás se queda |
@@ -758,7 +805,7 @@ De una mesa o campaña creada por la persona, columna a columna (solo de las suy
 | `created_by` | No, es la propia persona | Se queda y apunta a la cuenta anonimizada |
 | Imagen, enlaces a otros registros y opciones elegidas de una lista | No | Se quedan |
 
-Un borrador que también dirige otra persona con cuenta no se borra, porque también es suyo: se queda sin las notas de revisión y sin el email de avisos. La información para los inscritos y el enlace en línea (`PersonalDataEraser::ORGANIZER_TEXTS`) se vacían en lo que la persona creó, aunque lo dirijan otras, y en lo que dirigía sin nadie más, lo creara o no. Lo mismo pasa con un director externo, por su email o por el plazo. Si la dirección es de varios, se quedan hasta que se borra el último: una ficha ya anonimizada no cuenta como nadie. En una sesión cuenta su dirección efectiva, con la de la campaña y sin los excluidos. No sale ningún aviso ni cambia `updated_at`.
+Un borrador que también dirige otra persona con cuenta no se borra, porque también es suyo: se queda sin las notas de revisión y sin el email de avisos. La información para los inscritos y el enlace en línea (`PersonalDataEraser::ORGANIZER_TEXTS`) se vacían en lo que la persona creó, aunque lo dirijan otras, y en lo que dirigía sin nadie más, lo creara o no. Lo mismo pasa con un director externo, por su email o por el plazo. Si la dirección es de varios, se quedan hasta que se borra el último: una ficha ya anonimizada no cuenta como nadie. En una sesión cuenta quien la dirige o la dirigió, sin los excluidos: la dirección de la campaña o, si la sesión guarda la suya, esa. No sale ningún aviso ni cambia `updated_at`.
 
 Una mesa o campaña en línea sin enlace se sigue editando: solo se vuelve a pedir si se cambia el formato (`TableFormat::placeAlreadyMissing()`). En la web, quien vería el enlace o la información lee "No hay información.".
 
@@ -766,14 +813,14 @@ Los textos que se vacían están en `ERASED_TABLE_TEXTS` y `ERASED_CAMPAIGN_TEXT
 
 Una cuenta se busca por su id y, si su email está verificado, también por él. Un email sin cuenta solo alcanza sus filas de invitado. Nada de lo exportado nombra a otras personas ni dice que un director oculta su nombre.
 
-**Cuenta borrada del todo.** El panel no lo hace, pero si pasa, la base de datos solo vacía `user_id` en las fichas de dirección. `ForgetsDirectorsOfDeletedAccounts` las vacía en ese momento, como al anonimizar una cuenta, y les pone a todas la misma marca aleatoria (`deleted_account_key`). La marca dice que hubo una cuenta y que era una sola persona, nunca cuál. No se calcula a partir de la cuenta ni se guarda en otro sitio, y se quita si la ficha pasa a otra cuenta (`GameMasterService::update()`, porque el panel pide quitar la fila y añadir otra).
+**Cuenta borrada del todo.** El panel no lo hace, pero si pasa, la base de datos solo vacía `user_id` en las fichas de dirección. `ForgetsDirectorsOfDeletedAccounts` las vacía en ese momento, como al anonimizar una cuenta, y les pone a todas la misma marca aleatoria (`deleted_account_key`). La marca dice que hubo una cuenta y que era una sola persona, nunca cuál. No se calcula a partir de la cuenta ni se guarda en otro sitio, y se quita si la ficha pasa a otra cuenta. Ningún formulario lo hace: quien ocupa el sitio tiene su propia ficha.
 
 **Plazo de conservación.** `game-tables:anonymize-guests`, a diario, borra los datos de invitados y directores externos cuando pasa el plazo «Anonimizar a los invitados tras la actividad» de la página **Privacidad** del core. Con el plazo desactivado, o si no se puede leer, no borra a nadie, y si no se puede leer termina con error. El plazo cuenta así (`ActivityEnd`):
 
 - **Mesa o sesión**: desde el final de su horario (inicio más duración), diga lo que diga su estado, o desde su cancelación (`cancelled_at`) si fue antes. Si alguien cambia el horario o quita la cancelación cuando ya había pasado, desde ese día (`rescheduled_at`).
 - **Campaña**: desde que se completa o se cancela (`ended_at`), o desde el final de su última sesión si es posterior. Si nadie la cierra, un año después de lo último que pasó en ella: su última sesión o su última modificación, también reabrirla (`Campaign::YEARS_WITHOUT_ACTIVITY_UNTIL_OVER`). Su estado no cambia.
 - **Invitado**: nunca antes de que pase el plazo desde que se apuntó.
-- **Director externo**: desde el final de todo lo que dirige, y nunca antes de que pase el plazo desde que se le añadió o se cambió su ficha. En una campaña abierta, el año también cuenta desde ese día.
+- **Director externo**: desde el final de todo lo que dirige, o de lo que dirigió si una sesión jugada lo guarda, y nunca antes de que pase el plazo desde que se le añadió o se cambió su ficha. En una campaña abierta, el año también cuenta desde ese día.
 
 Ante la duda vale la fecha más tardía: algo se puede guardar de más, nunca borrar antes de tiempo.
 
@@ -788,14 +835,15 @@ Ante la duda vale la fecha más tardía: algo se puede guardar de más, nunca bo
 5. Lo que cuelga de campañas y mesas: solicitudes, directores, invitaciones, inscripciones (por id) e historial.
 
 - **Nunca hacia atrás**: quien ya tiene una fila de la lista no pide otra de un paso anterior. Quien solo necesita mirar una inscripción la bloquea a ella sola y no pide después su mesa ni su campaña.
-- **Quién lo usa**: cada fuente de datos personales, al empezar (`holdFor()`), y la tarea diaria con cada director externo (`holdDirectedBy()`). La tarea diaria bloquea también cada mesa antes de borrar a sus invitados.
+- **Quién lo usa**: cada fuente de datos personales, al empezar (`holdFor()`), la tarea diaria con cada director externo (`holdDirectedBy()`) y todo cambio de la dirección de una campaña (`PlayedSessionDirection`), que bloquea la campaña y después sus sesiones completadas. La tarea diaria bloquea también cada mesa antes de borrar a sus invitados.
+- **Las sesiones que guardan a un director** entran por su fila en `gametables_table_gm`, diga lo que diga `source`: se bloquean también si la campaña ya cambió de dirección o se borró.
 - **Cada fila, una vez y con la fuerza que necesita hasta el final.** Pedir después un bloqueo más fuerte sobre la misma fila espera a quien solo apunta a ella, y esa persona puede estar esperando para guardarla. Pasa al editar una mesa en el panel: primero se guardan sus advertencias de contenido, que apuntan a la mesa, y después la mesa.
 - **`FOR NO KEY UPDATE`** en lo que se queda, también al inscribir y al liberar una plaza (`RegistrationLockInterface::forTable()`). No frena a quien solo apunta a la fila. Pasar una sesión a una campaña escribe la mesa y después comprueba que la campaña existe, y con `FOR UPDATE` ese sería el orden contrario. Toda alta de inscripción se hace dentro de `forTable()`, así que ninguna depende de un bloqueo más fuerte.
 - **`FOR UPDATE`** en las propuestas que se eliminan (`UnapprovedProposals`), porque eliminarlas lo necesita. Las de campaña van después de las mesas, en el mismo orden que quien mete una mesa en una campaña.
 - **Mientras dura el borrado**, quien se inscribe en una de esas mesas o la edita espera a que acabe. La vista previa de una baja también las bloquea y las suelta al terminar.
-- **Eliminar una campaña no lo cumple.** En el panel o desde la web, primero se bloquea la campaña y después la base de datos vacía `campaign_id` en sus mesas. Si a la vez se borran los datos de quien propuso esa campaña, y la campaña tiene una sesión que también se elimina, el borrado tiene la mesa y espera a la campaña: cada operación puede quedarse esperando a la otra.
+- **Eliminar una campaña no lo cumple.** En el panel o desde la web, primero se bloquea la campaña, después sus sesiones completadas, que guardan a sus directores, y al final la base de datos vacía `campaign_id` en todas. Si a la vez se borran los datos de quien propuso esa campaña, y la campaña tiene una sesión que también se elimina, el borrado tiene la mesa y espera a la campaña: cada operación puede quedarse esperando a la otra.
 - **Los avisos quedan fuera de este orden.** Dentro del módulo se olvidan al final (`NamedParticipants`), pero en un borrado el core borra los avisos de la cuenta (`core.site-notifications`) antes de llamar a las fuentes del módulo. Si a la vez se elimina una mesa o una inscripción que uno de esos avisos nombra, cada operación puede quedarse esperando a la otra. Vale para cualquier mesa que el borrado bloquee, también las codirigidas y aquellas en las que la persona solo juega.
-- **Cuenta borrada del todo**: si quien la borra usa una transacción, se bloquean antes la cuenta y las campañas y mesas que dirige. El resto de lo que la base de datos vacía al irse la cuenta (lo que creó, sus inscripciones, sus solicitudes) no sigue ningún orden.
+- **Cuenta borrada del todo**: si quien la borra usa una transacción, se bloquean antes la cuenta y las campañas y mesas que dirige. Antes se bloquean también las campañas que creó, con sus sesiones completadas, que guardan a sus directores. El resto de lo que la base de datos vacía al irse la cuenta (lo que creó, sus inscripciones, sus solicitudes) no sigue ningún orden.
 - Una fuente nueva, o una columna nueva que se borre, añade a `ActivityLocks` las campañas o mesas de las que cuelga. `ErasureLocksTest` lo comprueba en PostgreSQL con dos conexiones. SQLite no tiene bloqueos de fila.
 
 ## Comandos

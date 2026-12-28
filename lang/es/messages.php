@@ -318,6 +318,11 @@ return [
         'inherited_from_campaign' => 'Heredado de la campaña',
         'exclude_from_table' => 'Excluir de esta mesa',
         'exclude_from_table_help' => 'El director seguirá en la campaña pero no aparecerá en esta mesa',
+        'kept_badge' => '(dirigía la campaña)',
+        'kept_from_campaign' => 'Dirigía la campaña cuando se jugó esta sesión',
+        'exclude_kept_help' => 'Seguirá guardado aquí, pero no aparecerá como director de esta sesión ni contará en la memoria',
+        'correct_played_sessions' => 'Cambiar también las sesiones ya jugadas',
+        'correct_played_sessions_help' => 'Márcala solo si la dirección estaba mal puesta. Sin marcar, las sesiones completadas conservan a quien dirigía hasta ahora y la nueva dirección vale para las que quedan por jugar. Las que ya conservaban la suya de un cambio anterior no cambian: se corrigen en cada sesión.',
 
         // Image
         'image' => 'Imagen',

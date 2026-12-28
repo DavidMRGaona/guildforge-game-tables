@@ -105,7 +105,7 @@ final readonly class NotificationRecipientResolver implements NotificationRecipi
             return [];
         }
 
-        $recipients = $gameTable->effective_game_masters
+        $recipients = $gameTable->managingGameMasters()
             ->filter(fn (GameMasterModel $gm): bool => $gm->notify_by_email)
             ->map(function (GameMasterModel $gm): ?MailRecipientDTO {
                 // Linked to an account: the account, so its mail choices apply
@@ -136,7 +136,7 @@ final readonly class NotificationRecipientResolver implements NotificationRecipi
             return [];
         }
 
-        $notifiable = $gameTable->effective_game_masters
+        $notifiable = $gameTable->managingGameMasters()
             ->filter(fn (GameMasterModel $gm): bool => $gm->notify_by_email && in_array((string) $gm->user_id, $userIds, true))
             ->map(fn (GameMasterModel $gm): string => (string) $gm->user_id)
             ->unique()

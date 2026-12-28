@@ -15,6 +15,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Modules\GameTables\Domain\Enums\CampaignFrequency;
 use Modules\GameTables\Domain\Enums\CampaignStatus;
 use Modules\GameTables\Domain\Enums\CharacterCreation;
@@ -24,6 +25,7 @@ use Modules\GameTables\Domain\Enums\RosterAccess;
 use Modules\GameTables\Domain\Enums\TableFormat;
 use Modules\GameTables\Domain\Enums\Tone;
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Pivots\CampaignGameMasterPivot;
+use Modules\GameTables\Infrastructure\Services\PlayedSessionDirection;
 
 /**
  * @property string $id
@@ -149,6 +151,18 @@ final class CampaignModel extends Model
             if ($campaign->isDirty('status')) {
                 $campaign->ended_at = $campaign->status->isFinal() ? ($campaign->ended_at ?? Carbon::now()) : null;
             }
+        });
+    }
+
+    /**
+     * The sessions already played keep whoever directed them: the direction goes with the campaign.
+     */
+    public function delete(): ?bool
+    {
+        return DB::transaction(function (): ?bool {
+            app(PlayedSessionDirection::class)->beforeDeleting($this->id);
+
+            return parent::delete();
         });
     }
 

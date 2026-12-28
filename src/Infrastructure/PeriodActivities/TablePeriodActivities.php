@@ -91,7 +91,7 @@ final readonly class TablePeriodActivities
                     ->withConfirmedEmail(),
             ])
             ->orderedByStart()
-            ->get(['id', 'game_system_id', 'campaign_id', 'event_id', 'title', 'starts_at', 'duration_minutes', 'table_format', 'status', 'location', 'registration_type']);
+            ->get(['id', 'game_system_id', 'campaign_id', 'event_id', 'title', 'starts_at', 'duration_minutes', 'table_format', 'status', 'location', 'registration_type', 'keeps_direction']);
 
         return array_values($rows->map(static fn (GameTableModel $table): PeriodActivityDTO => PeriodActivityDTO::locate(
             $table->id,

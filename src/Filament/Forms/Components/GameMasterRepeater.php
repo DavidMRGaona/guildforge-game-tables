@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\GameTables\Filament\Forms\Components;
 
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
+use Filament\Actions\Action;
 use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
@@ -19,7 +20,9 @@ use Filament\Schemas\Components\Text;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Support\Enums\FontWeight;
 use Filament\Support\Icons\Heroicon;
+use Illuminate\Database\Eloquent\Builder;
 use Modules\GameTables\Domain\Enums\GameMasterRole;
+use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\CampaignModel;
 
 final class GameMasterRepeater
 {
@@ -60,11 +63,34 @@ final class GameMasterRepeater
             ->label(__('game-tables::messages.fields.game_masters'))
             ->addActionLabel(__('game-tables::messages.actions.add_game_master'))
             ->schema(self::getSchemaForTable())
+            // Taking off a row that comes from the campaign would change nothing: they are left out instead
+            ->deleteAction(static fn (Action $action): Action => $action->visible(
+                static fn (array $arguments, Repeater $component): bool => $component->isDeletable()
+                    && ! self::comesFromTheCampaign($component->getRawState()[$arguments['item'] ?? ''] ?? [], $component->makeGetUtility()('campaign_id')),
+            ))
             ->defaultItems(0)
             ->minItems($minItems)
             ->collapsible()
             ->itemLabel(fn (array $state): string => self::getItemLabelForTable($state))
             ->columnSpanFull();
+    }
+
+    /**
+     * Whoever the session keeps, or directs the campaign chosen on the form now.
+     *
+     * @param  array<string, mixed>  $row
+     */
+    private static function comesFromTheCampaign(array $row, mixed $campaignId): bool
+    {
+        if (empty($row['is_inherited'])) {
+            return false;
+        }
+
+        return ! empty($row['is_kept'])
+            || (is_string($campaignId) && CampaignModel::query()
+                ->whereKey($campaignId)
+                ->whereHas('gameMasters', static fn (Builder $director): Builder => $director->whereKey($row['id'] ?? null))
+                ->exists());
     }
 
     /**
@@ -95,7 +121,7 @@ final class GameMasterRepeater
         $label = self::getItemLabel($state);
 
         if (! empty($state['is_inherited'])) {
-            $label .= ' '.__('game-tables::messages.fields.inherited_badge');
+            $label .= ' '.__(empty($state['is_kept']) ? 'game-tables::messages.fields.inherited_badge' : 'game-tables::messages.fields.kept_badge');
         }
 
         if (! empty($state['excluded'])) {
@@ -212,6 +238,7 @@ final class GameMasterRepeater
         return [
             Hidden::make('id'),
             Hidden::make('is_inherited'),
+            Hidden::make('is_kept'),
             Hidden::make('is_anonymized'),
             self::anonymizedNotice(),
 
@@ -220,7 +247,7 @@ final class GameMasterRepeater
                 Icon::make(Heroicon::OutlinedInformationCircle)
                     ->color('primary')
                     ->grow(false),
-                Text::make(__('game-tables::messages.fields.inherited_from_campaign'))
+                Text::make(fn (Get $get): string => __($get('is_kept') ? 'game-tables::messages.fields.kept_from_campaign' : 'game-tables::messages.fields.inherited_from_campaign'))
                     ->color('primary')
                     ->weight(FontWeight::Medium),
             ])
@@ -230,7 +257,7 @@ final class GameMasterRepeater
             // Exclude toggle for inherited GMs
             Toggle::make('excluded')
                 ->label(__('game-tables::messages.fields.exclude_from_table'))
-                ->helperText(__('game-tables::messages.fields.exclude_from_table_help'))
+                ->helperText(fn (Get $get): string => __($get('is_kept') ? 'game-tables::messages.fields.exclude_kept_help' : 'game-tables::messages.fields.exclude_from_table_help'))
                 ->visible(fn (Get $get): bool => (bool) $get('is_inherited'))
                 ->live(),
 
@@ -320,7 +347,7 @@ final class GameMasterRepeater
                         ->label(__('game-tables::messages.fields.is_name_public'))
                         ->helperText(__('game-tables::messages.fields.is_name_public_help'))
                         ->default(true)
-                        ->disabled(fn (Get $get): bool => (bool) $get('is_inherited')),
+                        ->disabled(fn (Get $get): bool => (bool) $get('is_inherited') && ! $get('is_kept')),
                 ])
                 ->visible(fn (Get $get): bool => ! $get('is_inherited') || ! $get('excluded')),
 

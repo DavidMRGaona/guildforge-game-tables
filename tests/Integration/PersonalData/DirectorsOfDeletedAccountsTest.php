@@ -154,9 +154,28 @@ final class DirectorsOfDeletedAccountsTest extends ModuleTestCase
         $this->assertNotNull($director->refresh()->deleted_account_key);
         $other = UserModel::factory()->create();
 
-        $this->app->make(GameMasterServiceInterface::class)->update($director->id, ['user_id' => $other->id]);
+        $director->update(['user_id' => $other->id]);
 
         $this->assertSame([(string) $other->id, null, null], [$director->refresh()->user_id, $director->deleted_account_key, $director->anonymized_at]);
+    }
+
+    public function test_whoever_takes_the_place_on_a_form_gets_a_record_of_their_own(): void
+    {
+        $account = UserModel::factory()->create();
+        $director = $this->directorOf($account);
+        $table = $this->makeTable();
+        $this->directTable($director, $table);
+        $played = $this->makeTable();
+        $this->directTable($director, $played);
+        $account->forceDelete();
+        $key = $director->refresh()->deleted_account_key;
+        $other = UserModel::factory()->create();
+
+        $this->app->make(GameMasterServiceInterface::class)->syncTableGameMasters($table->id, [['id' => $director->id, 'user_id' => $other->id, 'role' => 'main']]);
+
+        $this->assertSame([(string) $other->id], $table->localGameMasters()->pluck('user_id')->all());
+        $this->assertSame([$director->id], $played->localGameMasters()->pluck('gametables_game_masters.id')->all());
+        $this->assertSame([null, $key], [$director->refresh()->user_id, $director->deleted_account_key]);
     }
 
     /**

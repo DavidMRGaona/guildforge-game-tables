@@ -19,6 +19,7 @@ use Modules\GameTables\Domain\Events\CampaignInvitationAccepted;
 use Modules\GameTables\Domain\Events\CampaignJoinRequestAccepted;
 use Modules\GameTables\Domain\Events\CampaignRosterMemberAdded;
 use Modules\GameTables\Domain\Events\CampaignRosterMemberLeft;
+use Modules\GameTables\Infrastructure\Activity\SessionActivitySource;
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\CampaignModel;
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\GameMasterModel;
 use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\GameSystemModel;
@@ -328,7 +329,7 @@ final class ActivityPublishingTest extends ModuleTestCase
         Event::assertNotDispatched(ActivityRecorded::class, static fn (ActivityRecorded $event): bool => $event->subjectId === $upcoming->id);
     }
 
-    public function test_removing_a_campaign_director_publishes_it_and_its_completed_sessions(): void
+    public function test_removing_a_campaign_director_publishes_it_but_not_what_was_played_which_keeps_them(): void
     {
         $campaign = $this->campaign();
         $gm = $this->directCampaign($campaign, UserModel::factory()->create());
@@ -338,7 +339,22 @@ final class ActivityPublishingTest extends ModuleTestCase
         $this->app->make(GameMasterServiceInterface::class)->removeFromCampaign($campaign->id, $gm->id);
 
         $this->assertRecorded(self::CAMPAIGN, $campaign->id);
-        $this->assertRecorded(self::SESSION, $session->id);
+        $this->assertNotRecorded(self::SESSION, $session->id);
+    }
+
+    public function test_correcting_the_direction_publishes_the_played_sessions_that_follow_it(): void
+    {
+        $campaign = $this->campaign();
+        $kept = $this->table(['campaign_id' => $campaign->id, 'table_type' => 'campaign_session']);
+        $service = $this->app->make(GameMasterServiceInterface::class);
+        $service->addToCampaign($campaign->id, ['user_id' => UserModel::factory()->create()->id, 'role' => 'main']);
+        $following = $this->table(['campaign_id' => $campaign->id, 'table_type' => 'campaign_session']);
+        $this->fakeActivity();
+
+        $service->syncCampaignGameMasters($campaign->id, [['user_id' => UserModel::factory()->create()->id, 'role' => 'main']], alsoPlayed: true);
+
+        $this->assertRecorded(self::SESSION, $following->id);
+        $this->assertNotRecorded(self::SESSION, $kept->id);
     }
 
     public function test_every_roster_change_publishes_a_completed_campaign(): void
@@ -384,15 +400,29 @@ final class ActivityPublishingTest extends ModuleTestCase
         $this->assertRecorded(self::SESSION, $session->id);
     }
 
-    public function test_deleting_a_completed_campaign_publishes_it_and_its_completed_sessions(): void
+    public function test_deleting_a_completed_campaign_publishes_it_but_not_what_was_played_which_stays_the_same(): void
     {
         $campaign = $this->campaign();
+        $this->directCampaign($campaign, UserModel::factory()->create());
         $session = $this->table(['campaign_id' => $campaign->id, 'table_type' => 'campaign_session']);
+        $before = $this->app->make(SessionActivitySource::class)->facts($session->id);
         $this->fakeActivity();
 
         $campaign->delete();
 
         $this->assertRecorded(self::CAMPAIGN, $campaign->id);
+        $this->assertNotRecorded(self::SESSION, $session->id);
+        $this->assertEquals($before, $this->app->make(SessionActivitySource::class)->facts($session->id));
+    }
+
+    public function test_deleting_a_campaign_nobody_could_see_publishes_its_played_sessions_which_start_to_count(): void
+    {
+        $campaign = $this->campaign(['is_published' => false]);
+        $session = $this->table(['campaign_id' => $campaign->id, 'table_type' => 'campaign_session']);
+        $this->fakeActivity();
+
+        $campaign->delete();
+
         $this->assertRecorded(self::SESSION, $session->id);
     }
 
@@ -416,8 +446,9 @@ final class ActivityPublishingTest extends ModuleTestCase
         $campaign = $this->campaign();
         DB::table('gametables_campaign_players')->insert(['campaign_id' => $campaign->id, 'user_id' => $player->id, 'created_at' => now(), 'updated_at' => now()]);
         $created = $this->table(['created_by' => $player->id]);
-        // Its campaigns go with it at database level and leave their sessions on their own
-        $createdCampaign = $this->campaign(['created_by' => $player->id, 'status' => 'active']);
+        // Its campaigns go with it at database level and leave their sessions on their own: those of one
+        // that was not published start to count
+        $createdCampaign = $this->campaign(['created_by' => $player->id, 'status' => 'active', 'is_published' => false]);
         $orphaned = $this->table(['campaign_id' => $createdCampaign->id, 'table_type' => 'campaign_session']);
         $this->fakeActivity();
 
@@ -463,6 +494,11 @@ final class ActivityPublishingTest extends ModuleTestCase
     private function assertNothingOfThisModuleRecorded(): void
     {
         Event::assertNotDispatched(ActivityRecorded::class, static fn (ActivityRecorded $event): bool => str_starts_with($event->sourceType, 'game-tables.'));
+    }
+
+    private function assertNotRecorded(string $type, string $id): void
+    {
+        Event::assertNotDispatched(ActivityRecorded::class, static fn (ActivityRecorded $event): bool => $event->sourceType === $type && $event->subjectId === $id);
     }
 
     private function assertRecorded(string $type, string $id): void

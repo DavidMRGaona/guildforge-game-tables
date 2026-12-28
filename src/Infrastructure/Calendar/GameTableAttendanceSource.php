@@ -18,9 +18,9 @@ use Modules\GameTables\Infrastructure\Persistence\Eloquent\Models\GameTableModel
  *
  * Counts a table when the person has a confirmed seat (player or spectator; a
  * campaign roster registration is one too, because each session has its own
- * participant row) or directs it, by the rule the table page and the permissions
- * use (GameTableModel::scopeDirectedBy()): an own game master row not excluded, or
- * a current game master of the campaign not excluded from that session. Guests
+ * participant row) or directs it, or directed it if it was played, by the rule the
+ * table page uses (GameTableModel::scopeDirectedBy()). It gives nobody access: the core
+ * keeps only the entries the public calendar shows. Guests
  * have no account, so they never match. One query, whatever the number of tables.
  */
 final readonly class GameTableAttendanceSource implements CalendarAttendanceSourceInterface

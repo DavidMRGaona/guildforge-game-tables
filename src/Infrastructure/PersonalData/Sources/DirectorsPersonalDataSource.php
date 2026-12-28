@@ -62,7 +62,7 @@ final readonly class DirectorsPersonalDataSource implements PersonalDataSourceIn
         $records = [];
 
         $own = $this->recordsOf($subject)
-            ->with(['campaigns', 'gameTables' => fn ($tables) => $tables->wherePivot('source', 'local')->wherePivot('excluded', false)])
+            ->with(['campaigns', 'gameTables' => fn ($tables) => $tables->wherePivotIn('source', [GameTableModel::LOCAL, GameTableModel::KEPT])->wherePivot('excluded', false)])
             ->orderBy('created_at')
             ->orderBy('id')
             ->get();

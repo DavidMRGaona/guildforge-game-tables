@@ -193,16 +193,33 @@ final class AnonymizedPeoplePanelTest extends ModuleTestCase
     public function test_an_account_can_take_the_place_of_an_erased_director(): void
     {
         $director = $this->externalDirector();
+        [$table, $elsewhere] = [$this->makeTable(), $this->makeTable()];
+        $this->directTable($director, $table);
+        $this->directTable($director, $elsewhere);
+        $this->app->make(DirectorsPersonalDataSource::class)->eraseFor(PersonalDataSubject::forEmail('ana@example.test'));
+        $account = UserModel::factory()->create(['display_name' => 'Marta']);
+
+        $this->app->make(GameMasterServiceInterface::class)->syncTableGameMasters($table->id, [['id' => $director->id, 'user_id' => $account->id, 'phone' => '611111111', 'role' => 'main']]);
+
+        $marta = $table->localGameMasters()->sole();
+        $this->assertSame(['Marta', '611111111'], [$marta->display_name, $marta->phone]);
+        $this->assertNull($marta->anonymized_at);
+        $this->assertSame([$director->id], $elsewhere->localGameMasters()->pluck('gametables_game_masters.id')->all());
+        $this->assertAnonymousDirector($director);
+    }
+
+    /** Whatever writes on the record itself: an account on it starts from there */
+    public function test_an_erased_record_given_to_an_account_takes_its_data(): void
+    {
+        $director = $this->externalDirector();
         $this->directTable($director, $this->makeTable());
         $this->app->make(DirectorsPersonalDataSource::class)->eraseFor(PersonalDataSubject::forEmail('ana@example.test'));
         $account = UserModel::factory()->create(['display_name' => 'Marta']);
 
-        $this->app->make(GameMasterServiceInterface::class)->update($director->id, ['user_id' => $account->id, 'phone' => '611111111']);
+        $director->refresh()->update(['user_id' => $account->id, 'phone' => '611111111']);
 
         $director->refresh();
-        $this->assertSame('Marta', $director->display_name);
-        $this->assertSame('611111111', $director->phone);
-        $this->assertNull($director->first_name);
+        $this->assertSame(['Marta', '611111111', null], [$director->display_name, $director->phone, $director->first_name]);
         $this->assertNull($director->anonymized_at);
     }
 

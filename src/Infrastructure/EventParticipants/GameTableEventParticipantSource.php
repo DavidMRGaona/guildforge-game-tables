@@ -17,8 +17,8 @@ use Modules\GameTables\Infrastructure\Surveys\TableSurveySubject;
 /**
  * Who took part in an event through its tables (core contract, core#1004): the players who confirmed
  * a seat, with an account or as guests whose email is confirmed (the rule of a table's own survey),
- * and whoever directs each table with an account (local game masters plus the campaign's not
- * excluded from the session). Cancelled and draft tables never took place. A fixed number of
+ * and whoever directs each table with an account, or directed it if it was played: being there is
+ * what counts, as for a player. Cancelled and draft tables never took place. A fixed number of
  * queries, whatever the number of tables. Accounts go whatever their state: the core reader, which
  * joins every source, sorts out the ones nobody can reach. Guests with a seat and no address to write to,
  * erased or never right, go as a number (core#1173), except the erased ones who count in the event
